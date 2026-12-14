@@ -1,0 +1,1242 @@
+[
+ {
+  "name": "SM_Camp_00_00",
+  "kind": "Camp",
+  "group": 0,
+  "location": [
+   1148.291,
+   4.2,
+   60.343
+  ],
+  "size": [
+   3778.174,
+   3902.441,
+   956.68
+  ],
+  "triangles": 201664,
+  "vertices": 146286,
+  "collision": false,
+  "sources": 1058
+ },
+ {
+  "name": "SM_Camp_01_00",
+  "kind": "Camp",
+  "group": 1,
+  "location": [
+   274828.309,
+   305764.16,
+   31360.342
+  ],
+  "size": [
+   825.684,
+   957.324,
+   396.375
+  ],
+  "triangles": 33144,
+  "vertices": 24158,
+  "collision": false,
+  "sources": 162
+ },
+ {
+  "name": "SM_Camp_02_00",
+  "kind": "Camp",
+  "group": 2,
+  "location": [
+   346028.309,
+   243084.18,
+   104520.343
+  ],
+  "size": [
+   1056.787,
+   1261.426,
+   505.054
+  ],
+  "triangles": 48112,
+  "vertices": 34742,
+  "collision": false,
+  "sources": 230
+ },
+ {
+  "name": "SM_Camp_03_00",
+  "kind": "Camp",
+  "group": 3,
+  "location": [
+   392128.309,
+   210594.141,
+   166050.348
+  ],
+  "size": [
+   459.326,
+   654.004,
+   374.561
+  ],
+  "triangles": 18456,
+  "vertices": 13784,
+  "collision": false,
+  "sources": 101
+ },
+ {
+  "name": "SM_Camp_04_00",
+  "kind": "Camp",
+  "group": 4,
+  "location": [
+   450688.269,
+   192864.16,
+   214650.348
+  ],
+  "size": [
+   462.256,
+   978.418,
+   381.445
+  ],
+  "triangles": 33144,
+  "vertices": 24158,
+  "collision": false,
+  "sources": 162
+ },
+ {
+  "name": "SM_Camp_05_00",
+  "kind": "Camp",
+  "group": 5,
+  "location": [
+   481508.289,
+   137834.18,
+   286980.352
+  ],
+  "size": [
+   459.326,
+   654.004,
+   384.082
+  ],
+  "triangles": 18456,
+  "vertices": 13784,
+  "collision": false,
+  "sources": 101
+ },
+ {
+  "name": "SM_Crevasse_00_00",
+  "kind": "Crevasse",
+  "group": 0,
+  "location": [
+   402878.309,
+   7294.141,
+   51330.34
+  ],
+  "size": [
+   878406.311,
+   793989.404,
+   108116.027
+  ],
+  "triangles": 347136,
+  "vertices": 180675,
+  "collision": true,
+  "sources": 51
+ },
+ {
+  "name": "SM_Crevasse_00_01",
+  "kind": "Crevasse",
+  "group": 0,
+  "location": [
+   390158.289,
+   1334.18,
+   59740.344
+  ],
+  "size": [
+   899210.742,
+   795870.947,
+   92596.103
+  ],
+  "triangles": 354432,
+  "vertices": 184569,
+  "collision": true,
+  "sources": 55
+ },
+ {
+  "name": "SM_Crevasse_00_02",
+  "kind": "Crevasse",
+  "group": 0,
+  "location": [
+   388618.299,
+   -1175.781,
+   50360.345
+  ],
+  "size": [
+   894587.476,
+   803396.875,
+   101857.25
+  ],
+  "triangles": 350592,
+  "vertices": 182523,
+  "collision": true,
+  "sources": 53
+ },
+ {
+  "name": "SM_Crevasse_00_03",
+  "kind": "Crevasse",
+  "group": 0,
+  "location": [
+   108918.299,
+   157814.16,
+   9040.342
+  ],
+  "size": [
+   173369.666,
+   185640.43,
+   14920.66
+  ],
+  "triangles": 95232,
+  "vertices": 49566,
+  "collision": true,
+  "sources": 14
+ },
+ {
+  "name": "SM_Crown_00_00",
+  "kind": "Crown",
+  "group": 0,
+  "location": [
+   517718.299,
+   35394.141,
+   349330.352
+  ],
+  "size": [
+   37600.0,
+   37600.0,
+   30874.487
+  ],
+  "triangles": 70688,
+  "vertices": 35721,
+  "collision": true,
+  "sources": 1
+ },
+ {
+  "name": "SM_Gate_00_00",
+  "kind": "Gate",
+  "group": 0,
+  "location": [
+   9978.284,
+   6164.16,
+   770.343
+  ],
+  "size": [
+   4142.261,
+   4743.75,
+   3265.153
+  ],
+  "triangles": 23418,
+  "vertices": 12283,
+  "collision": true,
+  "sources": 3
+ },
+ {
+  "name": "SM_Gneiss_00_00",
+  "kind": "Gneiss",
+  "group": 0,
+  "location": [
+   408138.269,
+   87344.141,
+   198140.338
+  ],
+  "size": [
+   339871.924,
+   458157.324,
+   253895.776
+  ],
+  "triangles": 347360,
+  "vertices": 205568,
+  "collision": true,
+  "sources": 46
+ },
+ {
+  "name": "SM_Gneiss_00_01",
+  "kind": "Gneiss",
+  "group": 0,
+  "location": [
+   360598.279,
+   102634.18,
+   198020.343
+  ],
+  "size": [
+   462904.004,
+   491104.688,
+   291679.15
+  ],
+  "triangles": 330180,
+  "vertices": 194172,
+  "collision": true,
+  "sources": 74
+ },
+ {
+  "name": "SM_Gneiss_00_02",
+  "kind": "Gneiss",
+  "group": 0,
+  "location": [
+   352418.299,
+   105764.16,
+   176240.338
+  ],
+  "size": [
+   478711.938,
+   487163.574,
+   266645.508
+  ],
+  "triangles": 352560,
+  "vertices": 210320,
+  "collision": true,
+  "sources": 76
+ },
+ {
+  "name": "SM_Gneiss_00_03",
+  "kind": "Gneiss",
+  "group": 0,
+  "location": [
+   396838.269,
+   119834.18,
+   193950.348
+  ],
+  "size": [
+   364512.183,
+   439316.992,
+   320094.455
+  ],
+  "triangles": 159980,
+  "vertices": 97086,
+  "collision": true,
+  "sources": 16
+ },
+ {
+  "name": "SM_Ground_13_00",
+  "kind": "Ground",
+  "group": 13,
+  "location": [
+   17608.289,
+   -345175.83,
+   48480.34
+  ],
+  "size": [
+   172599.146,
+   140484.717,
+   51122.614
+  ],
+  "triangles": 98864,
+  "vertices": 51076,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_14_00",
+  "kind": "Ground",
+  "group": 14,
+  "location": [
+   17608.289,
+   -204685.84,
+   79980.34
+  ],
+  "size": [
+   172599.146,
+   140484.717,
+   147780.864
+  ],
+  "triangles": 100052,
+  "vertices": 51076,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_15_00",
+  "kind": "Ground",
+  "group": 15,
+  "location": [
+   17608.289,
+   -29085.84,
+   65780.34
+  ],
+  "size": [
+   172599.146,
+   210727.051,
+   141735.742
+  ],
+  "triangles": 150020,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_16_00",
+  "kind": "Ground",
+  "group": 16,
+  "location": [
+   17608.289,
+   181644.141,
+   59380.34
+  ],
+  "size": [
+   172599.146,
+   210727.051,
+   130496.999
+  ],
+  "triangles": 150036,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_17_00",
+  "kind": "Ground",
+  "group": 17,
+  "location": [
+   17608.289,
+   353484.18,
+   140960.345
+  ],
+  "size": [
+   172599.146,
+   132958.691,
+   203824.805
+  ],
+  "triangles": 94976,
+  "vertices": 48364,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_19_00",
+  "kind": "Ground",
+  "group": 19,
+  "location": [
+   190208.289,
+   -345175.83,
+   58970.343
+  ],
+  "size": [
+   172599.146,
+   140484.717,
+   50511.002
+  ],
+  "triangles": 99400,
+  "vertices": 51076,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_20_00",
+  "kind": "Ground",
+  "group": 20,
+  "location": [
+   190208.289,
+   -204685.84,
+   112340.338
+  ],
+  "size": [
+   172599.146,
+   140484.717,
+   120634.583
+  ],
+  "triangles": 100308,
+  "vertices": 51076,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_21_00",
+  "kind": "Ground",
+  "group": 21,
+  "location": [
+   190208.289,
+   -29085.84,
+   79710.345
+  ],
+  "size": [
+   172599.146,
+   210727.051,
+   150852.986
+  ],
+  "triangles": 150216,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_22_00",
+  "kind": "Ground",
+  "group": 22,
+  "location": [
+   190208.289,
+   181644.141,
+   63840.344
+  ],
+  "size": [
+   172599.146,
+   210727.051,
+   117997.945
+  ],
+  "triangles": 149448,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_23_00",
+  "kind": "Ground",
+  "group": 23,
+  "location": [
+   190208.289,
+   353484.18,
+   71510.345
+  ],
+  "size": [
+   172599.146,
+   132958.691,
+   108270.665
+  ],
+  "triangles": 93556,
+  "vertices": 48364,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_25_00",
+  "kind": "Ground",
+  "group": 25,
+  "location": [
+   405958.289,
+   -345175.83,
+   99660.345
+  ],
+  "size": [
+   258898.73,
+   140484.717,
+   100716.229
+  ],
+  "triangles": 149132,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_26_00",
+  "kind": "Ground",
+  "group": 26,
+  "location": [
+   405958.289,
+   -204685.84,
+   131510.345
+  ],
+  "size": [
+   258898.73,
+   140484.717,
+   125221.387
+  ],
+  "triangles": 150132,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_27_00",
+  "kind": "Ground",
+  "group": 27,
+  "location": [
+   405958.289,
+   -29085.84,
+   220670.343
+  ],
+  "size": [
+   258898.73,
+   210727.051,
+   280167.133
+  ],
+  "triangles": 225708,
+  "vertices": 114921,
+  "collision": true,
+  "sources": 9
+ },
+ {
+  "name": "SM_Ground_28_00",
+  "kind": "Ground",
+  "group": 28,
+  "location": [
+   405958.289,
+   181644.141,
+   182680.34
+  ],
+  "size": [
+   258898.73,
+   210727.051,
+   289141.04
+  ],
+  "triangles": 225792,
+  "vertices": 114921,
+  "collision": true,
+  "sources": 9
+ },
+ {
+  "name": "SM_Ground_29_00",
+  "kind": "Ground",
+  "group": 29,
+  "location": [
+   405958.289,
+   353484.18,
+   82940.344
+  ],
+  "size": [
+   258898.73,
+   132958.691,
+   103145.413
+  ],
+  "triangles": 142016,
+  "vertices": 72546,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_31_00",
+  "kind": "Ground",
+  "group": 31,
+  "location": [
+   621708.289,
+   -345175.83,
+   112400.348
+  ],
+  "size": [
+   172599.17,
+   140484.717,
+   110313.733
+  ],
+  "triangles": 100252,
+  "vertices": 51076,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_32_00",
+  "kind": "Ground",
+  "group": 32,
+  "location": [
+   621708.289,
+   -204685.84,
+   125710.345
+  ],
+  "size": [
+   172599.17,
+   140484.717,
+   145844.58
+  ],
+  "triangles": 100040,
+  "vertices": 51076,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_33_00",
+  "kind": "Ground",
+  "group": 33,
+  "location": [
+   621708.289,
+   -29085.84,
+   233350.348
+  ],
+  "size": [
+   172599.17,
+   210727.051,
+   237893.652
+  ],
+  "triangles": 150528,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_34_00",
+  "kind": "Ground",
+  "group": 34,
+  "location": [
+   621708.289,
+   181644.141,
+   208280.352
+  ],
+  "size": [
+   172599.17,
+   210727.051,
+   228933.569
+  ],
+  "triangles": 150528,
+  "vertices": 76614,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_35_00",
+  "kind": "Ground",
+  "group": 35,
+  "location": [
+   621708.289,
+   353484.18,
+   102870.343
+  ],
+  "size": [
+   172599.17,
+   132958.691,
+   88422.314
+  ],
+  "triangles": 94776,
+  "vertices": 48364,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_37_00",
+  "kind": "Ground",
+  "group": 37,
+  "location": [
+   777348.328,
+   -345175.83,
+   66290.344
+  ],
+  "size": [
+   138695.703,
+   140484.717,
+   57400.311
+  ],
+  "triangles": 80336,
+  "vertices": 41132,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_38_00",
+  "kind": "Ground",
+  "group": 38,
+  "location": [
+   777348.328,
+   -204685.84,
+   69910.345
+  ],
+  "size": [
+   138695.703,
+   140484.717,
+   88993.89
+  ],
+  "triangles": 79668,
+  "vertices": 41132,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_Ground_39_00",
+  "kind": "Ground",
+  "group": 39,
+  "location": [
+   777348.328,
+   -29085.84,
+   93630.34
+  ],
+  "size": [
+   138695.703,
+   210727.051,
+   135824.527
+  ],
+  "triangles": 120144,
+  "vertices": 61698,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_40_00",
+  "kind": "Ground",
+  "group": 40,
+  "location": [
+   777348.328,
+   181644.141,
+   123320.343
+  ],
+  "size": [
+   138695.703,
+   210727.051,
+   156115.57
+  ],
+  "triangles": 120784,
+  "vertices": 61698,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Ground_41_00",
+  "kind": "Ground",
+  "group": 41,
+  "location": [
+   777348.328,
+   353484.18,
+   139560.345
+  ],
+  "size": [
+   138695.703,
+   132958.691,
+   103994.25
+  ],
+  "triangles": 76168,
+  "vertices": 38948,
+  "collision": true,
+  "sources": 4
+ },
+ {
+  "name": "SM_HangingIce_00_00",
+  "kind": "HangingIce",
+  "group": 0,
+  "location": [
+   419628.309,
+   115714.16,
+   209640.338
+  ],
+  "size": [
+   192547.998,
+   263596.387,
+   247837.915
+  ],
+  "triangles": 24420,
+  "vertices": 13420,
+  "collision": true,
+  "sources": 9
+ },
+ {
+  "name": "SM_IceEdge_00_00",
+  "kind": "IceEdge",
+  "group": 0,
+  "location": [
+   402848.279,
+   3844.141,
+   52280.34
+  ],
+  "size": [
+   877897.742,
+   799964.99,
+   106847.134
+  ],
+  "triangles": 351260,
+  "vertices": 263445,
+  "collision": false,
+  "sources": 76
+ },
+ {
+  "name": "SM_IceEdge_00_01",
+  "kind": "IceEdge",
+  "group": 0,
+  "location": [
+   390168.299,
+   -1165.82,
+   50980.34
+  ],
+  "size": [
+   898748.682,
+   802540.43,
+   99854.752
+  ],
+  "triangles": 351280,
+  "vertices": 263460,
+  "collision": false,
+  "sources": 85
+ },
+ {
+  "name": "SM_IceEdge_00_02",
+  "kind": "IceEdge",
+  "group": 0,
+  "location": [
+   101488.294,
+   117804.2,
+   7310.342
+  ],
+  "size": [
+   187770.581,
+   264794.824,
+   18320.568
+  ],
+  "triangles": 162328,
+  "vertices": 99104,
+  "collision": false,
+  "sources": 14
+ },
+ {
+  "name": "SM_Moraine_00_00",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   243358.289,
+   149634.18,
+   149580.34
+  ],
+  "size": [
+   528637.341,
+   350478.125,
+   303719.09
+  ],
+  "triangles": 323564,
+  "vertices": 167243,
+  "collision": true,
+  "sources": 5
+ },
+ {
+  "name": "SM_Moraine_00_01",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   392498.279,
+   13264.16,
+   148790.338
+  ],
+  "size": [
+   899093.164,
+   779264.307,
+   302589.34
+  ],
+  "triangles": 312834,
+  "vertices": 165365,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Moraine_00_02",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   384468.299,
+   -5925.781,
+   154500.348
+  ],
+  "size": [
+   897534.314,
+   802595.898,
+   303096.201
+  ],
+  "triangles": 353052,
+  "vertices": 186548,
+  "collision": true,
+  "sources": 7
+ },
+ {
+  "name": "SM_Moraine_00_03",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   380098.279,
+   5344.141,
+   155640.338
+  ],
+  "size": [
+   878217.993,
+   814666.602,
+   308646.836
+  ],
+  "triangles": 351570,
+  "vertices": 184134,
+  "collision": true,
+  "sources": 7
+ },
+ {
+  "name": "SM_Moraine_00_04",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   388018.299,
+   3524.219,
+   144250.348
+  ],
+  "size": [
+   901664.062,
+   823729.346,
+   295133.964
+  ],
+  "triangles": 350080,
+  "vertices": 184682,
+  "collision": true,
+  "sources": 7
+ },
+ {
+  "name": "SM_Moraine_00_05",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   392248.279,
+   1734.18,
+   151040.338
+  ],
+  "size": [
+   898491.321,
+   815552.148,
+   308829.152
+  ],
+  "triangles": 354234,
+  "vertices": 187462,
+  "collision": true,
+  "sources": 7
+ },
+ {
+  "name": "SM_Moraine_00_06",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   398468.299,
+   7944.141,
+   153550.348
+  ],
+  "size": [
+   884584.631,
+   812415.967,
+   289749.907
+  ],
+  "triangles": 352658,
+  "vertices": 187580,
+  "collision": true,
+  "sources": 7
+ },
+ {
+  "name": "SM_Moraine_00_07",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   392858.289,
+   64.16,
+   147720.343
+  ],
+  "size": [
+   893320.276,
+   821825.049,
+   301491.913
+  ],
+  "triangles": 353308,
+  "vertices": 186823,
+  "collision": true,
+  "sources": 7
+ },
+ {
+  "name": "SM_Moraine_00_08",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   394298.279,
+   4054.2,
+   151910.345
+  ],
+  "size": [
+   892893.188,
+   826178.857,
+   297308.347
+  ],
+  "triangles": 346772,
+  "vertices": 181764,
+  "collision": true,
+  "sources": 7
+ },
+ {
+  "name": "SM_Moraine_00_09",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   411138.269,
+   32644.141,
+   138130.34
+  ],
+  "size": [
+   827692.029,
+   745919.873,
+   278948.369
+  ],
+  "triangles": 344184,
+  "vertices": 197033,
+  "collision": true,
+  "sources": 9
+ },
+ {
+  "name": "SM_Moraine_00_10",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   242608.289,
+   153474.219,
+   144860.345
+  ],
+  "size": [
+   486442.334,
+   309840.332,
+   290466.132
+  ],
+  "triangles": 352480,
+  "vertices": 190288,
+  "collision": true,
+  "sources": 18
+ },
+ {
+  "name": "SM_Moraine_00_11",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   249838.269,
+   180534.18,
+   143920.343
+  ],
+  "size": [
+   464649.817,
+   402763.184,
+   285869.508
+  ],
+  "triangles": 327910,
+  "vertices": 175303,
+  "collision": true,
+  "sources": 6
+ },
+ {
+  "name": "SM_Moraine_00_12",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   175448.279,
+   171734.18,
+   34470.343
+  ],
+  "size": [
+   312692.078,
+   446672.461,
+   65838.957
+  ],
+  "triangles": 311170,
+  "vertices": 163909,
+  "collision": true,
+  "sources": 5
+ },
+ {
+  "name": "SM_Moraine_00_13",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   172768.299,
+   177394.141,
+   36630.343
+  ],
+  "size": [
+   314547.131,
+   425767.188,
+   69505.101
+  ],
+  "triangles": 308510,
+  "vertices": 163210,
+  "collision": true,
+  "sources": 5
+ },
+ {
+  "name": "SM_Moraine_00_14",
+  "kind": "Moraine",
+  "group": 0,
+  "location": [
+   167548.279,
+   181744.141,
+   29850.341
+  ],
+  "size": [
+   335643.396,
+   422337.793,
+   61987.508
+  ],
+  "triangles": 133902,
+  "vertices": 70539,
+  "collision": true,
+  "sources": 3
+ },
+ {
+  "name": "SM_Serac_00_00",
+  "kind": "Serac",
+  "group": 0,
+  "location": [
+   149508.289,
+   169394.141,
+   20430.343
+  ],
+  "size": [
+   334938.367,
+   382251.758,
+   43640.951
+  ],
+  "triangles": 337477,
+  "vertices": 185709,
+  "collision": true,
+  "sources": 37
+ },
+ {
+  "name": "SM_Serac_00_01",
+  "kind": "Serac",
+  "group": 0,
+  "location": [
+   118818.299,
+   160874.219,
+   34090.344
+  ],
+  "size": [
+   274481.799,
+   410407.422,
+   70681.58
+  ],
+  "triangles": 352354,
+  "vertices": 194204,
+  "collision": true,
+  "sources": 40
+ },
+ {
+  "name": "SM_Serac_00_02",
+  "kind": "Serac",
+  "group": 0,
+  "location": [
+   143858.289,
+   160524.219,
+   32840.344
+  ],
+  "size": [
+   329504.553,
+   414651.172,
+   69289.892
+  ],
+  "triangles": 349238,
+  "vertices": 193078,
+  "collision": true,
+  "sources": 68
+ },
+ {
+  "name": "SM_Serac_00_03",
+  "kind": "Serac",
+  "group": 0,
+  "location": [
+   144528.284,
+   183384.18,
+   31560.342
+  ],
+  "size": [
+   330363.22,
+   368833.789,
+   67490.63
+  ],
+  "triangles": 83884,
+  "vertices": 46544,
+  "collision": true,
+  "sources": 19
+ },
+ {
+  "name": "SM_Skyline_00_00",
+  "kind": "Skyline",
+  "group": 0,
+  "location": [
+   -27081.713,
+   2274.219,
+   130890.338
+  ],
+  "size": [
+   3411915.332,
+   3544729.932,
+   444244.556
+  ],
+  "triangles": 326452,
+  "vertices": 174640,
+  "collision": false,
+  "sources": 1,
+  "surface_size": [
+   3411915.33203125,
+   3544729.931640625,
+   395758.5693359375
+  ]
+ }
+]

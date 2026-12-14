@@ -1,0 +1,16 @@
+{
+  "unity_groups": 2790,
+  "triangles": 13152355,
+  "vertices": 7246338,
+  "static_fbx": 67,
+  "sites": 8,
+  "fractures": 173,
+  "wav": 75,
+  "motion": {
+    "Idle": 1638,
+    "Walk": 1638,
+    "Run": 1638,
+    "Air": 1638,
+    "Climb": 1638
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "engine": "5.6.1-44394996+++UE5+Release-5.6",
+  "startup": "K2_Transfer",
+  "map": "K2_Transfer",
+  "actors": 80,
+  "meshes": 67,
+  "probes": [
+    {
+      "name": "Basislager",
+      "trace": true,
+      "dz_cm": 0.002,
+      "normal_z": 0.9982,
+      "surface": "SM_Ground_15_00",
+      "capsule_surface": "SM_Ground_15_00",
+      "capsule_dz_cm": 0.121
+    },
+    {
+      "name": "Vorgeschobenes Lager",
+      "trace": true,
+      "dz_cm": 0.001,
+      "normal_z": 0.9987,
+      "surface": "SM_Ground_23_00",
+      "capsule_surface": "SM_Ground_23_00",
+      "capsule_dz_cm": 0.085
+    },
+    {
+      "name": "Lager I",
+      "trace": true,
+      "dz_cm": 0.005,
+      "normal_z": 0.9905,
+      "surface": "SM_Ground_28_00",
+      "capsule_surface": "SM_Ground_28_00",
+      "capsule_dz_cm": 0.652
+    },
+    {
+      "name": "Lager II",
+      "trace": true,
+      "dz_cm": 0.001,
+      "normal_z": 0.9998,
+      "surface": "SM_Ground_28_00",
+      "capsule_surface": "SM_Ground_28_00",
+      "capsule_dz_cm": 0.014
+    },
+    {
+      "name": "Lager III",
+      "trace": true,
+      "dz_cm": -0.003,
+      "normal_z": 0.9979,
+      "surface": "SM_Ground_28_00",
+      "capsule_surface": "SM_Ground_28_00",
+      "capsule_dz_cm": 0.138
+    },
+    {
+      "name": "Lager IV",
+      "trace": true,
+      "dz_cm": 0.009,
+      "normal_z": 0.9841,
+      "surface": "SM_Ground_28_00",
+      "capsule_surface": "SM_Ground_28_00",
+      "capsule_dz_cm": 1.091
+    },
+    {
+      "name": "K2",
+      "trace": true,
+      "dz_cm": -0.003,
+      "normal_z": 0.9943,
+      "surface": "SM_Crown_00_00",
+      "capsule_surface": "SM_Crown_00_00",
+      "capsule_dz_cm": -0.001
+    },
+    {
+      "name": "Bottleneck",
+      "trace": true,
+      "dz_cm": 0.017,
+      "normal_z": 0.8188,
+      "surface": "SM_Ground_28_00",
+      "capsule_surface": "SM_Ground_28_00",
+      "capsule_dz_cm": 18.914
+    }
+  ],
+  "assets_checked": 67
+}
