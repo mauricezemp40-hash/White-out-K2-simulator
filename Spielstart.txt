@@ -1,0 +1,287 @@
+SUMMIT WHITEOUT   /   K2   /   0.12.1
+
+Starte SUMMIT WHITEOUT.exe und wähle K2 / EXPEDITION STARTEN oder drücke
+Enter. Bei einer ZIP zuerst den ganzen Ordner entpacken. Zum Spielen
+brauchst du weder Unity Hub noch Blender.
+
+F5   /   DIREKT ZU LAGER I
+
+Drücke F5 im Hauptmenü für eine eigene Testtour vor den drei Zelten von
+Lager I. Sie startet jedes Mal am Lager und verwendet K2-Camp1-Test12.json.
+Zurück im Hauptmenü bleibt die normale Expedition separat verfügbar.
+
+K   /   HEISSER TEE
+
+Geh an den dampfenden Kocher. Mit K bekommst du einmal pro Lager Tee
+von der Besatzung. Er wärmt dich auf und du gehst und sprintest zwei
+Minuten lang 20 Prozent schneller. K gibt dir danach einen Tipp.
+
+W   /   FREI KLETTERN AUF DEM K2
+
+Halte W gegen einen Steilhang oder einen erreichbaren Fels. Mit F kannst
+du auch selbst ansetzen. Bleib auf W für automatische Griffe oder klicke
+mit einer der beiden Maustasten für einen schnelleren Zug. A und D queren,
+S steigt ab. G hält dich fest und lädt die Kraft schneller auf. Bei sehr
+wenig Kraft legt die Figur selbst eine kurze Pause ein. F löst den Halt.
+An einer erreichbaren Kante steigst du mit W oder der Leertaste hinauf.
+Eine echte Lücke oder eine frei hängende Decke bietet keinen Tritt.
+
+Nach einem harten Sturz kehrst du zum letzten sicheren Stand zurück.
+Ein tödlicher Sturz oder null Vitalität führen nach der Animation zurück
+ins zuletzt mit T betretene Lager. Enter kürzt die Animation ab.
+
+F11   /   FUNK IM EISTOR
+
+Am roten Depot hast du 95 Sekunden, um die Verbindung wiederherzustellen
+und zurückzukehren. Der Test verwendet einen eigenen Lauf ohne Speichern.
+
+1   Finde die Antenne im blauen Eistor. Achte auf den Signalton und die
+    Peilung oben rechts. Lass dir bei Eisabbruch mit G Zeit für Deckung.
+2   Direkt neben dem Gerät drückst du U. Mit A und D steuerst du den
+    weißen Zeiger ins blaue Feld. Halte ihn dort gut eine Sekunde lang.
+    Wiederhole das beim zweiten Kanal. Mit U kannst du dich lösen.
+3   Dreh dich um und suche im Sturm den roten Rauch. Deine Stirnlampe
+    geht an. X wischt die Brille frei. Am Depot endet die Aufgabe.
+
+Mit M öffnest du die Karte und pausierst die Zeit. Mit F2 kannst du
+die Anzeigen ausblenden. Nach dem Lauf startet U einen neuen Versuch.
+Enter bringt dich zurück zum Hauptmenü. F7 ist in dieser Aufgabe gesperrt.
+
+In der normalen Expedition steht derselbe Sender im Eis. Du kannst ihn
+bei einem Abstecher mit U reparieren und erhältst bei freiem Platz einen
+Proviant. Hier gibt es kein Zeitlimit und keinen erzwungenen Rückweg.
+Der Notruf zur Spaltenrettung hat Vorrang, wenn du ihn angenommen hast.
+
+F9 im Hauptmenü startet den Gletschertest ohne Speichern. Um den K2
+vom Basislager zu sehen, wähle die Expedition mit Enter. F2 blendet
+das HUD aus. Mit F6 schaust du im Stand zum Gipfel und oben ins Tal.
+Ein zweiter Druck auf F6 stellt den vorherigen Blick wieder her.
+Für ein Foto drückst du F8.
+
+Spaltenrettung mit F10
+Mit F10 im Hauptmenü steigst du direkt am Gletscher ein. Diese Probe
+speichert nicht. In einer normalen Tour meldet sich der Funk in der
+Nähe der ersten Spalte. Mit U nimmst du den optionalen Notruf an.
+
+M zeigt die Winde am Nordufer. Die direkte Linie ist durch Eis versperrt.
+Suche links eine Schneise. Du kannst die Spalte im Westen umgehen oder
+eine Leiter legen. Blicke an einer schmalen Stelle zur anderen Seite,
+drücke J und gehe mit G und W über die Sprossen. U übernimmt die Winde.
+Drücke die jeweils angezeigte Maustaste. Bei einer Böe oder zu viel
+Zug halte G zum Bremsen. Mit U arretierst du die Winde und kannst später
+mit U weiterziehen. Die Karte pausiert die Rettung.
+
+Wetter
+In den Proben F9 und F10 wechselt F7 zwischen Mittag, Schneefall, Sturm,
+Abend, Nacht und dem laufenden Wetter. Nachts geht bei der Vorschau
+die Stirnlampe an. Die reguläre Tour behält ihren eigenen Wetterverlauf.
+Bei einer Querböe in der Wand halte G bis zum Ende der Warnung.
+X wischt Schnee von der Brille. V zeigt die Wetterprognose.
+
+Gletscherprobe mit F9
+Lauf mit W und Umschalt geradeaus. Wenn du Eis knacken hörst, sieh
+auf die Warnung oben. Sobald der Abbruch beginnt, bleibt die
+Einschlagstelle gleich. Weiche quer zur Laufrichtung aus, bremse ab
+oder halte G bis zum Einschlag. Türkis zeigt, dass du in Deckung bist.
+Ein Treffer bremst dich, kostet Ausdauer und bis zu sechs Punkte Wärme.
+Mit F2 blendest du auch die Warnung aus.
+
+0.12.1 legt normale Stände in K2-Field12.json ab. Über K2 FORTSETZEN
+kannst du bei Bedarf eine Tour aus 0.11, 0.10, 0.9, 0.8, 0.7 oder 0.6 laden.
+Liegt dein letzter Stand in einer neuen Wand, versetzt dich das Spiel
+auf freien Boden in der Nähe oder ins zuletzt erreichte Lager.
+
+K2   /   ABRUZZENGRAT
+
+Starte im Basislager (BC) mit Blick auf den Berg. M öffnet die Karte.
+Das nächste vorgeschlagene Lager ist gold markiert. ABC steht für das
+vorgeschobene Lager, I bis IV für die Hochlager. Die Lager sind Ziele
+zur Orientierung. Du entscheidest selbst über die Linie zum Gipfel.
+
+Auf der Karte ist Norden oben. Das türkisfarbene Symbol zeigt deinen
+Standort und die Blickrichtung. Zoome mit dem Mausrad oder verschiebe
+die Karte mit gedrückter linker Taste. Ein Klick setzt eine Marke, ein
+Rechtsklick entfernt sie. Der Abstand ist Luftlinie. Die Karte pausiert
+die Bewegung. M oder Esc bringt dich zurück ins Spiel. Mit B schaltest
+du die Peilung zu deiner Marke oder dem nächsten Lager ein und aus.
+Die goldene Linie am Kompass zeigt die Richtung, keinen sicheren Weg.
+Drücke bei geöffneter Karte P für deine eigene Spur. Sie wird zusammen
+mit deinem Spielstand gespeichert. Nach dem Gipfel zeigt B nacheinander
+auf die Lager im Abstieg, solange keine eigene Marke gesetzt ist.
+
+WASD zum Gehen, Maus zum Schauen, Umschalt zum Sprinten. Am steilen Hang
+F drücken, mit W steigen und mit A/D queren. Die linke oder rechte
+Maustaste beschleunigt das Nachgreifen. Mit G ruhst du dich aus.
+E startet das Abseilen, wenn ein Anker möglich ist. S lässt dich ab.
+Beim Lösen mit F kannst du fallen. R bei Nina und dann Enter startet
+eine Seilschaft mit der lokalen Begleiterin. 1 lässt Nina warten, 2 ruft
+sie nach, 3 fordert Hilfe an. I nimmt die Eisgeräte in die Hände.
+Mit aktivem Eisgerät kannst du auch per Mausklick einsteigen.
+
+Bei einer Spalte zuerst eine schmale Stelle suchen, zur anderen Seite
+schauen und J drücken. Brauchbare Auflagen auf beiden Seiten sind nötig.
+Über die Leiter mit G und W gehen. Zum Einholen neben dem Ende J drücken.
+Ist die Spalte zu breit, erkunde ihre Flanken.
+
+T öffnet am Zelt die Lageransicht. Wähle Leicht, Alpin oder Polar.
+Leicht ist schnell, Polar schützt länger und hat Platz für mehr Vorräte.
+Eine Stunde Rast oder sechs Stunden Schlaf füllen die Vorräte auf.
+Optional im Basislager den Wetterauftrag annehmen und in ABC und den
+vier Hochlagern die Wetterdaten per Funk senden. T bringt dich zurück.
+
+Nach Verlassen des Basislagers läuft die Gipfelzeit. V zeigt die Prognose
+für die nächste Stunde. Bei Sturm wischt X die Brille frei, L schaltet
+die Stirnlampe ein. In großer Höhe lässt O den Sauerstoff strömen.
+Zum Sparen O erneut drücken. H nutzt einen Proviant auf festem Boden.
+In der Wand zuerst die Richtungstasten loslassen und G halten, bis H
+angeboten wird. Bei leerer Vitalität folgt die Rettung ins letzte mit T
+betretene Lager. Die Spieluhr springt dann zwei Stunden weiter.
+
+F1 zeigt die Tasten. Unter Esc und Einstellungen findest du den
+Blendschutz für hellen Schnee. Mit F2 blendest du die Anzeigen aus.
+F8 sichert ein Foto ohne Anzeigen als PNG in 2560 × 1440 Pixeln unter
+%USERPROFILE%\AppData\LocalLow\Summit Whiteout\SUMMIT WHITEOUT\Fotos.
+
+Die Karte kann auf festem Boden speichern. Beim ersten Erreichen eines
+Lagers speichert das Spiel am nächsten sicheren Stand. Beim Aufbrechen
+im Zelt wird ebenfalls gespeichert. K2 FORTSETZEN lädt diesen Stand.
+Die Version 0.6 hat eine eigene Speicherdatei. Stände aus 0.5 bleiben
+erhalten. Am Gipfel zeigt Enter den Bericht. Du kannst stattdessen
+umkehren und den Bericht nach der Rückkehr im Basislager öffnen.
+
+Die Anzeige nutzt Modellhöhen. Der Gipfel wird vom 30-m-Höhenraster
+nur angenähert. Die Lager orientieren sich an Messungen von 2014.
+Diese Spielkarte ist für reale Bergtouren ungeeignet.
+
+ÜBUNGSGRAT   /   SEPARATE TRAININGSRUNDE
+
+Im Übungsgebiet geht es vom Basislager zum Hochlager und zurück.
+F speichert im Hochlager. B schaltet hier den Kompass um.
+
+FREIES KLETTERN
+
+Halte Umschalt zum Sprinten. Mit der Leertaste springst du vom Boden ab.
+Im freien Gelände läufst du mit 2,1 m/s und sprintest mit 4,6 m/s.
+Für den ersten Versuch eignet sich der dunkle Fels rechts hinter Nina.
+
+Schau auf den Fels und geh bis auf Armlänge heran. F greift die Wand.
+W und S bewegen dich hoch und runter. Mit A und D kannst du queren.
+An großen Wänden folgst du dem Hinweis zum linken oder rechten Griff.
+Eine Hand zu weit weg? Quere ein Stück oder geh mit S einen Tritt tiefer.
+G halten zum Ausruhen. Wenn die Kuppe erreichbar ist, steigst du mit der
+Leertaste hinauf. F löst den Griff. Bei einem Sturz früh G halten.
+
+Schau über eine Kante oder bleibe am Fels hängen und drücke E. Das
+Abseilseil ist 40 m lang. S lässt dich hinab, W zieht dich hoch.
+Ohne Bewegung bremst du aus. G stoppt sofort. A und D pendeln zur Seite.
+Mit E greifst du wieder zum Fels, sofern du ihn erreichst. Mit F lässt du
+los. Am Seilende musst du zurück oder am Fels neu ansetzen.
+
+Ninas gemeinsames Seil ist 8 m lang und begrenzt auch das Abseilen.
+Für große Abstände trennst du dich vorher mit R auf sicherem Grund.
+Wenn Nina deinen Sturz abgefangen hat, holt G dich zurück.
+
+B wechselt zwischen Hochlager, K2-Relief, Basislager und Kompass aus.
+Richte den gelben Strich in der Mitte aus. Angezeigt wird die Luftlinie.
+Der Kompass zeigt keine sichere Route. Die Höhen sind für das Spiel
+skaliert. Der Rundweg endet weiterhin bei der Rückkehr vom Hochlager.
+
+An den drei ursprünglichen Routenstufen setzt du beide Hände einzeln.
+
+DEINE ERSTE RUNDE
+
+1. Folge den schwachen Spuren im Schnee. Geh rechts um den großen dunklen
+   Stein. Am roten Punkt verzweigt sich der Weg. Biege links ins Eis ab.
+2. Drücke dicht vor der Eisstufe F und warte, bis die Figur an der Wand
+   steht. Linksklick setzt das linke Eisgerät. Drehe den Blick ein kleines
+   Stück nach rechts, bis der rechte Ring auf der dunklen Schuppe orange
+   wird. Rechtsklick zeigt den Fehlversuch. Mit C richtest du den Blick
+   neu aus. Setze das rechte Gerät nochmals, diesmal auf tragendem Eis.
+3. Drücke W, bis der Zug endet. Versetze die Hände einzeln und drücke
+   wieder W. Bei der großen brüchigen Stelle geh mit A nach links und
+   versetze beide Geräte erneut. Wiederhole den Seitenschritt bei Bedarf.
+   An der zweiten Eisstufe ist rechts Platz. Pausen füllen die Reserven.
+4. An der Lippe steigst du mit der Leertaste auf die Schneebank. Oben
+   speichert F im Hochlager. Dieser Platz ist vom Lager 1 der langen
+   Etappe getrennt. Der Menüpunkt IM HOCHLAGER FORTSETZEN lädt den Stand.
+5. Drehe dich ins Tal. Der Felsweg liegt jetzt links. Nimm F an der
+   Kante. Setze beide Hände und steige mit S ab. Erneuere die Griffe
+   wie beim Aufstieg. Der Schritt vor dem ersten Abstieg ist mit F
+   umkehrbar. Die Rückkehr ins Basislager beendet die Runde.
+
+SEILSCHAFT MIT NINA
+
+Nina trägt Blau. Sie ist ein lokaler Trainingspartner. Im Lager neben
+Nina mit R anfragen und mit Enter annehmen oder mit N ablehnen.
+1 lässt sie warten, 2 holt sie nach, 3 fordert Hilfe an. R löst das Seil
+auf sicherem Schnee. Ein vorgemerktes Lösen lässt sich mit R widerrufen.
+
+Für die Rutschprobe geh zum blauen Eisrand vor dem Hochlager, in
+Aufstiegsrichtung rechts. Lass Nina auf Schnee warten. Betritt den Rand
+und drücke früh G. Mit A oder G kommst du zurück. Für den Rollenwechsel
+geh gemeinsam bis vor den Rand, warte auf den Hinweis und drücke 4.
+Wenn Nina rutscht, halte G. Solo führt ein verpasster Griff in die Mulde.
+Alle Abläufe sind fiktive Spielmechaniken.
+
+TASTEN AM GRAT
+
+W A S D      Bewegen, mit Umschalttaste sprinten
+Maus / Rad   Blick und Abstand
+Strg links   Kletterblick
+Q / C        Schulter wechseln / Blick zentrieren
+F            Ansetzen, Einstieg abbrechen, im Hochlager speichern
+Maus L / R   Linke oder rechte Hand setzen und versetzen
+Leertaste    Springen oder über eine erreichbare Lippe steigen
+E / B        Abseilen / Kompassziel wechseln
+G            Stabilisieren, helfen oder an der Wand tiefer treten
+L / V        Stirnlampe / Klar, Abendlicht, Whiteout
+F1 / Esc     Pause, Hilfe, Einstellungen und Rücksetzen zum letzten Stand
+F2           Anzeigen aus- oder einschalten
+
+Unter Einstellungen kannst du zusätzliche Tasten belegen und Linksklick
+zum abwechselnden Greifen aktivieren. Die helle Markierung über der
+Handanzeige zeigt dann die nächste Seite. Rechtsklick bleibt rechts.
+Ein Rücksetzen zur letzten sicheren Fläche löst das Seil.
+
+------------------------------------------------------------
+LANGE ETAPPE   /   Bisherige Solofassung mit eigener Bedienung
+Etappe 01   ·   Vom Basislager bis Lager 1 und zurück
+
+Entpacke den gesamten Windows-Ordner. Starte SUMMIT WHITEOUT.exe.
+Alle Begleitdateien neben der EXE werden zum Spielen benötigt.
+Das Spiel läuft lokal. Du brauchst zum Spielen weder Unity Hub noch Blender.
+
+Erste Schritte
+1. Wähle im Hauptmenü LANGE ETAPPE. Gehe mit W vorwärts. Halte zusätzlich
+   die Leertaste, damit die Kamera der Spur folgt. Ohne Leertaste kannst du
+   mit der Maus frei schauen und mit WASD selbst steuern.
+2. Lege vor der ersten Eisstufe mit F die Steigeisen an. Gehe bis vor die
+   Wand, setze mit R ein Fixseil und halte zum Klettern E und W. Die
+   Leertaste kannst du weiter gedrückt halten. Klicke abwechselnd links und
+   rechts für schnellere Züge. Lass die Bewegung los, um Kraft zu sammeln.
+3. Am Moränenbogen nimmst du mit W + Leertaste + A die Eisroute oder mit
+   W + Leertaste + D die Felsroute. Halte die Richtung bis hinter die Gabelung.
+4. Auf der Eisroute gehst du zwischen die gelben Auflagen. G verankert
+   die Leiter. W + Leertaste hilft beim Queren. Bei einem Sturz am Fixseil
+   kannst du dich mit E zurück zum sicheren Stand ziehen.
+5. Am Lager 1 beginnt der Rückweg. Nun liegt die Felsrippe links und die
+   Eisroute rechts. Auch bei einer früheren Umkehr mit T zählt die Rückkehr.
+
+Weitere Tasten
+Umschalt    zügig gehen, solange du Kraft hast
+M           eigene gelbe Markierung setzen
+L           Stirnlampe
+C           Ego- oder Außenansicht
+Mausrad     Kameraabstand
+V           Klar, Abendrot, Whiteout
+H           im Lager wärmen und auf klares Wetter warten
+F1          Hilfe
+Esc         Pause, Gehtempo, Schnee, Ton, Atlas und letzter Stand
+Alt+Enter   Fenstermodus umschalten
+
+Zwischenstände speichern automatisch. Fortsetzen bringt dich zum letzten
+Kontrollpunkt. Eine neue Expedition ersetzt den aktuellen Spielstand nach
+Bestätigung. Eine abgeschlossene Rückkehr beendet den Lauf.
+
+Die Übersichtsbilder sind Konzeptgrafiken. Spielbar ist die erste Etappe.
+Die Werte, Sicherungen und Wege sind erfundene Spielmechaniken.

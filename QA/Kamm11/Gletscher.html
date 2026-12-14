@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K2 · Unter dem Eis | SUMMIT WHITEOUT</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#09141d;color:#eaf2f7;font:16px/1.55 system-ui}
+body{max-width:1280px;margin:auto;padding:2vh 3vw 32px}header,nav,.bar,footer{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+header{justify-content:space-between;margin-bottom:1.15rem}small,footer,b{font:600 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:#8bd5da}
+h1{font-size:clamp(22px,3vw,38px);line-height:1.16;margin:.25rem 0;letter-spacing:-.04em;font-weight:650}
+button,a{font:inherit;color:inherit;cursor:pointer}button{background:#152a38;border:1px solid #294051;padding:.48rem .85rem;border-radius:5px}
+button:hover{background:#214257}button[aria-pressed=true]{background:#ace7e7;color:#09141d;border-color:#ace7e7}
+button:focus-visible,input:focus-visible{outline:3px solid #ffbd63;outline-offset:2px}
+figure{margin:0;position:relative;isolation:isolate;background:#132433;aspect-ratio:16/9;overflow:hidden;border-radius:5px}
+figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#compare{--pct:50%;position:absolute;inset:0}
+#old{clip-path:inset(0 calc(100% - var(--pct)) 0 0)}
+#compare:after{content:"";position:absolute;left:var(--pct);top:0;bottom:0;border-left:2px solid white;box-shadow:0 0 6px #0b151b;pointer-events:none}
+#slider{position:absolute;bottom:6%;left:0;width:100%;margin:0;z-index:1;cursor:ew-resize;accent-color:#ffbd63;height:32px}
+span{position:absolute;top:12px;left:12px;font-weight:600;background:#0a1a26de;padding:.35rem .7rem;border-radius:3px}
+span+span{left:auto;right:12px}
+.bar{margin-top:1rem}h2{margin:0 auto 0 .2em;font-size:clamp(18px,2.4vw,24px);letter-spacing:-.02em}
+p{color:#ccdae3;margin:.25rem 0 1.25rem;max-width:90ch}
+#tabs{gap:.4rem}#tabs button{font-size:.9rem}
+footer{margin-top:1.6rem;justify-content:space-between;border-top:1px solid #294051;padding-top:1rem;color:#9ab1c1}
+@media(min-aspect-ratio: 16/10) and (min-width:900px){body{max-width:min(1360px,125vh)}}
+@media(max-width:550px){body{padding:14px 10px}button{padding:.45rem .55rem}#idx{font-size:11px}h2{font-size:17px}#tabs button{font-size:13px}}
+#compare{cursor:ew-resize;touch-action:none}
+#compare img{user-select:none;pointer-events:none}#slider{bottom:1%;filter:drop-shadow(0 1px 4px #143348)}
+#sets button[aria-pressed=true]{background:#ffae66;color:#0f1d29;border-color:#ffae66}
+figure{box-shadow:0 12px 38px #050b10}
+#photo{object-fit:cover}
+#tabs button[aria-pressed=true]{background:#1a4353;color:#e4fbff;border-color:#62bdcc}
+</style>
+<header><div><small>SUMMIT WHITEOUT &nbsp; / &nbsp; K2 &nbsp; 0.11</small><h1>Gletscher im Wandel</h1></div>
+<nav id="sets" aria-label="Kapitel"></nav></header>
+<figure>
+<a id="link" href="Tunnel.png" target="_blank" title="In voller Größe öffnen"><img id="photo" src="Tunnel.png" alt="Der Sender im Eistor"></a>
+<div id="compare" hidden>
+<img id="old" src="Abend-alt.png" alt="Vergleichsaufnahme aus Version 0.10">
+<span>0.10</span><span>0.11</span><input type="range" id="slider" min="0" max="100" value="50" aria-label="Bildanteil von 0.10">
+</div></figure>
+<div class="bar"><b id="idx"></b><h2 id="name" aria-live="polite"></h2>
+<button id="previous" aria-label="Vorheriges Bild">←</button><button id="next" aria-label="Nächstes Bild">→</button></div>
+<p id="description"></p><nav id="tabs" aria-label="Bildauswahl"></nav>
+<footer>WINDOWS · 1440 × 810 · SPIELAUFNAHMEN <a href="Ergebnisse.txt">Testergebnisse</a><a href="../../Spielstart.txt">Steuerung</a></footer>
+<script>
+const shots=[
+ [
+  "Eistor",
+  "Tunnel",
+  "Unter dem Eis",
+  "Unter der Firndecke hängt ein Vorhang aus Eis. Das rote Licht markiert den Sender. Den Durchgang kannst du auch in der normalen Expedition erkunden."
+ ],
+ [
+  "Eistor",
+  "Bogen",
+  "Die Südseite",
+  "Die Eispfeiler stehen auf beiden Seiten des ehemaligen Schmelzkanals. Die Gipfelflanke bleibt hinter dem Bogen sichtbar."
+ ],
+ [
+  "Eistor",
+  "Portal",
+  "Letzte Sonne",
+  "Im Abendlicht liegen Eistor und Gletscher schon im Schatten. Auf den oberen Schneekanten siehst du noch das warme Licht."
+ ],
+ [
+  "Eistor",
+  "Eisboden",
+  "Blick zurück",
+  "Die Risse im Blankeis und das Licht auf dem Grund bewegen sich beim Vorbeigehen gegeneinander. Im Hintergrund liegt das Basislager."
+ ],
+ [
+  "Funkauftrag",
+  "Peilung",
+  "Start am Depot",
+  "Mit F11 beginnst du einen eigenen Lauf. Nutze die Peilung und den Abstand oben rechts. Mit G gehst du beim Eisabbruch in Deckung."
+ ],
+ [
+  "Funkauftrag",
+  "Kanal",
+  "Abstimmung",
+  "Drücke U am Sender. Steuere den weißen Zeiger mit A und D für gut eine Sekunde in das blaue Feld. Der zweite Kanal liegt im anderen Teil der Skala."
+ ],
+ [
+  "Funkauftrag",
+  "Heimweg",
+  "Im Sturm",
+  "Nach dem zweiten Kanal gehst du zurück zum Depot. Der Wind trägt den roten Signalrauch quer zum Hang. Orientiere dich am Fuß der Rauchfahne."
+ ],
+ [
+  "Funkauftrag",
+  "Funk",
+  "Ankunft",
+  "Das Zeitfenster endet nach 95 Sekunden. Ein abgeschlossener Lauf lässt sich mit U wiederholen. Enter bringt dich ins Hauptmenü."
+ ],
+ [
+  "Vergleich",
+  "Abend",
+  "Abendlicht",
+  "Ziehe die Trennlinie über das Bild. Auf der linken Seite siehst du 0.10, auf der rechten Seite 0.11."
+ ],
+ [
+  "Vergleich",
+  "Mittag",
+  "Mittag",
+  "Die hohen Eistürme und die flach abgebrochenen Platten haben unterschiedliche Silhouetten. Vergleiche auch die Spuren im Eis."
+ ],
+ [
+  "Vergleich",
+  "Nacht",
+  "Mondschein",
+  "Bei Nacht folgt die Kleidung dem kalten Umgebungslicht. Die eigene Stirnlampe beleuchtet den Schnee direkt vor dir."
+ ],
+ [
+  "Vergleich",
+  "Sturm",
+  "Schneetreiben",
+  "Aus derselben Blickrichtung bei schlechter Sicht. Schnee sammelt sich auf dem Anzug und auf dem Rucksack."
+ ],
+ [
+  "Vergleich",
+  "Stein",
+  "Lager",
+  "Am Lager kannst du durch die Zelte hindurch bis zum Eistor sehen. Auf die Felsflächen folgt heller, kompakter Firn."
+ ],
+ [
+  "Vergleich",
+  "Schritt176",
+  "Sprint",
+  "Die Fußspitze dreht sich beim Abstoßen um den Kontaktpunkt. Bei gleicher Laufzeit befinden sich die Beine in unterschiedlichen Phasen."
+ ],
+ [
+  "Vergleich",
+  "Leiter",
+  "Balance",
+  "Achte auf die Arme und die Füße. Die Figur richtet die Stiefel an den Sprossen aus und benutzt ihre Arme als Gegengewicht."
+ ],
+ [
+  "Vergleich",
+  "Eis",
+  "Gletscher",
+  "Vor dir erstreckt sich nun ein zusammenhängender Durchgang. Der Fels am linken Bildrand hilft beim Vergleich."
+ ],
+ [
+  "Massiv",
+  "Lawine",
+  "Südwand",
+  "Am Basislager wandert eine Pulverschneewolke durch eine Rinne der fernen Wand. Das Grollen erreicht das Lager erst später."
+ ],
+ [
+  "Massiv",
+  "Mittelbruch",
+  "Auf der Zunge",
+  "Schuttbänder durchziehen die breite Gletscherzunge. Links haben sich Tafeln übereinandergeschoben, rechts stehen schmale Eistürme."
+ ],
+ [
+  "Massiv",
+  "Moraene",
+  "Moräne",
+  "Ein Teil des Eises ist unter Schieferschutt verborgen. Die blaue Oberfläche kommt an den Rändern der Moräne wieder zum Vorschein."
+ ],
+ [
+  "Massiv",
+  "Wolken",
+  "Hoch über dem Tal",
+  "Der Blick von oben zeigt den Verlauf der Wolkenbank zwischen den Kämmen. Wind verschiebt die einzelnen Wolkenfelder."
+ ]
+];
+const el=id=>document.getElementById(id);
+let index=0;
+function button(parent,text,target){
+ const b=document.createElement('button');
+ b.textContent=text;b.dataset.target=target;b.onclick=()=>show(target);
+ el(parent).append(b);
+}
+for(const part of new Set(shots.map(row=>row[0]))) button('sets',part,shots.findIndex(row=>row[0]===part));
+shots.forEach((row,i)=>button('tabs',row[2],i));
+function show(num){
+ index=(num+shots.length)%shots.length;
+ const [part,file,title,note]=shots[index];
+ el('photo').alt=title;el('photo').src=el('link').href=file+'.png';
+ el('compare').hidden=part!=='Vergleich';
+ if(part==='Vergleich')el('old').src=file+'-alt.png';
+ el('idx').textContent=String(index+1).padStart(2,'0')+' / '+shots.length;
+ el('name').textContent=title;el('description').textContent=note;
+ for(const b of el('sets').children)b.setAttribute('aria-pressed',String(b.textContent===part));
+ for(const b of el('tabs').children){
+  b.hidden=shots[+b.dataset.target][0]!==part;
+  b.setAttribute('aria-pressed',String(+b.dataset.target===index));
+ }
+}
+el('slider').oninput=e=>el('compare').style.setProperty('--pct',e.target.value+'%');
+const compare=el('compare');
+function drag(e){
+ const rc=compare.getBoundingClientRect();
+ el('slider').value=Math.max(0,Math.min(100,100*(e.clientX-rc.left)/rc.width));
+ compare.style.setProperty('--pct',el('slider').value+'%');
+}
+compare.onpointerdown=e=>{
+ if(e.target===el('slider'))return;
+ compare.setPointerCapture(e.pointerId);drag(e);
+};
+compare.onpointermove=e=>{if(compare.hasPointerCapture(e.pointerId))drag(e)};
+el('next').onclick=()=>show(index+1);
+el('previous').onclick=()=>show(index-1);
+document.addEventListener('keydown',e=>{
+ if(e.target===el('slider')||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='ArrowLeft')show(index-1);
+ if(e.key==='ArrowRight')show(index+1);
+});
+show(Math.max(0,shots.findIndex(row=>row[1]===location.hash.slice(1))));
+</script></html>

@@ -1,0 +1,170 @@
+SUMMIT WHITEOUT   /   0.12.1     Windows x64   ·   Unity 6000.7.0f1
+14.12.2026   /   Auszüge aus den automatisierten Tests
+
+
+Player   /   Griffe
+GRAT_PASS camp I standing
+GRAT_PASS camp cook nearby
+GRAT_PASS camp tea
+GRAT_PASS one tea per station
+GRAT_PASS death blocks save
+GRAT_PASS body settles 0,4669189
+GRAT_PASS respawn at camp
+DROP 11 speed 14,52749 at (12587.87, 1106.21, 5143.81) phase Trail
+GRAT_PASS drop severity 11
+GRAT_PASS skip and return 11
+DROP 32 speed 23,27112 at (12587.87, 1106.21, 5143.81) phase Trail
+GRAT_PASS drop severity 32
+GRAT_PASS skip and return 32
+GRAT_PASS wall 30 Hz mode 0 11,33s gained 8,00, state Trail 
+GRAT_PASS wall 30 Hz mode 1 9,37s gained 8,00, state Trail 
+GRAT_PASS wall 30 Hz mode 2 9,37s gained 8,00, state Trail 
+GRAT_PASS wall 60 Hz mode 0 11,32s gained 8,00, state Trail 
+GRAT_PASS wall 60 Hz mode 1 9,27s gained 8,00, state Trail 
+GRAT_PASS wall 60 Hz mode 2 9,27s gained 8,00, state Trail 
+GRAT_PASS wall 120 Hz mode 0 11,33s gained 8,00, state Trail 
+GRAT_PASS wall 120 Hz mode 1 9,23s gained 8,00, state Trail 
+GRAT_PASS wall 120 Hz mode 2 9,23s gained 8,00, state Trail 
+GRAT_PASS outside corner -1, local (-5.37, 2.33, 1.78) yaw 89,99977 Rock WASD   ·   Klettern      E   ·   Abseilen      F   ·   Lösen
+GRAT_PASS outside corner 1, local (5.37, 2.33, 1.78) yaw -89,99977 Rock WASD   ·   Klettern      E   ·   Abseilen      F   ·   Lösen
+GRAT_PASS boot step 30Hz trip False travelled 4,07
+GRAT_PASS boot step 60Hz trip False travelled 4,05
+GRAT_PASS boot step 120Hz trip False travelled 4,04
+GRAT_PASS inclined boulder 30 gained 4,927734 G   Rasten      E   Abseilen      F   Lösen
+GRAT_PASS inclined boulder 60 gained 4,905151 G   Rasten      E   Abseilen      F   Lösen
+GRAT_PASS inclined boulder 120 gained 4,905151 G   Rasten      E   Abseilen      F   Lösen
+TOE_SINGLE (12588.70, 220.12, 3592.64) floor=219,6081 survey=219,4766 normal=(-0.51, 0.61, -0.60) depth=0
+GRAT_PASS step off small rock (12586.45, 219.22, 3589.58) 
+GRAT_PASS natural uphill W gains 50,6m grips 25 at (12558.89, 1156.78, 5179.91) Rock G   Rasten      E   Abseilen      F   Lösen
+CLIFF_RESULT PASS
+
+Player   /   Spalten
+GRAT_PASS stride 0 steps 6 max foot move 0,1552347
+GRAT_PASS stride 1 steps 8 max foot move 0,2635047
+GRAT_PASS radio 1
+GRAT_PASS radio 2
+GRAT_PASS radio 3
+GRAT_PASS radio 4
+GRAT_PASS radio 5
+GRAT_PASS no food while moving on wall
+GRAT_PASS rest and drink on wall
+LAB_TOTAL cases 1038 steps 603938 elapsed 168,27 depth 0,002 speed 20,06 recovered 1030 stopped 8 caught 0 violations 0
+GRAT_PASS crevasse matrix
+LAB_RESULT PASS
+
+Player   /   Tour
+GRAT_PASS base to ABC (13182.11, 359.43, 4393.36) 4374,304 m 971,4363 s
+GRAT_PASS trek 1 at (13208.94, 374.60, 4427.18) target (13215.03, 375.37, 4434.92) time 980,8 distance 4420 grips 0 falls 0
+GRAT_PASS trek 2 at (12591.51, 1105.61, 5139.16) target (12587.87, 1106.21, 5143.81) time 1437,2 distance 5628 grips 95 falls 0
+GRAT_PASS trek 3 at (12265.38, 1722.26, 5602.11) target (12261.75, 1722.18, 5606.13) time 2006,0 distance 6493 grips 322 falls 0
+GRAT_PASS trek 4 at (12088.59, 2209.26, 6182.35) target (12086.14, 2208.16, 6191.74) time 2681,5 distance 7380 grips 687 falls 0
+GRAT_PASS trek 5 at (11537.86, 2931.22, 6499.25) target (11534.24, 2931.28, 6499.95) time 3561,6 distance 8378 grips 1069 falls 0
+GRAT_PASS trek 6 at (10512.89, 3710.60, 6862.88) target (10508.13, 3711.00, 6864.12) time 4282,7 distance 9779 grips 1250 falls 0
+GRAT_PASS descent bearings and recorded route 800
+GRAT_PASS continuous K2
+K2_WALK PASS
+
+Player   /   Retour
+RETURN_CAMP 5 at (11525.34, 2931.49, 6502.72) time 5154,429
+RETURN_CAMP 4 at (12077.25, 2208.49, 6188.77) time 6144,715
+RETURN_CAMP 2 at (12582.32, 1106.52, 5152.01) time 7481,979
+RETURN_CAMP 1 at (13205.81, 375.25, 4438.59) time 8205,485
+RETURN_CAMP 0 at (10155.00, 63.84, 1705.78) time 9167,224
+GRAT_PASS K2 return (10155.00, 63.84, 1705.78) track 1 missed 0 falls 0 accidents 0 time 9167,224
+RETRACE_RESULT PASS
+
+Paket   /   Eistor
+GRAT_PASS moving distant slide 20
+GRAT_PASS vault through (10223.65, 67.80, 1795.75) closest 0,09230663
+GRAT_PASS relay isolated
+GRAT_PASS relay pause
+GRAT_PASS antenna reached (10215.97, 66.80, 1785.87) range 3,073083
+GRAT_PASS leave tuner
+GRAT_PASS both bands
+GRAT_PASS relay complete 20,21653 at (10192.53, 65.16, 1755.92) gap 3,747324
+GRAT_PASS at red beacon 3,747324
+GRAT_PASS window timeout
+GRAT_PASS restart
+STRIDE_RESULT PASS
+
+Paket   /   Griffe
+GRAT_PASS camp I standing
+GRAT_PASS camp cook nearby
+GRAT_PASS camp tea
+GRAT_PASS one tea per station
+GRAT_PASS death blocks save
+GRAT_PASS body settles 0,4669189
+GRAT_PASS respawn at camp
+DROP 11 speed 14,52749 at (12587.87, 1106.21, 5143.81) phase Trail
+GRAT_PASS drop severity 11
+GRAT_PASS skip and return 11
+DROP 32 speed 23,27112 at (12587.87, 1106.21, 5143.81) phase Trail
+GRAT_PASS drop severity 32
+GRAT_PASS skip and return 32
+GRAT_PASS wall 30 Hz mode 0 11,33s gained 8,00, state Trail 
+GRAT_PASS wall 30 Hz mode 1 9,37s gained 8,00, state Trail 
+GRAT_PASS wall 30 Hz mode 2 9,37s gained 8,00, state Trail 
+GRAT_PASS wall 60 Hz mode 0 11,32s gained 8,00, state Trail 
+GRAT_PASS wall 60 Hz mode 1 9,27s gained 8,00, state Trail 
+GRAT_PASS wall 60 Hz mode 2 9,27s gained 8,00, state Trail 
+GRAT_PASS wall 120 Hz mode 0 11,33s gained 8,00, state Trail 
+GRAT_PASS wall 120 Hz mode 1 9,23s gained 8,00, state Trail 
+GRAT_PASS wall 120 Hz mode 2 9,23s gained 8,00, state Trail 
+GRAT_PASS outside corner -1, local (-5.37, 2.33, 1.78) yaw 89,99977 Rock WASD   ·   Klettern      E   ·   Abseilen      F   ·   Lösen
+GRAT_PASS outside corner 1, local (5.37, 2.33, 1.78) yaw -89,99977 Rock WASD   ·   Klettern      E   ·   Abseilen      F   ·   Lösen
+GRAT_PASS boot step 30Hz trip False travelled 4,07
+GRAT_PASS boot step 60Hz trip False travelled 4,05
+GRAT_PASS boot step 120Hz trip False travelled 4,04
+GRAT_PASS inclined boulder 30 gained 4,927734 G   Rasten      E   Abseilen      F   Lösen
+GRAT_PASS inclined boulder 60 gained 4,905151 G   Rasten      E   Abseilen      F   Lösen
+GRAT_PASS inclined boulder 120 gained 4,905151 G   Rasten      E   Abseilen      F   Lösen
+TOE_SINGLE (12588.70, 220.12, 3592.64) floor=219,6081 survey=219,4766 normal=(-0.51, 0.61, -0.60) depth=0
+GRAT_PASS step off small rock (12586.45, 219.22, 3589.58) 
+GRAT_PASS natural uphill W gains 50,6m grips 25 at (12558.89, 1156.78, 5179.91) Rock G   Rasten      E   Abseilen      F   Lösen
+CLIFF_RESULT PASS
+
+Paket   /   Leiter
+GRAT_PASS trial save disabled
+GRAT_PASS deployed from walk (10151.82, 55.97, 1813.40)
+GRAT_PASS walked across ladder (10151.84, 56.61, 1825.09)
+GRAT_PASS route from start (10162.11, 55.38, 1825.65) distance 140,1014
+GRAT_PASS start haul
+GRAT_PASS wrong hand keeps line
+GRAT_PASS leave winch locked
+GRAT_PASS resume winch
+GRAT_PASS map pause
+GRAT_PASS recovered 13 pulls slips 1 blocked 0
+GRAT_PASS gust and braking
+GRAT_PASS safe footing
+RESCUE_RESULT PASS
+
+Paket   /   West
+GRAT_PASS trial save disabled
+GRAT_PASS route from start (10162.10, 55.38, 1825.75) distance 255,2188
+GRAT_PASS start haul
+GRAT_PASS wrong hand keeps line
+GRAT_PASS leave winch locked
+GRAT_PASS resume winch
+GRAT_PASS map pause
+GRAT_PASS recovered 12 pulls slips 0 blocked 1
+GRAT_PASS gust and braking
+GRAT_PASS safe footing
+RESCUE_RESULT PASS
+
+Paket   /   Wetter
+GRAT_PASS weather cannot be changed in regular expedition
+GRAT_PASS preview Mittag 0 0
+GRAT_PASS preview Flocken 0,57 0
+GRAT_PASS preview Sturm 0,96 0
+GRAT_PASS preview Abend 0 0
+GRAT_PASS preview Nacht 0 1
+GRAT_PASS preview Normal 0 0
+GRAT_PASS return to running clock and original lamp
+GRAT_PASS real upper slope (12260.00, 1751.60, 5634.00)
+GRAT_PASS gust appears on wall
+GRAT_PASS wind respects map
+GRAT_PASS response 0
+GRAT_PASS gust appears on wall
+GRAT_PASS wind respects map
+GRAT_PASS response 1
+STORM_RESULT PASS

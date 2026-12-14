@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUMMIT WHITEOUT · Der erste Grat</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1824;color:#edf5fe;margin:0 auto;padding:clamp(14px,4vw,64px);max-width:1530px;font:16px/1.52 'Segoe UI',Arial,sans-serif}header,.controls{display:flex;gap:16px;align-items:center;justify-content:space-between}header{border-bottom:1px solid #496173;padding-bottom:12px}header,b,.tag,button,.badge{font:bold 13px/1.4 'Segoe UI',sans-serif;text-transform:uppercase;letter-spacing:1.65px}.tag{color:#ffbe58}h1{font:600 clamp(36px,5vw,74px)/1.03 'Segoe UI',sans-serif;margin:26px 0 12px;letter-spacing:-.042em}p{margin:0 0 20px;color:#acc1d4}a{color:inherit;text-decoration:none}img{display:block;width:100%}.pan{position:relative;overflow:hidden;cursor:ew-resize;touch-action:pan-y;--x:32%;aspect-ratio:16/9;background:#20374a}#before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}.bar{position:absolute;left:var(--x);inset-block:0;background:white;width:2px;box-shadow:0 0 14px #0008}.bar:after{content:'‹  ›';position:absolute;top:50%;background:#ffbe58;color:#091522;white-space:pre;left:1px;transform:translate(-50%,-50%);border-radius:50%;width:44px;text-align:center;font-size:23px;line-height:44px;font-weight:700}.badge{padding:8px 11px;position:absolute;bottom:14px;background:#06121edd;pointer-events:none}.controls{margin:12px 0 44px}input{width:100%;accent-color:#ffbe58;min-width:40px}button{white-space:nowrap;padding:10px 14px;background:none;color:#eef5fb;cursor:pointer;border:1px solid #496173}button:hover,a:hover,b{color:#ffbe58}h2{font-size:26px;font-weight:600;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px 18px}.grid a{background:#122637;padding-bottom:16px}.grid b,.grid span{display:block;margin:14px 18px 0}.grid span{margin-top:5px}footer{margin:38px 0 0;border-top:1px solid #496173;padding:20px 0;color:#acc1d4}@media(max-width:670px){.grid{grid-template-columns:1fr}header,.tag,.badge,button{font-size:10px;letter-spacing:.7px}button{padding:8px}}
+</style>
+<header><div>Summit Whiteout</div><div class="tag">Windows &nbsp; / &nbsp; 0.2</div></header>
+<h1>Der erste Grat</h1>
+<p>Zieh die Trennlinie über das Basislager. Links siehst du den früheren Einstieg der langen Etappe, rechts den neuen Rundweg.</p>
+<div class="pan" id="pan"><img alt="Basislager mit Nina und K2 in der Ferne" src="01-Lager.png"><img alt="Frühere Ansicht des Basislagers" src="Vorher.png" id="before"><div class="bar"></div><span id="l" class="badge" style="left:14px">Vorher</span><span id="r" class="badge" style="right:14px">Grat</span></div>
+<div class="controls"><button id="old">Nur vorher</button><input aria-label="Anteil vorher" id="split" type="range" value="32" min="0" max="100" step=".1"><button id="fresh">Nur Grat</button></div>
+<h2>Vom Lager bis zur Rückkehr</h2>
+<p>Öffne ein Bild für die vollständige Aufnahme aus dem Windows-Spiel.</p>
+<section class="grid">
+<a href="01-Lager.png"><img loading="lazy" src="01-Lager.png" alt="01   /   Basislager"><b>01   /   Basislager</b><span>Neben dem orangefarbenen Zelt wartet Nina. Mit R und Enter seilst du dich an.</span></a>
+<a href="02-Gabelung.png"><img loading="lazy" src="02-Gabelung.png" alt="02   /   Roter Stein"><b>02   /   Roter Stein</b><span>Wo die Spur sich teilt, liegt links der Eisbruch und rechts das Felsband.</span></a>
+<a href="07-Eisgeräte.png"><img loading="lazy" src="07-Eisgeräte.png" alt="03   /   Erster Bruch"><b>03   /   Erster Bruch</b><span>Beide Geräte halten. Auf der dunklen Schuppe bricht das Eis.</span></a>
+<a href="13-Lippe.png"><img loading="lazy" src="13-Lippe.png" alt="04   /   Ausstieg"><b>04   /   Ausstieg</b><span>Nach dem seitlichen Zug führt die Leertaste über die Lippe.</span></a>
+<a href="15-Nina.png"><img loading="lazy" src="15-Nina.png" alt="05   /   Seilprobe"><b>05   /   Seilprobe</b><span>Nina rutscht am Rand des oberen Schneefelds. Halte G, um ihr zu helfen.</span></a>
+<a href="09-Rückweg.png"><img loading="lazy" src="09-Rückweg.png" alt="06   /   Testzelt"><b>06   /   Testzelt</b><span>Nach dem Laden schaust du zurück ins Tal. Das Basislager liegt 34 Höhenmeter tiefer.</span></a>
+<a href="17-Talwärts.png"><img loading="lazy" src="17-Talwärts.png" alt="07   /   Rückweg"><b>07   /   Rückweg</b><span>Auf dem schmalen Felsband geht es am Abgrund entlang zurück zum roten Stein.</span></a>
+<a href="10-Rundenende.png"><img loading="lazy" src="10-Rundenende.png" alt="08   /   Ankunft"><b>08   /   Ankunft</b><span>Die Übersicht zählt die Zeit und die benutzten Wege der automatisierten Runde.</span></a>
+<a href="14-Brille.png"><img loading="lazy" src="14-Brille.png" alt="A   /   Kleidung"><b>A   /   Kleidung</b><span>Die Figur mit Stirnlampe, Gurt, Karabinern und Steigeisen aus der Nähe.</span></a>
+<a href="20-Abendgrat.png"><img loading="lazy" src="20-Abendgrat.png" alt="B   /   Abendlicht"><b>B   /   Abendlicht</b><span>Mit V wechselst du zwischen klarem Himmel, Abend und Whiteout.</span></a>
+</section><footer>13. Dezember 2026 &nbsp; · &nbsp; Einzelbilder aus automatisierten Spieltests. Für einige Motive wurden gezielt Standorte und Blickwinkel gesetzt und Anzeigen ausgeblendet. Die beiden Einstiege verwenden ihre jeweilige Spielkamera.</footer>
+<script>
+const by=id=>document.getElementById(id),panel=by('pan'),slider=by('split')
+function show(n){
+ slider.value=n
+ const p=Number(slider.value)
+ panel.style.setProperty('--x',p+'%')
+ by('l').hidden=p<22
+ by('r').hidden=p>80
+}
+slider.oninput=()=>show(slider.value)
+by('old').onclick=()=>show(100)
+by('fresh').onclick=()=>show(0)
+function drag(e){let rect=panel.getBoundingClientRect()
+show((e.clientX-rect.left)/rect.width*100)}
+panel.onpointerdown=e=>{panel.setPointerCapture(e.pointerId);drag(e)}
+panel.onpointermove=e=>{if(panel.hasPointerCapture(e.pointerId))drag(e)}
+panel.ondragstart=()=>false
+</script></html>

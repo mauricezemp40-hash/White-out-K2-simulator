@@ -1,0 +1,17 @@
+WHITEOUT_BUILD Succeeded 0 errors 0 warnings
+SW_TEST OK enter
+SW_TEST OK keyboard movement, crampons, headlamp
+SW_TEST OK pause
+SW_TEST OK unpause
+SW_PROFILE NVIDIA GeForce RTX 5070 Direct3D12 1440x810 median 8,33ms p95 8,34ms
+SW_TEST OK ladder
+SW_TEST OK reload
+SW_TEST OK leg 0 pos (-0.72, 705.78, 1517.04) clock 00:27:51 falls 0
+SW_TEST OK leg 1 pos (0.00, 0.02, 3.99) clock 00:53:46 falls 0
+SW_TEST OK leg 2 pos (-0.72, 705.78, 1517.03) clock 00:31:13 falls 0
+SW_TEST OK leg 3 pos (0.00, 0.02, 3.95) clock 00:55:20 falls 0
+SW_TEST OK approach
+SW_TEST OK turnaround
+SW_TEST OK rope arrest
+SW_TEST OK rope recovery
+SW_RESULT PASS

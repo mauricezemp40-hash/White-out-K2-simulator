@@ -1,0 +1,119 @@
+SUMMIT WHITEOUT · Wind und Eis · 0.9
+Windows x64, Unity 6000.7.0f1
+WHITEOUT_BUILD Succeeded 0 errors 0 warnings
+
+SCHNEE
+GRAT_PASS motion steps 24 max move 0,2653558 max lift 0,5657551
+GRAT_PASS move and stop (10154.16, 63.38, 1710.99)
+GRAT_PASS natural break by running from icefall entry at (10186.14, 64.78, 1747.29)
+GRAT_PASS map freezes warning
+GRAT_PASS break response 0 guarded 1 escaped 0 hit 1
+GRAT_PASS break response 1 guarded 1 escaped 1 hit 1
+GRAT_PASS break response 2 guarded 1 escaped 1 hit 2
+SNOW_RESULT PASS
+
+LABOR
+GRAT_PASS stride 0 steps 6 max foot move 0,1603772
+GRAT_PASS stride 1 steps 8 max foot move 0,2613559
+GRAT_PASS radio 1
+GRAT_PASS radio 2
+GRAT_PASS radio 3
+GRAT_PASS radio 4
+GRAT_PASS radio 5
+GRAT_PASS no food while moving on wall
+GRAT_PASS rest and drink on wall
+LAB_TOTAL cases 1038 steps 421459 elapsed 46,44 depth 0,002 speed 20,06 recovered 1030 stopped 8 caught 0 violations 0
+GRAT_PASS crevasse matrix
+LAB_RESULT PASS
+
+FELD
+GRAT_PASS enter shelter
+GRAT_PASS equip and rest
+GRAT_PASS equip ice tools
+GRAT_PASS crevasse depth 13,50824
+GRAT_PASS ladder (10151.82, 55.97, 1813.41) Leiter liegt   ·   G halten und geradeaus gehen
+GRAT_PASS cross (10151.82, 56.51, 1823.49) end (10151.82, 56.59, 1824.47) Trail J   ·   Leiter auflegen      G   ·   Balancieren
+GRAT_PASS open slot fall peak 18,79642 recoveries 1 height 19,14204
+GRAT_PASS food and bottle
+GRAT_PASS evacuate and replenish
+FIELD_RESULT PASS
+
+NORD
+GRAT_PASS K2 rope join
+GRAT_PASS K2 rope release
+GRAT_PASS map pause
+GRAT_PASS chart generated
+GRAT_PASS approach (10159.28, 56.93, 1770.94) distance 86,38042
+GRAT_PASS zoom
+GRAT_PASS drag without pin
+GRAT_PASS map click
+GRAT_PASS remove mark
+GRAT_PASS save
+GRAT_PASS resume approach and pin
+GRAT_PASS recorded route resumed
+GRAT_PASS floor 0 diff 7,629395E-06
+GRAT_PASS floor 1 diff 3,051758E-05
+GRAT_PASS snow shelf 1
+GRAT_PASS floor 2 diff -0,0001220703
+GRAT_PASS snow shelf 2
+GRAT_PASS floor 3 diff 0,0004882813
+GRAT_PASS snow shelf 3
+GRAT_PASS floor 4 diff 0,001220703
+GRAT_PASS snow shelf 4
+GRAT_PASS floor 5 diff 0
+GRAT_PASS snow shelf 5
+GRAT_PASS photograph from camp IV
+GRAT_PASS floor 6 diff 0
+GRAT_PASS terrain link 0 to 1
+GRAT_PASS terrain link 1 to 2
+GRAT_PASS terrain link 2 to 3
+GRAT_PASS terrain link 3 to 4
+GRAT_PASS terrain link 4 to 5
+GRAT_PASS terrain link 5 to 6
+GRAT_PASS 18 shelters
+GRAT_PASS K2 journal 127
+GRAT_PASS K2 report
+GRAT_PASS resume (10508.13, 3711.00, 6864.12)
+GRAT_PASS steep ice (-0.17, 0.64, -0.75)
+GRAT_PASS ascent 5,725586 picks 2 G   Rasten      E   Abseilen      F   Lösen
+GRAT_PASS lowered 3,454346 phase Rappel S  Abseilen     W  Hoch     E  Fels greifen     F  Loslassen
+K2_PERF render texture 2560x1440 120 samples mean 6,69 ms median 6,56 ms p95 7,67 ms
+K2_RESULT PASS
+
+AUFSTIEG
+K2_BREAK count 11
+GRAT_PASS base to ABC (13182.10, 359.41, 4393.30) 4381,209 m 971,7363 s
+GRAT_PASS trek 1 at (13208.88, 374.57, 4427.10) target (13215.03, 375.37, 4434.92) time 982,6 distance 4427 grips 0 falls 0
+GRAT_PASS trek 2 at (12591.50, 1105.87, 5140.95) target (12587.87, 1106.21, 5143.81) time 1495,0 distance 5641 grips 93 falls 0
+GRAT_PASS trek 3 at (12265.38, 1722.25, 5601.89) target (12261.75, 1722.18, 5606.13) time 2226,5 distance 6496 grips 325 falls 0
+GRAT_PASS trek 4 at (12089.14, 2209.18, 6182.48) target (12086.14, 2208.16, 6191.74) time 3047,7 distance 7375 grips 542 falls 0
+GRAT_PASS trek 5 at (11537.82, 2931.07, 6498.38) target (11534.24, 2931.28, 6499.95) time 4233,8 distance 8373 grips 925 falls 0
+GRAT_PASS trek 6 at (10512.91, 3710.60, 6862.85) target (10508.13, 3711.00, 6864.12) time 5065,0 distance 9767 grips 1101 falls 0
+GRAT_PASS descent bearings and recorded route 800
+GRAT_PASS continuous K2
+K2_WALK PASS
+
+ABSTIEG
+K2_BREAK count 12
+RETURN_CAMP 5 at (11525.33, 2931.47, 6502.53) time 6026,589
+RETURN_CAMP 4 at (12077.25, 2208.44, 6189.42) time 7221,074
+RETURN_CAMP 3 at (12264.57, 1722.17, 5615.48) time 8038,552
+RETURN_CAMP 2 at (12583.26, 1106.46, 5152.65) time 8803,218
+RETURN_CAMP 1 at (13205.80, 375.26, 4438.51) time 9556,913
+RETURN_CAMP 0 at (10155.00, 63.84, 1705.87) time 10478,57
+GRAT_PASS K2 return (10155.00, 63.84, 1705.87) track 1 missed 0 falls 0 accidents 0 time 10478,57
+RETRACE_RESULT PASS
+
+AUFNAHME
+GRAT_PASS film warning
+GRAT_PASS brake and cover in gameplay
+GRAT_MIX 48000Hz 2ch peak 0,2817 RMS 0,0322 duration 16,235
+GRAT_PASS capture audio
+K2_FILM_DONE 487
+SNOW_RESULT PASS
+
+MASSIV
+GRAT_PASS focus K2 (0.48, 0.81, 6145.64) boot (0.48, 0.08, 7.26)
+GRAT_PASS focus restore
+GRAT_PASS crown collision at 8611
+LOOK_RESULT PASS

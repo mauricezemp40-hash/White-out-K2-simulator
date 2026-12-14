@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lager I · Summit Whiteout</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a131a;color:#eff6fb;font:16px/1.55 'Segoe UI',sans-serif}
+main{width:min(1280px,94vw);margin:3vh auto 5vh}header,nav,footer,.keys{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header{justify-content:space-between;margin-bottom:18px}
+small,button,.legend{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}small{color:#8fd5e9}
+h1{font-size:clamp(23px,3.1vw,44px);font-weight:650;margin:0;line-height:1.3;letter-spacing:-.04em}
+button{border:1px solid #3a515e;background:#14232e;color:inherit;padding:11px 16px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#ffb346}button[aria-pressed=true]{background:#ffb346;color:#0a131a;border-color:#ffb346}
+figure{margin:0;position:relative;overflow:hidden;aspect-ratio:16/9;background:#101f28;--split:28%}
+img,.compare{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.legend{position:absolute;top:17%;padding:5px 10px;background:#08111ad9;pointer-events:none}.a{left:2%}.b{right:2%}
+.line{position:absolute;left:var(--split);height:100%;width:2px;background:#ffb346;pointer-events:none}
+.line:after{content:'◀  ▶';position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);white-space:pre;color:#14232e;background:#ffb346;padding:8px 10px;border-radius:20px;font-size:12px}
+input{margin:0;cursor:ew-resize;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+figure:focus-within{outline:2px solid #ffb346}p{color:#bed0dc;margin:12px 0 20px}b{color:#fff}footer{justify-content:space-between;border-top:1px solid #31444f;padding-top:15px}
+kbd{border:1px solid #57717e;border-radius:4px;padding:2px 7px;color:#e8f3fb;background:#182c36}
+a{color:#8fd5e9}.keys{font-size:14px;color:#bed0dc}
+</style>
+<main>
+<header><div><small>Summit Whiteout &nbsp; / &nbsp; 0.12.1 &nbsp; / &nbsp; K2</small><h1>Lager I · 6.006 m</h1></div>
+<nav aria-label="Spielaufnahmen"></nav></header>
+<figure><img id="new" src="Lager-I.png" alt="Lager I nach dem Ausbau">
+<div class="compare"><img id="old" src="Lager-I-vorher.png" alt="Der erste Teststand">
+<span class="legend a">Zuvor</span><span class="legend b">Jetzt</span><div class="line"></div>
+<input type="range" min="0" max="100" value="28" aria-label="Anteil der früheren Aufnahme"></div></figure>
+<p id="caption" aria-live="polite"></p>
+<footer><div class="keys"><kbd>F5</kbd> Lager I <kbd>K</kbd> Tee <kbd>W</kbd> Automatisch greifen <kbd>G</kbd> Ausruhen</div>
+<a href="Lager-I.png" id="full">Vollbild öffnen ↗</a></footer>
+</main>
+<script>
+const views=[
+['Lager I','Lager-I','Ziehe den Regler über das Bild. Links siehst du die erste Testversion, rechts das ausgebaute Lager mit Amina, drei Zelten und dem Kocher.'],
+['Teepause','Teepause','Mit K bekommst du einmal pro Lager heißen Tee. Beim nächsten Gespräch hat die Besatzung einen Tipp für dich.'],
+['Steilhang','Flanke','Halte W zum Steigen oder klicke für den nächsten Griff. Die Anzeige oben links zeigt an, wann sich die Figur abstützt und Kraft sammelt.'],
+['Einknicken','Knie','Bei null Vitalität geben die Knie nach. Die Figur stützt sich mit einem Arm ab.'],
+['Sturzfolge','Erschoepft','Nach einem tödlichen Sturz oder bei Erschöpfung kehrst du zum letzten besuchten Zelt zurück. Enter kürzt die Szene ab.'],
+['Talblick','Talblick','Die Aussicht von der Zeltterrasse zurück über den Gletscher.']
+];
+const find=s=>document.querySelector(s);
+function select(i){
+ const [name,path,note]=views[i];
+ find('#new').src=path+'.png';find('#new').alt=name;find('#full').href=path+'.png';
+ find('.compare').hidden=i!==0;
+ find('#caption').textContent=note;
+ document.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+}
+views.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);find('nav').appendChild(b)});
+find('input').oninput=e=>find('figure').style.setProperty('--split',e.target.value+'%');
+select(0);
+</script>
+</html>

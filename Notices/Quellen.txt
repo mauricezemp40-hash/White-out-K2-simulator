@@ -1,0 +1,60 @@
+SUMMIT WHITEOUT   |   K2 0.11
+
+Das Eistor, die Funkstation, die zeitlich begrenzte Mission und die
+Staublawine sind erfundene Ergänzungen zum Höhenmodell. Das Eistor wurde
+mit Art/Eistor.py in Blender 5.2.5 LTS modelliert. Die numerischen Felder
+für Wolken und Risse stammen aus Art/KammWolken.py und Art/BlueIce.py.
+Die Geländeformen, Wetterabläufe und Wegzeiten dienen dem Spiel.
+
+Wetterfront, Schneefahnen, Eisschichten, Geröll, Rettungsposten und
+Seilwinde sind für das Spiel prozedural gestaltet. Die Spaltenrettung
+ist eine erfundene Spielaufgabe und keine Anleitung für den Bergsport.
+
+WindCrust und Moraine wurden aus numerischen Höhenfeldern mit dem
+beiliegenden Art/Snowfields.py berechnet. Die beweglichen Bruchstücke
+entstehen zur Laufzeit im Projekt. Der Eisabbruch ist ein erfundenes
+Spielereignis. Ort und Zeitpunkt beruhen auf keiner Gefahrenprognose.
+
+Die neun Atlasmotive E1–E5 und D1–D4 stammen aus dem bereitgestellten ZIP
+SUMMIT_WHITEOUT_9_Referenzbilder (1).zip. Auch das Titelbild ist E1. Die
+Bilder dienen als Konzeptgrafiken. Vor einer externen Veröffentlichung
+sind ihre Nutzungsrechte gesondert zu klären.
+
+Konzept, Topologie und Zeitziele aus den bereitgestellten Dateien
+SUMMIT_WHITEOUT_XXL_Codex_Prompt.md, SUMMIT_WHITEOUT_XXL_Codex_Prompt (1).md
+und SUMMIT_WHITEOUT_Routenatlas.pdf.
+
+Für die K2-Expedition werden Copernicus DEM GLO-30 und die WGS84-Lagerpunkte
+der Expedition K2 60 Anni Dopo verwendet. Siehe K2_DATEN.md.
+Das separate Trainingsgelände ist für die Spielansicht skaliert und am Rand in ein frei
+gestaltetes Relief überblendet. Art/Relief.py erzeugt aus der vorhandenen
+Höhenkarte die gedrehte, künstlerisch verfeinerte Kulisse mit ergänzten
+Rinnen und Schatten. Details in K2_DATEN.md.
+Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus
+Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+Union and ESA; all rights reserved.
+
+Schrift Barlow Condensed Bold und SemiBold aus art/ui/fonts.
+SIL Open Font License, siehe OFL.txt.
+
+Schnee und Fels einschließlich Normalen aus dem Projekt unter art/textures.
+Poly Haven, CC0
+https://polyhaven.com/a/snow_02
+https://polyhaven.com/a/rock_face_03
+https://polyhaven.com/license
+
+Zusätzlich für den Grat ab Version 0.4
+Rock Face (2K) von Greg Zaal, Fotografie, und Dario Barresi, Bearbeitung.
+Poly Haven, CC0. Farb-, Normalen-, Höhen- und Materialdaten für Gneis
+und Eis mit eigener Farbgebung und Schichtung im Shader.
+https://polyhaven.com/a/rock_face
+
+Lange Etappe mit Rucksack und Pickel aus art/gear/source (Blender-Quelldateien,
+Erzeugung im ursprünglichen Projekt mit tools/make_expedition_art.py).
+Gear.py erzeugt daraus die beiden mitgelieferten FBX-Dateien.
+Im Grat stammen beide Figuren und die Ausrüstung aus Art/Grat.py. Die
+18 Körper- und Ausrüstungsteile sind in Art/Grat.blend einzeln bearbeitbar.
+Eigene prozedurale Geometrie, Spielregeln, Animationen und Klänge.
+Die lokalen Felsformen, Zelte und Klettermechanik sind für das Spiel gestaltet.
+
+Die Felsgeometrie der Schieferbibliothek stammt aus dem lokalen Blender-Skript Art/Schiefer.py. Die Datei Art/Schiefer.blend und der Export FieldStones.bytes wurden mit Blender 5.2.5 LTS erstellt. Die Spielmechaniken und die Umgebung verwenden keine aus Roblox exportierten Modelle, Oberflächen oder Tonspuren.

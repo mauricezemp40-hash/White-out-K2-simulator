@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUMMIT WHITEOUT · K2 im Vergleich</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#f3f6f9;font:16px/1.45 system-ui}main{margin:auto;max-width:1500px;padding:3vw 3.8vw 1.5rem}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}header span{letter-spacing:.23em;font-size:12px;font-weight:800;color:#ffb961}h1{font-size:clamp(22px,3.1vw,45px);letter-spacing:-.035em;margin:.3em 0}
+button{cursor:pointer;color:#cfdfec;background:none;border:1px solid #415262;padding:9px 16px;border-radius:4px;font:inherit;font-weight:500}button:hover{border-color:#ffb961}button[aria-pressed=true]{background:#eef6ff;color:#16202c}
+figure{margin:1.35em 0 .68em;position:relative;aspect-ratio:16/9;isolation:isolate;overflow:hidden;background:#223242;--x:25%}figure img,figure input{position:absolute;inset:0;width:100%;height:100%}#alt{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+figure:after{content:"";position:absolute;left:var(--x);inset-block:0;width:2px;background:#fff;pointer-events:none}figure input{opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:2px solid #ffb961}
+i{position:absolute;top:50%;left:var(--x);transform:translate(-48%,-50%);border-radius:50%;padding:.3em .55em;background:white;color:#0d2234;font-size:21px;z-index:2;pointer-events:none;font-style:normal}
+b{background:#111c27de;color:#fff;position:absolute;bottom:12px;padding:6px 14px;font-size:.82rem;letter-spacing:.06em;pointer-events:none}#left{left:12px}#right{right:12px}
+p{color:#aec1d0}footer span{flex:1;min-width:220px;color:#aec1d0}a{color:#ffbd79;text-underline-offset:4px}
+</style>
+<main><header><span>SUMMIT WHITEOUT &nbsp; / &nbsp; K2</span><span>WINDOWS &nbsp; · &nbsp; UNITY</span></header>
+<h1>Vom Basislager zum Gipfel</h1>
+<nav id="select"></nav>
+<figure id="compare"><img id="neu" alt="Aktuelle Spielansicht"><img id="alt" alt="Vorherige Spielansicht"><b id="left">0.7</b><b id="right">0.8</b><i>↔</i><input aria-label="Anteil der Ansicht von 0.7" type="range" min="0" max="1000" value="250"></figure>
+<footer><span>Verschiebe die Trennlinie, um beide Versionen zu vergleichen.</span><button id="before">Nur 0.7</button><button id="after">Nur 0.8</button></footer>
+<p>Die Bilder stammen aus dem Windows-Spiel. Für den Vergleich wird derselbe Standort im Spiel angefahren. Im Basislager hat sich der Bildwinkel geändert. Am Gipfel steht die Figur auf der neuen Kuppe.</p>
+<p>In 0.8 kannst du mit F6 den <a href="Gipfelblick.png">Gipfel ins Bild holen</a>. Oben öffnet F6 den <a href="Gipfel.png">Blick ins Tal</a>.</p>
+</main>
+<script>
+const q=x=>document.querySelector(x), bar=q("input"),figure=q("figure");
+function split(v){bar.value=v;figure.style.setProperty("--x",v/10+"%");q("i").hidden=v<30||v>970;q("#left").hidden=v<105;q("#right").hidden=v>895}
+bar.oninput=()=>split(+bar.value);q("#before").onclick=()=>split(1000);q("#after").onclick=()=>split(0);
+for(const [file,label] of Object.entries({Basis:"Basislager",Suedwand:"Südwand",Grat1:"Vorgeschobenes Lager",Grat2:"Lager I",Grat5:"Lager IV",Grat6:"Gipfel"})){
+ const el=document.createElement("button");el.innerText=label;q("nav").append(el);
+ el.onclick=()=>{q("#alt").src="07-"+file+".png";q("#neu").src="08-"+file+".png";document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b===el));split(250)}
+}q("nav button").click();
+</script></html>

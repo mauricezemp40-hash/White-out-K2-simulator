@@ -1,0 +1,14 @@
+SUMMIT WHITEOUT · Der erste Grat
+Start 13.12.2026 19:29:07 UTC (20:29:07 MEZ)
+Ende spätestens 13.12.2026 22:29:07 UTC (23:29:07 MEZ)
+Ausgangspunkt   Unity 6000.7.0f1 · v0.1 · Etappe01.unity · Build und ZIP bleiben separat.
+20:32:44 MEZ  v0.1 Basislauf bestanden, Vorher.png aus Player. Blender-Modell 18 Gelenkteile, H 1,866 m.
+20:49:57 MEZ  Unity-Player 0.2 beide Rundwege per Steuerbefehlen bestanden. W und S ohne Hände gesperrt, schlechter Eisgriff rechts korrigierbar, zwei Wegmitten frei, 375,4 / 359,6 s simuliert. Zwischenstand vor Speicherung und Partner.
+20:56:01 MEZ  Beide Richtungen mit Auswertung bestanden, F speichern und Testzelt neu laden erfolgreich. Seilschaft erster kompletter Lauf, Ablehnung, Ablauf, Warten, Folgen, Seillimit 8,001 m, Lösen geprüft.
+21:06:29 MEZ  Letzter grüner Export vor neuem Kletterrelief. Beide Runden, Felsen, Rutscher früh / automatisch / solo, freie Sicht am Eis, Spuren, Zelt, Schallereignisse im Player erfolgreich geprüft.
+21:14:42 MEZ  Rundwege, Steuerung, Ermüdung, Kletterabbruch und Freisicht mit neuen Figuren geprüft. Gegenprobe mit Nina, 0,41 m früh / 2,16 m automatisch. Profil bei 2560 × 1440 und 3 weiteren Formaten bestanden, vor letzten Grafikänderungen.
+21:28:58 MEZ  Erste Prüfung der Standfüße ergab bis 0,119 m Abweichung beim Hochziehen. Mit vorgezogener Trittsuche und Reichweitengrenze alle 6 Auf-/Abstiege bei 40 ms ohne messbare Drift der ruhenden Zielpunkte. Seilverlauf über die Lippe 6,68 m mit einer Umlenkung. Ausstieg mit F gesperrt. Weißlicht, Abend, Schneesturm und Fortsetzen bestanden.
+21:33:42 MEZ  Kletterprobe bei 20, 30, 60, 90 und 144 Hz für die drei Stufen in beiden Richtungen bestanden, 30 von 30. Felsband in nächstem Build mit 5 cm statt 20 cm Raster und runderem Schneerand.
+21:37:50 MEZ  Alle vier Kombinationen aus Wegrichtung und solo / Nina abgeschlossen. Auf allen 36.622 Schritten freie Sichtachse auf den Oberkörper. Der Blick springt beim Kletterübergang um bis zu 14,14 m. Nächste Änderung dämpft diesen Schnitt.
+21:44:29 MEZ  Felsband mit geneigten Schichten und geglätteten Schneekanten geprüft. Finaler Player mit 0 Buildfehlern / 0 Buildwarnungen. Grat, Kontakte, Eingaben, Profil und lange Etappe bestanden. MP4 mit 1486 Bildern à 1440 × 810 und Stereoton geprüft.
+21:46:07 MEZ  Letzter geprüfter Stand 0.2.0. Windows-Archiv 196 Dateien, CRC und SHA-256 der entpackten EXE geprüft. Ohne Testargumente per Klick gestartet, GRAT_READY 3,125 s. Nach Übernahme durch Nutzer keine weiteren Eingaben. Entwicklungszeit bis hier rund 77 Minuten, Grenze 23:29:07 MEZ.

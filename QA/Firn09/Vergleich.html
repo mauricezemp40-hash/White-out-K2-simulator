@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUMMIT WHITEOUT · 0.9 im Vergleich</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 Segoe UI,sans-serif;margin:0;background:#0b141f;color:#ecf3f9}
+main{max-width:1290px;width:94%;margin:36px auto 60px}
+header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header{justify-content:space-between;border-bottom:1px solid #395060;padding-bottom:18px}
+b,small{font-weight:700;letter-spacing:.16em;color:#8cd9eb}small{color:#ffc366}
+a{color:#aaeaff;text-underline-offset:5px}
+h1,h2{line-height:1.12;letter-spacing:-.025em}h1{font-size:clamp(25px,4.2vw,54px);margin:24px 0 16px}
+button{color:#ecf3f9;padding:9px 17px;cursor:pointer;background:#172838;border:1px solid #395060;font:inherit;border-radius:4px}
+button:hover{border-color:#9acee3}button[aria-pressed=true]{color:#0b141f;background:#ffc366;border-color:#ffc366}
+article{margin-top:21px;position:relative;aspect-ratio:16/9;overflow:hidden;--cut:43%;background:#14293a}
+img{display:block;width:100%;height:auto}#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+i{position:absolute;left:var(--cut);inset-block:0;background:#fff;width:2px;pointer-events:none}
+i:after{content:'↔';position:absolute;top:50%;left:1px;background:#fff;font:26px/42px Segoe UI;text-align:center;transform:translate(-50%,-50%);color:#132637;border-radius:50%;width:42px}
+span{position:absolute;top:3%;left:2%;padding:5px 12px;background:#081522cc;font-weight:600;letter-spacing:.07em}
+span+span{left:auto;right:2%;color:#ffc366}input{cursor:ew-resize;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+article:focus-within{outline:2px solid #80e6ff;outline-offset:3px}.row{justify-content:space-between;color:#c6d9e7}
+section{margin-top:32px;border-top:1px solid #395060;padding-top:8px}p{color:#b4c9dc;margin:15px 0}
+</style>
+<main>
+<header><b>SUMMIT WHITEOUT</b><small>K2 &nbsp; / &nbsp; 0.9</small></header>
+<h1>Schnee, Stein und Bewegung</h1>
+<nav aria-label="Bildausschnitt">
+<button data-name="Stein" aria-pressed="true">Basislager</button>
+<button data-name="Eis" aria-pressed="false">Eisbruch</button>
+<button data-name="Zunge" aria-pressed="false">Gletscherzunge</button>
+<button data-name="Schritt179" aria-pressed="false">Sprint</button>
+</nav>
+<article>
+<img id="fresh" src="Stein-neu.png" alt="Aktuelle Fassung">
+<img id="old" src="Stein-alt.png" alt="Vor der Überarbeitung">
+<i></i><span>Vorher</span><span>0.9</span>
+<input type="range" min="0" max="100" value="43" aria-label="Anteil des alten Bilds">
+</article>
+<div class="row"><p id="hint" aria-live="polite">Zwischen den Zelten liegen jetzt flache Schiefersplitter und feiner Kies.</p><small>↔ ZIEHEN ODER PFEILTASTEN</small></div>
+<p>Die Bilder stammen aus dem Windows-Spiel mit identischer Kameravorgabe und Tageszeit. Beim Sprint zeigen beide Aufnahmen denselben Zeitpunkt im Lauf. Die veränderte Schrittfolge beeinflusst auch die Kamerabewegung.</p>
+<section><h2>Wenn die Eiskante bricht</h2>
+<p>Im Hauptmenü F9 drücken und mit Umschalt + W lossprinten. Beim Knacken kannst du abbremsen, ausweichen oder G halten. Die türkise Anzeige bestätigt die Deckung.</p>
+<img loading="lazy" src="Deckung.jpg" alt="Eisbrocken kommen von links. Die Spielfigur geht in Deckung."></section>
+<section><h2>Vom Gehen zum Sprint</h2>
+<p>Oben gehen die Stiefel über die Zehen in den nächsten Schritt. Unten folgen fünf Phasen des Sprints mit Eisgeräten. Die Füße werden einzeln auf das Gelände gesetzt.</p>
+<img loading="lazy" src="Schritt.png" alt="Je fünf Seitenansichten beim Gehen und Sprinten"></section>
+</main>
+<script>
+const info={Eis:'Windrillen, kantige Risse und Schatten direkt unter den Stiefeln.',Stein:document.querySelector('#hint').textContent,Zunge:'Freigelegte Eisflächen wechseln sich mit Firn und feinen Brüchen ab.',Schritt179:'Die Ferse hebt sich früher, der Rucksack folgt der Drehung der Schultern.'}
+const slide=document.querySelector('input'),box=document.querySelector('article')
+slide.oninput=()=>box.style.setProperty('--cut',slide.value+'%')
+for(const btn of document.querySelectorAll('button'))btn.onclick=()=>{
+ const key=btn.dataset.name
+ for(const item of document.querySelectorAll('button'))item.setAttribute('aria-pressed',String(btn===item))
+ document.querySelector('#fresh').src=key+'-neu.png'
+ document.querySelector('#old').src=key+'-alt.png'
+ document.querySelector('#hint').textContent=info[key]
+}
+</script>
+</html>

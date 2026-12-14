@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUMMIT WHITEOUT · Expeditionslager und Fels</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1721;color:#f3f6fb;font:16px/1.45 system-ui;margin:0 auto;padding:3vw;max-width:1500px}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:.9em;flex-wrap:wrap}
+strong,b{color:#ffb946;letter-spacing:.13em;font-size:.8rem}h1{font-size:clamp(21px,3vw,42px);letter-spacing:-.03em;margin:.15em 0}
+p{margin:.4em 0 1.1em;color:#bdcfdd}figure{margin:0;position:relative;isolation:isolate;--edge:36%}
+img{display:block;width:100%;aspect-ratio:16/9}#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--edge)) 0 0)}
+i{position:absolute;top:0;bottom:0;left:var(--edge);width:2px;background:white;pointer-events:none;box-shadow:0 0 6px #0009}
+i:after{content:"‹  ›";white-space:pre;font:bold 24px/44px system-ui;text-align:center;background:#ffb946;color:#121e27;border-radius:50%;position:absolute;top:50%;width:44px;transform:translate(-50%,-50%)}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffb946}nav{margin:12px 0 2em}button{color:inherit;background:transparent;border:1px solid #6e889d;padding:8px 14px;cursor:pointer;font:inherit}
+button:hover,button:focus-visible{background:#2b4254}section{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+a{color:#dfebf4;text-decoration:none}a:hover{color:#ffb946}section img{margin-bottom:.5em}
+</style>
+<header><div><strong>SUMMIT WHITEOUT &nbsp; / &nbsp; 5.000 M</strong><h1>Expeditionslager und Fels</h1></div><b>WINDOWS &nbsp; / &nbsp; 0.4</b></header>
+<p>Zieh die Trennlinie oder wähle unten eine Version. Alle Bilder stammen aus dem Windows-Spiel.</p>
+<nav id="scenes"><button data-file="01-Lager" aria-pressed="true">Basislager</button><button data-file="02-Sprint">Auf dem Weg</button><button data-file="05-Wand">In der Wand</button><button data-file="Seil-12">Abseilen</button></nav>
+<style>button[aria-pressed=true]{background:#ffb946;color:#112331}#scenes{justify-content:flex-start;margin-bottom:1em}</style>
+<figure id="compare"><img src="01-Lager.png" alt="Neuer Grat in 0.4"><img id="old" src="../Freiklettern/01-Lager.png" alt="Früheres Basislager in 0.3"><i aria-hidden="true"></i>
+<input aria-label="Anteil des früheren Bilds" type="range" min="0" max="100" value="36"></figure>
+<nav><button data-cut="100">0.3 · Vorher</button><button data-cut="50">Vergleichen</button><button data-cut="0">0.4 · Jetzt</button></nav>
+<section>
+<a href="11-Messe.png"><img loading="lazy" src="11-Messe.png" alt="">Mannschaftszelt und Solarmodule</a>
+<a href="12-Kuppeln.png"><img loading="lazy" src="12-Kuppeln.png" alt="">Schlafzelte am Gletscher</a>
+<a href="13-Hochlager.png"><img loading="lazy" src="13-Hochlager.png" alt="">Hochlager auf 5.034 m</a>
+<a href="14-Daemmerung.png"><img loading="lazy" src="14-Daemmerung.png" alt="">Abend im Basislager</a>
+<a href="15-Gneis.png"><img loading="lazy" src="15-Gneis.png" alt="">Schichtungen am Anstieg</a>
+<a href="04-Klettern.png"><img loading="lazy" src="04-Klettern.png" alt="">Griff im Fels</a>
+<a href="05-Wand.png"><img loading="lazy" src="05-Wand.png" alt="">In der Eiswand</a>
+<a href="Seil-12.png"><img loading="lazy" src="Seil-12.png" alt="">Zurück am Seil</a>
+<a href="09-Fang.png"><img loading="lazy" src="09-Fang.png" alt="">Seilfang durch Nina</a>
+</section>
+<script>
+const slider=document.querySelector("input");
+function update(){document.querySelector("figure").style.setProperty("--edge",slider.value+"%")}
+slider.oninput=update;
+for(const button of document.querySelectorAll("[data-cut]"))button.onclick=()=>{slider.value=button.dataset.cut;update()};
+for(const tab of document.querySelectorAll("[data-file]"))tab.onclick=()=>{
+ const name=tab.dataset.file+".png";
+ for(const peer of document.querySelectorAll("[data-file]"))peer.setAttribute("aria-pressed",String(tab===peer));
+ const frames=document.querySelectorAll("figure img");
+ frames[0].src=name;frames[1].src="../Freiklettern/"+name;
+ frames[0].alt=tab.textContent+" 0.4";frames[1].alt=tab.textContent+" 0.3";
+ slider.value=36;update();
+};
+update()
+</script></html>
