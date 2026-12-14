@@ -22,7 +22,7 @@ Beim ersten Export waren die Dreiecke des Geländes nach unten ausgerichtet. Der
 
 Unreal meldet bei einigen Netzen sehr kurze Tangenten und Binormalen. Prüfe diese Stellen vor dem Einsatz detaillierter Normal Maps, insbesondere an Eis, Felsen und Zelten. Die Navigation warnt wegen der hohen Dreieckszahlen. Erstelle vor der Wegsuche für Begleiter vereinfachte Kollisionsnetze. Bisher nutzt das Gelände die sichtbaren Dreiecke zur Prüfung. Lagerobjekte und beide Referenzfiguren haben keine aktive Spielkollision. Am Gipfel ist der Rand des Panoramas sichtbar.
 
-Beim deutschen Editorstart erschienen vor dem Laden der Karte fünf Meldungen „LogAutomationTest: Error: Condition failed“. Beim Vergleich mit derselben UnrealEditor.exe und der temporären Option `-culture=en-US` traten sie nicht auf. Beide Prozesse endeten mit Code 0 und bestanden die Kartenprüfung. Die genaue Ursache ist offen. Der Starter lässt die Spracheinstellungen unverändert. Die Protokolle stehen in [normal_start.log](Tests/normal_start.log) und [verify_level.log](Tests/verify_level.log).
+Beim deutschen Editorstart erschienen vor dem Laden der Karte fünf Meldungen „LogAutomationTest: Error: Condition failed“. Beim Vergleich mit derselben UnrealEditor.exe und der temporären Option `-culture=en-US` traten sie nicht auf. Beide Prozesse endeten mit Code 0 und bestanden die Kartenprüfung. Die genaue Ursache ist offen. Der Starter lässt die Spracheinstellungen unverändert. Die Protokolle liegen lokal im Ordner **Tests**.
 
 ## Reihenfolge für die erste spielbare Fassung
 
@@ -33,6 +33,12 @@ Beim deutschen Editorstart erschienen vor dem Laden der Karte fünf Meldungen �
 5. Ersetze die Vorschaufarben schrittweise durch Unreal-Materialien für Schnee, Gneis, Eis und Stoff. Vergleiche Gegenlicht und Nachtsicht mit den alten Testaufnahmen in SUMMIT-K2-0.12.1/QA/Nord. Prüfe Lumen und Nanite erst mit identischer Kamera und Frametime-Messung. Die erste Karte ist eine Importprobe.
 6. Plane die Windows-Paketierung nach der ersten Spiellogik. Für Blueprints ist im vorliegenden Projekt kein eigenes C++-Modul erforderlich. Vor dem ersten nativen Modul prüfe die Microsoft C++-Werkzeuge und das Windows SDK. Siehe [Epic für 5.6](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.6).
 
-## Ausgangsstand bewahren
+## GitHub und lokale Dateien
 
-Die vorhandene Unity-Fassung bleibt unter **SUMMIT-K2-0.12.1/SUMMIT WHITEOUT.exe** spielbar. Die hier erzeugten Daten sind lokal. Vor einem späteren Upload große Binärdateien, Lizenzen und Quellhinweise prüfen. Die Rohaufzeichnung World.k2bin überschreitet die normale Dateigröße eines GitHub-Uploads und ist im Unreal-Ordner von Git ausgenommen. Die Spielkarte dient ausschließlich zur Spieleentwicklung.
+Die [Unreal-Arbeitskopie auf GitHub](https://github.com/mauricezemp40-hash/White-out-K2-simulator/tree/main/K2_Unreal) ist öffentlich. Das Unity-Projekt liegt weiterhin im Stammverzeichnis des Repositorys. Öffne für Unreal die Datei **K2_Unreal/SummitK2.uproject**. Die Windows-Fassung von Unity bleibt auf dem Entwicklungsrechner unter **SUMMIT-K2-0.12.1/SUMMIT WHITEOUT.exe** spielbar.
+
+Auf dem ursprünglichen Entwicklungsrechner überträgt eine Windows-Aufgabe gespeicherte Änderungen aus **K2_Unreal** auf den Zweig **main**. Sie prüft alle fünf Minuten, solange der Benutzer angemeldet ist. Bei Änderungen innerhalb der letzten 55 Sekunden wartet sie auf den nächsten Lauf. Vor dem Speichern neuer Inhalte in diesem Ordner bitte die Veröffentlichungsrechte prüfen und private Daten außerhalb des Projekts halten.
+
+Die Übertragung läuft vom Entwicklungsrechner zu GitHub. Wenn jemand den veröffentlichten Unreal-Ordner direkt ändert, stoppt der nächste betroffene Upload zur manuellen Abstimmung. Ein Download des Repositorys richtet auf anderen Rechnern keine Automatik ein.
+
+Die Dateien **World.k2bin** und **Rig.k2bin**, lokale Editor-Einstellungen, der Android-Zugangsschlüssel, Backups, Logs und Caches bleiben lokal. Für die erste Veröffentlichung wurden acht Texturen ohne persönliche Importpfade neu aus den beigefügten Bilddateien importiert. Die Karte dient ausschließlich der Spieleentwicklung.
