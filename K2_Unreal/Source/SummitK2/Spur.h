@@ -25,6 +25,13 @@ public:
  virtual void PhysCustom(float dt,int32 iterations) override {}
 };
 
+USTRUCT()
+struct FIcePoint {
+ GENERATED_BODY()
+ UPROPERTY() FVector Position=FVector::ZeroVector;
+ UPROPERTY() FVector Axis=FVector::ForwardVector;
+ UPROPERTY() bool Clipped=false;
+};
 UCLASS()
 class UMountainRecord : public USaveGame
 {
@@ -32,6 +39,10 @@ class UMountainRecord : public USaveGame
 public:
  UPROPERTY() int32 Format=3;
  UPROPERTY() int32 Dressings=2;
+ UPROPERTY() TArray<FIcePoint> Screws;
+ UPROPERTY() TArray<FVector> Scars;
+ UPROPERTY() bool Broken=false;
+ UPROPERTY() int32 PitDepth=15;
  UPROPERTY() TArray<float> Values;
  UPROPERTY() FString Outward;
  UPROPERTY() FString Homeward;
@@ -57,7 +68,9 @@ public:
 
 struct FGrip {
  bool Held=false;
- float Endurance=100,Timer=0;
+ float Endurance=100,Timer=0,Load=0;
+ V3 Axis=V3::UpVector;
+ uint8 Crust=0;
  V3 Contact=V3::ZeroVector;
 };
 struct FPass {
@@ -118,6 +131,41 @@ public:
  FGrip Hands[2],Shoes[2];
  EPhase Phase=EPhase::Walk;
  TArray<float> FrameTimes;
+ // A local mountain is static. Store contacts in the mountain's centimetre frame.
+ UPROPERTY(Replicated) TArray<FIcePoint> SharedPins;
+ UPROPERTY(Replicated) bool SharedBreak=false;
+ UPROPERTY(Replicated) bool SharedSeam=false;
+ UPROPERTY(Replicated) TArray<FVector> SharedChips;
+ UFUNCTION(Server,Reliable) void ServerRack(FVector_NetQuantize10 P,FVector_NetQuantizeNormal Axis,int32 Op);
+ UFUNCTION(Server,Reliable) void ServerBreak();
+ UFUNCTION(Server,Reliable) void ServerChip(FVector_NetQuantize10 P);
+ bool Seam=false,Broken=false,LateCatch=false,Drill=false,UsingF=false,OnLip=false,Rescuing=false,Assist=false,Replay=false;
+ int PitDepth=15;
+ float Bore=0,Stress=0,Haul=0,PackSwing=0,ShiftHip=0,ShardAge=8,LastChip=-5;
+ float RecordedDepth=0,PathLength=0,PayOut=0,AssistTime=0;
+ V3 BoreSpot=V3::ZeroVector,BoreNormal=V3::UpVector,ChipSpot=V3::ZeroVector,HaulStart=V3::ZeroVector;
+ TArray<FIcePoint> Pins;
+ TArray<V3> Cuts;
+ PM* Lid=nullptr;
+ void StartSeam(int Depth=15);
+ void BuildSeam();
+ void MakeBridge();
+ void SeamPhysics(float Dt);
+ void AnchorAction();
+ void TickDrill(float Dt);
+ void Chip(V3 P);
+ void RackOp(V3 P,V3 Axis,int Op);
+ int ReachPin()const;
+ int LastClip()const;
+ int IceType(V3 P)const;
+ void ReadBack();
+ void RenderGear(struct FForm& G);
+ void RopeNodes(TArray<V3>& Path)const;
+ void BeginArrest();
+ void RecoverLine(float Dt);
+ void IceTests();
+ void SeamProbe(float Dt);
+ void ContactForces(float Dt);
  void LoadBody();
  void LoadWorld();
  void SetTour(bool Full,int32 Start=0);
@@ -185,6 +233,9 @@ public:
  int32 Dressings=2;
  float Entrapped=0,ClearSnow=0;
  bool Digging=false,Scope=false;
+ bool Belaying=false,SecondClimbs=false;
+ void FollowLead(float Dt);
+ float LineUsed=0;
  void Treat();
  void SnowBank();
  bool Breathing=false;

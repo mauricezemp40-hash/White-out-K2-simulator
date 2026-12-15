@@ -65,12 +65,14 @@ void ASpurWalker::Choose(int Index){
    Options(true);Sound(6,.27);return;
  }
  if(Page==2){
+   if(Index==3){UGameplayStatics::OpenLevel(this,TEXT("/Game/Maps/K2_Transfer"),true,TEXT("listen?seam"));return;}
    if(Index==2){Description.Empty();Page=Selection=0;return;}
    if(Index==0){UGameplayStatics::OpenLevel(this,TEXT("/Game/Maps/K2_Transfer"),true,TEXT("listen"));return;}
    if(!PrivateHost(HostAddress)){Description=TEXT("Private IPv4-Adresse des Hosts eingeben");return;}
    PC->ClientTravel(HostAddress+TEXT(":7777"),TRAVEL_Absolute);return;
  }
- if(Index==6){PC->ConsoleCommand(TEXT("quit"));return;}
+ if(Index==7){PC->ConsoleCommand(TEXT("quit"));return;}
+ if(Index==6){ShowFront(false);Quiet=false;StartSeam();return;}
  if(Index==5||Index==4){Page=Index==5?1:2;Selection=0;return;}
  if(Index==1&&!CanContinue){Description=RecordName;return;}
  ShowFront(false);Quiet=false;Sound(6);
@@ -81,10 +83,11 @@ void ASpurWalker::Choose(int Index){
 void ASpurWalker::FrontInput(float Dt){
  auto* PC=Cast<APlayerController>(GetController());if(!PC)return;
  auto Tap=[&](FKey K){return PC->WasInputKeyJustPressed(K);};
- if(Tap(EKeys::Escape)){Description.Empty();Selection=Page?0:6;Page=0;return;}
+ if(Tap(EKeys::Escape)){Description.Empty();Selection=Page?0:7;Page=0;return;}
+ if(Tap(EKeys::F8)){ShowFront(false);StartSeam();return;}
  if(Tap(EKeys::F7)){ShowFront(false);HighCamp();return;}
  if(Tap(EKeys::F2)){ShowFront(false);SetTour(false);return;}
- int N=Page==0?7:Page==1?6:3;
+ int N=Page==0?8:Page==1?6:4;
  if(Page==2){
     const FKey Num[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine};
     for(int I=0;I<10;I++)if(Tap(Num[I])&&HostAddress.Len()<15){HostAddress+=FString::FromInt(I);Selection=1;}
@@ -138,9 +141,9 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  Font(TEXT("SUMMIT"),85,106,82,White,true);
  Font(TEXT("WHITEOUT"),85,180,89,White,true);
  Font(TEXT("K2     /     ABRUZZENGRAT"),92,275,22,SunColor,true);
- TArray<FString> Rows={TEXT("Neue Expedition"),TEXT("Fortsetzen"),TEXT("Klettertraining"),TEXT("Lager IV bei Nacht"),TEXT("Seilschaft im LAN"),TEXT("Einstellungen"),TEXT("Spiel beenden")};
+ TArray<FString> Rows={TEXT("Neue Expedition"),TEXT("Fortsetzen"),TEXT("Klettertraining"),TEXT("Lager IV bei Nacht"),TEXT("Seilschaft im LAN"),TEXT("Einstellungen"),TEXT("Die blaue Naht     /     F8"),TEXT("Spiel beenden")};
  if(Page==1)Rows={FString::Printf(TEXT("Mausgeschwindigkeit     %.1f"),Sensitivity),FString::Printf(TEXT("Lautstärke     %.0f %%"),MixLevel*100),Invert?TEXT("Blickachse    Invertiert"):TEXT("Blickachse    Normal"),NoShake?TEXT("Aufprallkamera    Aus"):TEXT("Aufprallkamera    Ein"),Quality==0?TEXT("Renderauflösung    78 %"):Quality==1?TEXT("Renderauflösung    100 %"):TEXT("Renderauflösung    120 %"),TEXT("Zurück")};
- if(Page==2)Rows={TEXT("LAN-Spiel hosten"),HostAddress.IsEmpty()?TEXT("Beitreten    /    IP eintippen"):TEXT("Beitreten    ")+HostAddress,TEXT("Zurück")};
+ if(Page==2)Rows={TEXT("LAN-Spiel hosten"),HostAddress.IsEmpty()?TEXT("Beitreten    /    IP eintippen"):TEXT("Beitreten    ")+HostAddress,TEXT("Zurück"),TEXT("Die blaue Naht hosten")};
  for(int I=0;I<Rows.Num();I++){
     bool Active=I==Selection;float Top=321+48*I;
     if(Active){Box(86,Top,402,44,SunColor);Font(TEXT(">"),452,Top+4,25,Ink,true);}
@@ -148,5 +151,5 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  }
  FString Note=Page==1?TEXT("Links / rechts    Wert ändern"):Page==2?TEXT("Privates Netz    /    Port 7777    /    Testbetrieb"):Selection==1?RecordName:TEXT("W / S    Wählen          Enter    Bestätigen");
  Font(Description.IsEmpty()?Note:Description,91,Y-91,18,Pale);
- Font(TEXT("SUMMIT WHITEOUT     /     0.14"),91,Y-55,15,Aqua);
+ Font(TEXT("SUMMIT WHITEOUT     /     0.15"),91,Y-55,15,Aqua);
 }

@@ -3,7 +3,14 @@
 // Integrate velocity in cm/s. The field and its triangles are shared by the
 // player, hand probes and camera. Use substeps for fast contacts at ice lips.
 void ASpurWalker::FallMotion(float Dt){
+ if(Rescuing&&HasRope()){RecoverLine(Dt);return;}
  if(Phase==EPhase::Hang&&!HasRope()){Change(EPhase::Drop);return;}
+ if(HasRope()&&!OnLip&&PayOut>0&&LastClip()>=0){
+    TArray<V3> Line;RopeNodes(Line);
+    double Used=0;for(int i=1;i+1<Line.Num();i++)Used+=V3::Dist(Line[i-1],Line[i]);
+    Snag=Line[Line.Num()-2]-Up(99);
+    Tether=FMath::Max(52.f,float(PayOut-Used));
+ }
  FallAge+=Dt;Arrest=FMath::Max(0.f,Arrest-Dt);
  int Iter=FMath::Clamp(FMath::CeilToInt(Velocity3D.Size()*Dt/9.),1,10);
  double D=Dt/Iter;
@@ -29,6 +36,14 @@ void ASpurWalker::FallMotion(float Dt){
    }
    Next.X=FMath::Clamp(Next.X,double(X0+100),double(X0+NX*Cell-100));
    Next.Y=FMath::Clamp(Next.Y,double(Y0+100),double(Y0+NY*Cell-100));
+   if(OnLip){
+      Next.X=FMath::Clamp(Next.X,1725.,2275.);
+      if((Next.X<=1725&&Velocity3D.X<0)||(Next.X>=2275&&Velocity3D.X>0))Velocity3D.X*=-.16;
+   }
+   if(Seam&&Broken&&Next.X>1650&&Next.X<2350){
+      RecordedDepth=FMath::Max(RecordedDepth,float(-Next.Z-99));
+      if(!HasRope()&&Next.Z<-850&&Next.Z<=FloorAt(Next)){Feet=Next;Health=0;Change(EPhase::Knockout);return;}
+   }
    float Floor=FloorAt(Next);
    if(Next.Z<=Floor+.5){
      V3 N=Normal(Next);
@@ -68,7 +83,7 @@ void ASpurWalker::ClimbFeet(float Dt){
    for(float Dz:{32.f,23.f,15.f,8.f}){
      V3 P;
      if(TraceIce(ProbePos,Feet.Z+Dz,P)&&DistanceXY(P,ProbePos)<65){
-       H.Held=true;H.Contact=P;H.Timer=.16;break;
+       H.Held=true;H.Contact=P;H.Crust=IceType(P);H.Axis=Normal(P);H.Timer=.16;break;
      }
    }
  }

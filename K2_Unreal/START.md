@@ -1,13 +1,25 @@
 # SUMMIT WHITEOUT · Spielstart und Übergabe
-Stand 15. Dezember 2026 · Version 0.14.0 · UE 5.6.1 · Win64 Development
+Stand 15. Dezember 2026 · Version 0.15.0 · UE 5.6.1 · Win64 Development
 
 ## Die erste Runde
 
-Öffne **SummitK2.exe** im Ordner **SUMMIT-K2-UE-0.14**. Lass den Ordner mit allen Unterordnern zusammen. Beim ersten Start kann das Laden eine Weile dauern. Im Projektordner **K2_Unreal** führt **K2 starten.cmd** zur gleichen EXE, sofern sie vorhanden ist. Im Hauptmenü wählst du per Maus oder mit **W**, **S** und **Enter**. Unter **Einstellungen** kannst du Auflösungsskala, Kamerabewegung, Mausempfindlichkeit, Y-Achse und Lautstärke anpassen. Mit **H** öffnest und schließt du im Spiel die Hilfe.
+Öffne **SummitK2.exe** im Ordner **SUMMIT-K2-UE-0.15**. Lass den Ordner mit allen Unterordnern zusammen. Beim ersten Start kann das Laden eine Weile dauern. Im Projektordner **K2_Unreal** führt **K2 starten.cmd** zur gleichen EXE, sofern sie vorhanden ist. Im Hauptmenü wählst du per Maus oder mit **W**, **S** und **Enter**. Unter **Einstellungen** kannst du Auflösungsskala, Kamerabewegung, Mausempfindlichkeit, Y-Achse und Lautstärke anpassen. Mit **H** öffnest und schließt du im Spiel die Hilfe.
 
-**Neue Expedition** beginnt am Gletscher auf 5.150 Metern. Nutze **M** vor der ersten Querung. Die Schattierung und die 40-Meter-Höhenlinien zeigen Rücken und Senken. Der Pfeil markiert deine Position und Blickrichtung. Auf **B** findest du das Wetter. Such dir eine eigene Linie zu Lager I. **Fortsetzen** benötigt einen gespeicherten Expeditionsstand dieser Installation. Version 0.13 hat einen eigenen Speicherordner.
+**Neue Expedition** beginnt am Gletscher auf 5.150 Metern. Nutze **M** vor der ersten Querung. Die Schattierung und die 40-Meter-Höhenlinien zeigen Rücken und Senken. Der Pfeil markiert deine Position und Blickrichtung. Auf **B** findest du das Wetter. Such dir eine eigene Linie zu Lager I. **Fortsetzen** benötigt einen gespeicherten Expeditionsstand dieser Installation. Versionen 0.13 und 0.14 besitzen eigene Speicherordner. Dieser Build ändert diese Dateien nicht.
 
 **Lager IV bei Nacht** bringt dich direkt ins Hochlager. Verlasse das Zelt mit **F**. **L** schaltet die Stirnlampe. Speichern mit **E** ersetzt den aktuellen Expeditionsstand. Zum bloßen Ausprobieren kannst du mit **P** und dann **Pos1** ins Menü zurückkehren.
+
+## Die blaue Naht auf F8
+
+Dieser eigenständige Abschnitt ist für einen kurzen Hin- und Rückweg gebaut. **F8** startet neu und verwirft ungesicherten Fortschritt. Vom Einstieg aus ändert **F9** die Tiefe zwischen 15 und 30 Metern und setzt auch die Brücke zurück. Wähle **Y** zum Wechsel des Fangwegs. Das normale Training und die Expedition bleiben separat.
+
+1. **Am Spaltenfeld** holt **R** Nina ans Seil. Geh gerade auf den Schneestreifen oder folge dem Riss nach links, bis du ihn über die Moräne umgehen kannst. Eine gebrochene Brücke bleibt auf dem Rückweg offen. Im Hängen leitet **G** die Bergung ein. Durch die Stirnlampe wird die Innenwand sichtbar. Die Fangkraft ist ein vereinfachtes Spielmodell.
+2. **An der Wand** richte die Figur zur Eisstufe aus und drücke **F**. Setze beide Geräte per Mausklick. Die zwei oberen Balken stehen für die Arme, die unteren für die Beine. Türkis zeigt Kontakt. Verlagere dich mit **A/D**, belaste mit **W**, greife links und rechts abwechselnd nach. **Alt + Mausklick** setzt den jeweiligen Fuß. Beim Aufstieg unter der rechten Kante ist der obere Ausstieg leichter zu erreichen. Nutze **Leertaste** an der Lippe.
+3. **Für den freiwilligen Vorstieg** öffnet **Tab** an der Wand die Materialauswahl. Mit dem linken Gerät im Eis **F** halten. Vor dem Ende loslassen bricht das Setzen ab. Nach der Meldung über die gesetzte Schraube **F** loslassen und erneut drücken, um das Seil einzuhängen. Eine Schraube ohne Seil lenkt den Fang nicht um. **X** nimmt die nächste erreichbare Schraube zurück. **Tab** kehrt zur Kletterbedienung zurück. Die Rücktaste löst beim Klettern absichtlich einen Sturz aus.
+4. **Oberhalb der Wand** kannst du bei wartender Nina mit **G** den Stand übernehmen. Sie folgt den gespeicherten Positionen und sammelt erreichbare Schrauben ein. Gehe zum Hochzelt und zurück über die breitere Rampe an der Seite. Die Rückkehr ins Basislager löst die Wertung aus. **P**, dann **Pos1** bringt dich im Einzelspiel ins Menü.
+5. **Im LAN** bietet das Menü einen eigenen Host für die Naht. Nutzen zwei Rechner dasselbe private Netz, verbindet sich der zweite per IP. Nur der lokale Test mit zwei Instanzen lief automatisiert. Eine mehrstündige gemeinsame Expedition ist noch offen.
+
+Die Aktionstasten und Zeiten hier beschreiben ausschließlich das Spiel.
 
 ## Erste Kletterrunde im Training
 
@@ -75,15 +87,64 @@ Für die Einzeltests aus dem Ordner der verpackten EXE jeweils einen Lauf vollst
 .\SummitK2.exe -K2Probe -K2Resume -nullrhi -NoSound
 .\SummitK2.exe -K2Probe -K2Camp -RenderOffscreen -NoSound -windowed -ForceRes -ResX=1440 -ResY=810
 .\SummitK2.exe -K2Probe -K2RouteTest -nullrhi -NoSound
+.\SummitK2.exe -K2Probe -K2IceTest -nullrhi -NoSound
+.\SummitK2.exe -K2Probe -K2Seam -RenderOffscreen -NoSound -windowed -ForceRes -ResX=1440 -ResY=810
 .\SummitK2.exe -K2Probe -K2AllRoutes -nullrhi -NoSound
 .\SummitK2.exe -K2Probe -K2Front -RenderOffscreen -NoSound -windowed -ForceRes -ResX=1440 -ResY=810
 .\SummitK2.exe -K2Probe -K2Keys -RenderOffscreen -NoSound -windowed -ForceRes -ResX=1440 -ResY=810
 .\SummitK2.exe -K2Probe -K2Perf -RenderOffscreen -NoSound -NoVSync -windowed -ForceRes -ResX=2560 -ResY=1440 '-ExecCmds=r.ScreenPercentage 100'
 ```
 
-## Ergebnisse des Windows-Builds 0.14
+## Ergebnisse des Windows-Builds 0.15
 
-Die geprüfte Windows-Version ist ein Win64-Development-Build aus Unreal Engine 5.6.1. Für die Tests wurden die verpackte EXE und eigene QA-Spielstände verwendet. Die Vergleiche entstanden aus dem gerenderten Spiel, ohne Nachbearbeitung. Die Startansicht ist unter **Tests/Basislager.png** zu sehen, die Gipfelszene unter **Tests/Gipfelblick.png**.
+Der Quellstand basiert auf 0.14.0 (12904bc). Neu sind die Spielpassage auf **F8** und das optionale Setzen eigener Sicherungen. Die größere Expedition bleibt über **Neue Expedition** erreichbar. Für die Gefahrenproben wurde der Vergleich aus dem Eiskletterkonzept als eigenes, begehbares Gelände umgesetzt. Alle Messwerte beschreiben ausschließlich die Simulation.
+
+### Aufbau
+
+* **Seam.cpp** erstellt eine eigene Trainingsoberfläche und die Schneebrücke. Das Kameraverhalten im Schacht liegt in **Expedition.cpp**. Die Sohle der Spalte wird über das Höhenfeld berechnet. Das Modell erlaubt geneigte Wände, jedoch keine frei übereinanderliegenden Höhlen.
+* **Lead.cpp** verwaltet eigene Sicherungen, Einhängen, Reichweite, bleibende Kerben, Kräfte an den vier Kontakten und den Nachstieg. **Rigging.cpp** erzeugt die sichtbaren Schrauben, Markierungen, Eissplitter und Schäden. **Alpinist.cpp** steuert die Körperteile, das Seil und den Ton. Arm- und Beinkontakte werden mit angepassten Gelenkketten gelöst. Die Werkzeuge werden aus Kontakt und Armposition ausgerichtet.
+* **Dynamics.cpp** und **Walker.cpp** berechnen die Bewegung mit 90 Schritten pro Sekunde. Ob eine Stelle erneut getroffen wurde, wird im Koordinatensystem des statischen Berges gespeichert. Das Spiel berücksichtigt die Position der letzten eingehängten Sicherung und schätzt den zusätzlich verbrauchten Weg über Kanten. Der Schacht hat einen eigenen Kontakt an der Lippe.
+* **IceChecks.cpp** prüft die Passage direkt im Spielcode. Der Eingabetest in **Probe.cpp** prüft zusätzlich den Weg über den Unreal-Controller. Die Tests verwenden eigene QA-Speicherdateien. Das lokale **Feldbuch.html** stellt vier Spielszenen und die Schachtvergleiche ohne Internetzugriff dar.
+
+### Messergebnisse
+
+| Test in der Windows-Fassung | Ergebnis |
+| --- | --- |
+| Naht | 57 Prüfungen einschließlich Einzelmessungen und Wegpunkten bestanden |
+| Kletterzug | Nach drei Sekunden in allen drei Takten 256,56 cm Höhe und dieselbe Folge der vier Kontakte |
+| Schacht mit 15 und 30 m Tiefe | Frühester getesteter Fang bei maximal 3,15 m Gurttiefe, späterer bei 6,15 m. Je Einstellung und Takt gleiche Tiefe in beiden Schächten |
+| Material | Abbruch, Setzen, Sperre ohne Seil, Einhängen, Entnahme und gespeicherte Kerben bestanden |
+| Traverse | Unterschiedliche seitliche Endpositionen bei links und rechts eingehängtem Punkt, kein Umlenken durch den bloß gesetzten Punkt |
+| Rückkehr | Spaltenende, Aufstieg, Sicherungswechsel, Nachstieg, Hochzelt und Rückweg durch schrittweise Bewegung erreicht |
+| Eingaben | 24 Prüfungen über den Controller bestanden, einschließlich F8, F9, Maustasten, Tab, Setzen, Einhängen und Rücknahme |
+| Expedition | 256 von 256 Varianten in beide Richtungen bestanden. Zusätzlich Training und vier festgelegte Runden sowie 13 Bewegungs- und Gefahrenprüfungen |
+| Weitere Prüfungen | 13 Soloprüfungen, Laden in einem neuen Prozess, Menü und zwei Nachtlager-Prüfungen bestanden |
+| Zwei Instanzen auf 127.0.0.1 | Seilverbindung, gemeinsamer Brückenbruch, Hilfe vom Client und Rückkehr des Hosts zum Gehen bestätigt |
+
+| Szene bei 2.560 × 1.440 | Bilder | Median | 95. Perzentil | 99. Perzentil | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trainingslager | 577 | 6,69 ms | 10,03 ms | 10,63 ms | 10,95 ms |
+| Mit Nina unterwegs | 560 | 6,92 ms | 10,14 ms | 10,83 ms | 11,57 ms |
+| Lager IV im Sturm | 610 | 6,33 ms | 9,47 ms | 10,30 ms | 11,14 ms |
+
+Kurzmessung auf der RTX 5070 mit DirectX 12, 100 Prozent Renderauflösung, ohne Ton, VSync und sichtbares Fenster. Pro Szene rund vier Sekunden Messzeit nach 1,2 Sekunden Anlauf. Die Werte sind Abstände zwischen Spielschleifen, keine Zusage für lange Spielsitzungen.
+
+Die Messreihe mit 30, 60 und 120 Hz gibt der Simulation die jeweiligen Zeitabstände vor. Sie misst die Kontakte und die tiefste Gurtposition. Das sind keine drei Grafikkartenmessungen. Für die tiefste Gurtposition fiel die Spielfigur aus einer definierten Ausgangsposition ohne seitlichen Anlauf. Die Position während des anschließenden Hängens kann abweichen. Die Testbilder verwenden zum Teil absichtlich gesetzte Startpositionen.
+
+Beim ersten Test mit dem vorläufigen Windows-Build misslangen zwei von 256 Wegvarianten an **E5-G3**. Die Waden erholten sich auf Gehstrecken nicht. Nach einem Griffverlust konnte die Figur trotz belastbarer Tritte sofort abrutschen. Jetzt erholen sich die Beine beim Gehen und im Stand. Ein haltender Fuß lässt kurz Zeit zum Umgreifen. Der gezielte Test mit **-K2Probe -K2Retreat -nullrhi** prüft die beiden betroffenen Varianten 34 und 130.
+
+### Prüfgrenzen
+
+* Der komplette 150.000-Wörter-Entwurf bleibt in Arbeit. Die HTML-Ergänzung hat den freiwilligen Vorstieg und die Testpassage konkretisiert. Die Figur nutzt weiterhin die vorhandenen Einzelteile mit prozeduraler Gelenkanpassung. Ein durchgängiges Control Rig, präzise Werkzeugbogen-Kollisionen, Lasten an jedem Gelenk und vollständige Ragdoll-Übergänge sind offen.
+* Der Wechsel zur Sicherungsrolle funktioniert im Testabschnitt mit Nina. Sie folgt gespeicherten Kletterpositionen. Eigenständige KI-Routenwahl, eine frei bedienbare Seilausgabe, der vollständige Tausch von Material und eine körperlich simulierte Sicherungsperson bleiben offen. An anderen Stellen gibt es weiterhin vereinfachte Rettungen.
+* Der Solospeicher enthält eigene Schrauben, Kerben, Brückenzustand und Tiefe. Er stellt den Lagerstand wieder her. Eine vollständige Wiederaufnahme zweier Menschen mit belastetem Seil, Wiederbeitritt, gemeinsamer Inventarbesitz und Viererbetrieb sind nicht abgenommen. Die Netzwerkversion ist für private Tests bestimmt.
+* Tonmischung, echte Mausbedienung und eine mehrstündige Expedition wurden nicht von Menschen abgenommen. Unreal protokolliert beim Start eine volle Warteschlange für virtuelle Schatten. Automatische Bildschirmaufnahmen haben sich beim Überschreiben älterer Bilder teils um rund 40 Sekunden verzögert. Die Bilder der Naht wurden separat geprüft. Der Bildzeittest läuft ohne diese Aufnahmeanforderungen.
+
+Die lokalen Testprotokolle liegen unter **work/K2Build**. Zum aktuellen Paket gehören **pack015b.log**, **ice15b.log**, **seam15b.log**, **photos15b.log**, **menu15b.log**, **solo15b.log**, **load15b.log**, **walk15b.log**, **full15b.log**, **buttons15b.log**, **night15b.log**, **host15b.log**, **peer15b.log** und **perf15b.log**.
+
+## Frühere Messungen des Windows-Builds 0.14
+
+Die geprüfte Windows-Version ist ein Win64-Development-Build aus Unreal Engine 5.6.1. Für die Tests wurden die verpackte EXE und eigene QA-Spielstände verwendet. Die Vergleiche entstanden aus dem gerenderten Spiel, ohne Nachbearbeitung. Die Vergleichsbilder im Repository werden mit der aktuellen Version erneuert.
 
 | Test | Ergebnis | Aussage |
 | --- | --- | --- |
@@ -125,7 +186,7 @@ Beim Start meldete Unreal eine überfüllte Warteschlange für virtuelle Schatte
 
 Die Protokolle liegen lokal unter **work/K2Build**. Maßgeblich sind **pack0141.log**, **menu141.log**, **solo141.log**, **load141.log**, **walk141.log**, **full141.log**, **buttons141.log**, **night141.log**, **host141.log**, **peer141.log** und **perf141.log**.
 
-## Stand der Arbeiten nach Kapiteln
+## Stand der Arbeiten nach Kapiteln in Version 0.14
 
 | Kapitel | In 0.14 spielbar oder übernommen | Weiter zu prüfen oder umzusetzen |
 | --- | --- | --- |
@@ -139,7 +200,7 @@ Die Protokolle liegen lokal unter **work/K2Build**. Maßgeblich sind **pack0141.
 | 22–26 und 33–38 | Spielbare Wege durch Gletscher, Felspassagen, Schwarze Pyramide, Schulter, Bottleneck und Gipfelbereich | Jede Querung bei mehreren Wetterlagen von Menschen in beide Richtungen spielen lassen |
 | 27–32 und 39–40 | Wiederholbare Tests, Windows-Paket, Quellenhinweise, Katalogdaten und dokumentierte Übergabe | Vollständige Langzeitabnahme, individuelle Wirkungen der restlichen Katalogeinträge und Nachweise für eine öffentliche Veröffentlichung |
 
-## Offene Punkte aus den 41 Kapiteln
+## Offene Punkte beim Stand 0.14
 
 * Die Zielzeiten von fünf Stunden Aufstieg und 105 Minuten Abstieg wurden bisher nicht mit menschlichen Spielern erreicht oder bestätigt. Der Zeitbedarf der automatischen Runden liegt deutlich darunter.
 * Das Gelände ist ein Höhenfeld. Freie Überhänge, beliebige Zwischenanker, vollständige Seilreibung, Ragdoll-Physik und individuell animierte Unfallfolgen bleiben offen. Kleine Steine und ein Teil der Lagerdekoration sind Kulisse. Der Fußkontakt ist angenähert.

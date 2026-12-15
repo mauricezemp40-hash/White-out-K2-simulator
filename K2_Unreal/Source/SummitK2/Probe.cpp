@@ -16,6 +16,13 @@ void ASpurWalker::Photo(const FString& Label){
 }
 void ASpurWalker::Probe(float Dt){
  TestTime+=Dt;
+ if(FParse::Param(FCommandLine::Get(),TEXT("K2Retreat"))){
+   if(!Test){Test++;RunCircuit(34);RunCircuit(130);FPlatformMisc::RequestExit(false);}return;
+ }
+ if(FParse::Param(FCommandLine::Get(),TEXT("K2IceTest"))){
+    if(!Test){Test++;IceTests();FPlatformMisc::RequestExit(false);}return;
+ }
+ if(FParse::Param(FCommandLine::Get(),TEXT("K2Seam"))){SeamProbe(Dt);return;}
  if(FParse::Param(FCommandLine::Get(),TEXT("K2Keys"))){
     auto* PC=Cast<APlayerController>(GetController());
     if(!PC||!GetWorld()->GetGameViewport())return;
@@ -24,7 +31,7 @@ void ASpurWalker::Probe(float Dt){
       PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),Key,Press?IE_Pressed:IE_Released,Press?1.f:0.f,false,FPlatformTime::Cycles64()));
     };
     auto Check=[](bool Value,const TCHAR* Label){UE_LOG(LogTemp,Display,TEXT("K2TEST input-%s %s"),Label,Value?TEXT("PASS"):TEXT("FAIL"));};
-    if(TestTime>20){FPlatformMisc::RequestExit(false);return;}
+    if(TestTime>34){FPlatformMisc::RequestExit(false);return;}
     if(TestTime<1.f+.33f*Test)return;
     switch(Test++){
      case 0:Send(EKeys::F2,true);break;
@@ -46,7 +53,18 @@ void ASpurWalker::Probe(float Dt){
      case 17:Send(EKeys::N,false);break;
      case 18:Check(!Scope,TEXT("lower-scope"));Save(false);Dressings=2;Save(true);Check(Dressings==1,TEXT("kit-save"));ReleaseSite=Feet;Warn=3.1;break;
      case 20:Check(Entrapped>15,TEXT("trapped"));Photo(TEXT("Schneebruch"));Send(EKeys::G,true);break;
-     case 32:Send(EKeys::G,false);Check(Entrapped==0&&Health>0,TEXT("self-rescue"));FPlatformMisc::RequestExit(false);break;
+     case 32:Send(EKeys::G,false);Check(Entrapped==0&&Health>0,TEXT("self-rescue"));Send(EKeys::F8,true);break;
+     case 33:Send(EKeys::F8,false);Check(Seam&&PitDepth==15,TEXT("seam"));Send(EKeys::F9,true);break;
+     case 34:Send(EKeys::F9,false);Check(Seam&&PitDepth==30,TEXT("depth"));Feet=Land(V3(4120,0,0));Send(EKeys::R,true);break;
+     case 35:Send(EKeys::R,false);Send(EKeys::F,true);break;
+     case 36:Send(EKeys::F,false);Check(Phase==EPhase::Ready,TEXT("stance"));Send(EKeys::LeftMouseButton,true);break;
+     case 37:Send(EKeys::LeftMouseButton,false);Send(EKeys::RightMouseButton,true);break;
+     case 38:Send(EKeys::RightMouseButton,false);Send(EKeys::Tab,true);break;
+     case 39:Send(EKeys::Tab,false);Check(Drill&&Hands[0].Held&&Hands[1].Held,TEXT("rack-hands"));Send(EKeys::F,true);break;
+     case 44:Send(EKeys::F,false);Check(Pins.Num()==1&&LastClip()==-1,TEXT("rack-set"));break;
+     case 45:Send(EKeys::F,true);break;
+     case 46:Send(EKeys::F,false);Check(LastClip()==0,TEXT("rack-clip"));Send(EKeys::X,true);break;
+     case 47:Send(EKeys::X,false);Check(Pins.Num()==0,TEXT("rack-take"));FPlatformMisc::RequestExit(false);break;
     }
     return;
  }
@@ -130,9 +148,15 @@ void ASpurWalker::Probe(float Dt){
      if(!HasAuthority()||Invitation){Link();Test=1;}break;
    }
   }
-  if(RopeMate&&Test==1){Report(true,TEXT("peer-tie"));Test=2;if(HasAuthority()){Safe=Feet;Change(EPhase::Hang);}}
-  if(RopeMate&&Test==2&&!HasAuthority()&&TestTime>6){Help();Test=3;}
-  if(RopeMate&&Test==2&&HasAuthority()&&Phase==EPhase::Walk){Test=3;Report(true,TEXT("net-rescue"));}
+  if(RopeMate&&Test==1){Report(true,TEXT("peer-tie"));Test=2;if(HasAuthority()){
+    if(Seam){Feet=V3(1950,0,0);Nina=V3(1400,0,0);TestTime=0;}
+    else {Safe=Feet;Change(EPhase::Hang);}
+  }} 
+  if(RopeMate&&Test==2&&!HasAuthority()&&TestTime>6){
+    if(Seam){Feet=V3(1390,0,0);if(TestTime<7)return;Report(Broken,TEXT("shared-break"));}
+    Help();Test=3;
+  }
+  if(RopeMate&&Test==2&&HasAuthority()&&Phase==EPhase::Walk&&(!Seam||(Broken&&RecordedDepth>120&&Feet.X<1640))){Test=3;Report(true,TEXT("net-rescue"));}
   if(TestTime>(HasAuthority()?32:15)){Report(Test==3,TEXT("multiplayer"));FPlatformMisc::RequestExit(false);}return;
  }
  if(Test==0&&TestTime>2.5){Photo(TEXT("Start"));Test++;Wish=V3(1,0,0);}

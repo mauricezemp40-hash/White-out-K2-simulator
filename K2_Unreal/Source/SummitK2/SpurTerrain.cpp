@@ -56,11 +56,15 @@ void ASpurWalker::LoadWorld(){
  for(auto S:Data->GetArrayField(TEXT("gear")))GearUse.Add(S->AsObject()->GetStringField(TEXT("Task")));
  Ridge=UMaterialInstanceDynamic::Create(Snow,this); Snow=Ridge;
  CreateSky();Massif=Piece(true);Massif->SetCastShadow(false);
- Cord=Piece();Prints=Piece();Flakes=Piece();Flakes->SetCastShadow(false);Scenery=Piece();Drift=Piece(true);
+ Lid=Piece(true);Cord=Piece();Prints=Piece();Flakes=Piece();Flakes->SetCastShadow(false);Scenery=Piece();Drift=Piece(true);
 }
 void ASpurWalker::SetTour(bool Full,int32 Start){
  for(auto& Entry:Tiles)Entry.Value->DestroyComponent();
  Tiles.Reset();
+ Seam=!Full&&Start<0;if(HasAuthority())SharedSeam=Seam;PitDepth=Start==-30?30:15;
+ LineUsed=0;Belaying=SecondClimbs=false;Trail.Reset();
+ Broken=Drill=UsingF=OnLip=Rescuing=Assist=LateCatch=false;Bore=Stress=Haul=PackSwing=ShiftHip=RecordedDepth=0;ShardAge=8;
+ Pins.Reset();Cuts.Reset();Lid->ClearAllMeshSections();SheetIndex=-1;
  bool Refresh=Long!=Full||Massif->GetNumSections()==0;
  Long=Full;
  TArray<uint8> Raw;
@@ -68,9 +72,10 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  FMemoryReader R(Raw);R<<NX<<NY<<X0<<Y0<<Cell;
  check(Raw.Num()==20+4*(NX+1)*(NY+1));
  Field.SetNumUninitialized((NX+1)*(NY+1));R.Serialize(Field.GetData(),Field.Num()*4);
+ if(Seam)BuildSeam();
  Stops.Reset();Stops.Add(V3::ZeroVector);
  if(Long){for(auto& P:Passes)if(P.Code.EndsWith(TEXT("-G6")))Stops.Add(P.Points.Last());}
- else Stops.Add(Land(V3(15500,0,0)));
+ else Stops.Add(Land(V3(Seam?7100:15500,0,0)));
  RegisterCamps();
  Home=FMath::Clamp(Start,0,Stops.Num()-1);Peak=Home;Feet=Land(Stops[Home]);Safe=Feet;Nina=Land(Feet+V3(-180,174,0));
  for(int I=0;I<2;I++){Hands[I]=FGrip();Shoes[I]=FGrip();}
@@ -83,6 +88,10 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  if(Refresh)MakeMassif();
  for(auto& P:Passes)if(P.Kind==TEXT("Leiter"))BridgeZ=P.Points[4].Z+16;
  if(!FParse::Param(FCommandLine::Get(),TEXT("K2AllRoutes"))){Dress();Landscape();}
+ if(Seam){
+   MakeBridge();Survey();Pitch=4;Look=Heading=0;
+   Say(TEXT("DIE BLAUE NAHT     /     R   Seil     ·     links um die Spalte oder über den Schnee"),7);return;
+ }
  Survey();Say(Long?TEXT("K2    /    M   Karte      H   Hilfe      F2   Training"):TEXT("EINSTIEG    /    Zum Hochzelt und zurück      ·      F2   Expedition"),6);
 }
 void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
@@ -105,6 +114,13 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
   float Rock=Sat(Debris*.61+Cliff*(1-IceFlow)*.80+Black*(.17+Smoke*.42));
   float Ice=Sat(IceFlow*(.23+Cliff*.76+Smoke*.86+Sat(Curvature*.014)*.37));
   float AO=Sat(.89+Smoke*.17-FMath::Clamp(Curvature*.0018,-.08,.62));
+  if(Seam){
+     float Rib=Sat((FMath::Abs(A.Y)-600)/820.+Smoke*.52);
+     Rock=Sat(Rib*(.34+.95*Cliff)+Smoke*.3+Sat((FMath::Abs(A.Y)-2440.)*.003));
+     Ice=Sat((.17+Cliff*.83+Smoke*.53)*(1-Rock));
+     if(A.Z<-40){Rock=0;Ice=1;AO=.91-.78*Sat((-A.Z)/1190.);}
+     if(A.X>4130&&A.X<4450&&A.Z>21&&A.Z<790&&FMath::Abs(A.Y)<900){Ice=.91+Smoke*.12;Rock=.04;}
+  }
   FLinearColor Tint(Rock,Ice,AO);
   if(Far)A.Z-=Long?550.:250.;
   int K=Shape.Vertex(A,Norm,Tint);
@@ -157,12 +173,12 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
  Shape.Finish(P);
 }
 void ASpurWalker::Landscape(){
- if(!Long&&Tiles.IsEmpty()){for(int I=0;I<9;I++)for(int J=0;J<7;J++){auto* P=Piece(true);Tile(P,I,J,32,2,true);Tiles.Add(FIntPoint(-I-1,-J-1),P);}}
+ if(!Long&&!Seam&&Tiles.IsEmpty()){for(int I=0;I<9;I++)for(int J=0;J<7;J++){auto* P=Piece(true);Tile(P,I,J,32,2,true);Tiles.Add(FIntPoint(-I-1,-J-1),P);}}
  if(Tiles.IsEmpty()&&Long){
   for(int I=0;I<NX/512;I++)for(int J=0;J<2;J++){auto* P=Piece(true);Tile(P,I,J,64,8,true);Tiles.Add(FIntPoint(-I-1,-J-1),P);}
  }
- int N=Long?64:32; int I=int((Feet.X-X0)/(Cell*N)),J=int((Feet.Y-Y0)/(Cell*N));
- int R=Long?3:7;
+ int N=Long||Seam?64:32; int I=int((Feet.X-X0)/(Cell*N)),J=int((Feet.Y-Y0)/(Cell*N));
+ int R=Seam?10:Long?3:7;
  for(auto It=Tiles.CreateIterator();It;++It){auto K=It.Key();if(K.X>=0&&(FMath::Abs(K.X-I)>R+1||FMath::Abs(K.Y-J)>R+1)){It.Value()->DestroyComponent();It.RemoveCurrent();}}
  for(int Y=FMath::Max(0,J-R);Y<=FMath::Min(NY/N-1,J+R);Y++)
  for(int X=FMath::Max(0,I-R);X<=FMath::Min(NX/N-1,I+R);X++){
@@ -259,7 +275,7 @@ void ASpurWalker::Dress(){
      }
    }
  }
- if(!Long){V3 A=Land(V3(6900,200,0));G.Rod(A,A+Up(26),6,Red);}
+ if(!Long&&!Seam){V3 A=Land(V3(6900,200,0));G.Rod(A,A+Up(26),6,Red);}
  if(Long&&Ladder){
   V3 A(39379,-8180,BridgeZ),B(40478,-8661,BridgeZ),D=(B-A).GetSafeNormal(),S=(D^V3::UpVector)*34;
   for(int J:{-1,1})G.Rod(A+S*J,B+S*J,4,Steel);

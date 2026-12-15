@@ -2,7 +2,7 @@
 #include "Engine/Texture2D.h"
 
 void ASpurWalker::BakeMap(int32 Index,double Width){
- int Key=Index+(Long?10:0);
+ int Key=Index+(Seam?20:Long?10:0);
  if(Sheet&&SheetIndex==Key)return;
  SheetIndex=Key;
  constexpr int W=1000,H=460;
@@ -50,7 +50,7 @@ void ASpurHUD::DrawHUD(){
  FString Time=FString::Printf(TEXT("%02d:%02d"),int(P->Hour),int(P->Hour*60)%60);
  if(P->Inside){Box(0,0,X,Y,FLinearColor(.19,.06,.01,.14));}
  Box(32,29,326,76,Ink);Box(32,29,4,76,Orange);
- Txt(FString::Printf(TEXT("%d m"),Alt),51,41,28,White);Txt(P->Long?TEXT("ABRUZZENGRAT"):TEXT("TRAINING"),190,45,15,Orange);
+ Txt(FString::Printf(TEXT("%d m"),Alt),51,41,28,White);Txt(P->Long?TEXT("ABRUZZENGRAT"):P->Seam?TEXT("BLAUE NAHT"):TEXT("TRAINING"),190,45,15,Orange);
  Txt(P->Place.Left(32),52,76,16,Frost);
  Box(X-286,29,254,49,Ink);Txt(Time,X-267,43,19,White);
  Txt(FString::Printf(TEXT("NW   %.0f km/h"),P->Wind),X-169,43,17,P->Wind>40?Orange:Frost);
@@ -64,11 +64,22 @@ void ASpurHUD::DrawHUD(){
  Meter(TEXT("Atem"),P->Breath,Y0+57,White);Meter(TEXT("Vitalität"),P->Health,Y0+80,Sky);
  Box(X-341,Y-92,309,65,Ink);Txt(P->HasRope()?(P->Linked?TEXT("Nina   /   Trainingspartnerin"):TEXT("Seilschaft   /   verbunden")):TEXT("Solo    /    R   Seilschaft"),X-325,Y-81,16,Sky);
  Txt(TEXT("M   Karte      I   Gepäck      H   Hilfe"),X-325,Y-54,15,Frost);
+ if((P->Seam||P->OnWall()||P->Phase==EPhase::Hang)&&!P->Panel){
+   Box(32,111,326,57,Ink);
+   Txt(FString::Printf(TEXT("%d / 6   Schrauben      %s"),6-P->Pins.Num(),P->LastClip()<0?TEXT("kein Clip"):TEXT("eingehängt")),50,116,15,Sky);
+   FString Info=P->Seam?FString::Printf(TEXT("Spalte   %d m     /     %s"),P->PitDepth,P->LateCatch?TEXT("später Fang"):TEXT("früher Fang")):TEXT("Tab   Material      X   entnehmen");
+   if(P->HasRope())Info+=FString::Printf(TEXT("     %.1f m"),P->PathLength*.01);
+   Txt(Info,50,140,15,Frost);
+   if(P->Bore>0){Box(X/2-110,Y/2+53,220,5,Ink);Box(X/2-110,Y/2+53,220*P->Bore,5,Orange);}
+ }
  if(P->OnWall()){
-   float A=X*.5;Box(A-118,Y-119,236,37,Ink);
+   float A=X*.5;Box(A-118,Y-136,236,57,Ink);
    for(int J=0;J<2;J++){
-    float U=A-104+J*117;auto& Grip=P->Hands[J];Txt(J?TEXT("R"):TEXT("L"),U,Y-110,15,White);
-    Box(U+20,Y-104,66,5,Dim);Box(U+20,Y-104,Grip.Endurance*.66,5,Grip.Held?Sky:Orange);
+    float U=A-104+J*117;auto& Grip=P->Hands[J];Txt(J?TEXT("R"):TEXT("L"),U,Y-134,15,White);
+    auto& Boot=P->Shoes[J];
+    Box(U+20,Y-128,66,5,Dim);Box(U+20,Y-128,Grip.Endurance*.66,5,Grip.Held?Sky:Orange);
+    Txt(J?TEXT("R"):TEXT("L"),U,Y-110,15,White);
+    Box(U+20,Y-104,66,5,Dim);Box(U+20,Y-104,Boot.Endurance*.66,5,Boot.Held?Sky:Orange);
     Box(A+(J?22:-26),Y*.5,5,5,Grip.Held?Sky:White);
    }
  }
@@ -85,7 +96,7 @@ void ASpurHUD::DrawHUD(){
     Line(X/2-15,Y/2,X/2+15,Y/2,Frost);Line(X/2,Y/2-15,X/2,Y/2+15,Frost);
     Banner(TEXT("Fernglas     /     N loslassen"),Y-120,16,White);
  }
- if(P->Toast>0&&!P->Panel)Banner(P->Message.Left(92),Y-173,17,White);
+ if(P->Toast>0&&!P->Panel)Banner(P->Message.Left(92),Y-184,17,White);
  if(!P->Hint.IsEmpty()&&!P->Panel)Banner(P->Hint,Y-73,16,White);
  if(P->Phase==EPhase::Knockout||P->Phase==EPhase::Finish||P->Panel){
   Box(0,0,X,Y,FLinearColor(.005,.013,.027,.51));
@@ -98,6 +109,7 @@ void ASpurHUD::DrawHUD(){
    Title(Alive?(P->DidTurn?TEXT("Zurück im Basislager"):TEXT("Sichere Umkehr")):TEXT("Expedition unterbrochen"));
    Row(TEXT("Zeit unterwegs      ")+Timer(P->Age),1);Row(TEXT("Hinweg     ")+P->Way,3);Row(TEXT("Rückweg    ")+P->Back,4);
    Row(FString::Printf(TEXT("Rutscher    %d       Proviant    %d"),P->Slips,P->Snacks),6);
+   if(P->Seam)Row(FString::Printf(TEXT("Tiefster Gurt   %.2f m    /    Brücke %s"),P->RecordedDepth*.01,P->Broken?TEXT("offen"):TEXT("intakt")),7);
    Row(Alive?TEXT("Enter    Neue Runde"):TEXT("Enter    Letzter Stand"),10);return;
   }
   Txt(TEXT("Erneut drücken zum Schließen"),A+544,B+550,14,Frost);
@@ -106,7 +118,7 @@ void ASpurHUD::DrawHUD(){
    int N=P->Long?FMath::Clamp(P->Near+(P->Feet.X>=P->Stops[P->Near].X?1:0),1,5):1;
    V3 Low=P->Stops[N-1],Hi=P->Stops[N];float Span=Hi.X-Low.X;
    auto MX=[&](V3 Q){return A+78+690*Sat((Q.X-Low.X)/Span);};
-   double Width=P->Long?FMath::Clamp(Span*.16,24300.,49300.):9500.;
+   double Width=P->Long?FMath::Clamp(Span*.16,24300.,49300.):P->Seam?4400.:9500.;
    auto MY=[&](V3 Q){return B+302+165*FMath::Clamp(Q.Y/Width,-1.,1.);};
    P->BakeMap(N,Width);
    DrawTexture(P->Sheet,(A+78)*S,(B+137)*S,690*S,330*S,0,0,1,1);
@@ -152,6 +164,7 @@ void ASpurHUD::DrawHUD(){
    Title(TEXT("Feldbuch    /    Bedienung"));
    Row(TEXT("WASD   gehen     Shift   sprinten     Maus   schauen     Q   Schulter"),0);
    Row(TEXT("F   Zelt oder Wand     Strg   Nahsicht     L   Lampe     C   Brille"),1);
+   Row(TEXT("F8   Blaue Naht     Tab an der Wand   Schraube     F halten, dann F     X   bergen"),2);
    Row(TEXT("Links und rechts klicken, dann W belasten. Abwechselnd neu greifen."),3);
    Row(TEXT("A / D   seitlich     S   hinab     Alt + Klick   Fuß     Leertaste   Ausstieg"),4);
    Row(TEXT("R   Seilschaft     T   Nina wartet     G   stabilisieren oder helfen"),5);

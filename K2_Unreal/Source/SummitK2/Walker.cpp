@@ -22,6 +22,7 @@ ASpurWalker::ASpurWalker(const FObjectInitializer& Init):Super(Init.SetDefaultSu
 void ASpurWalker::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const {
  Super::GetLifetimeReplicatedProps(OutLifetimeProps);
  DOREPLIFETIME(ASpurWalker,PeerFeet);DOREPLIFETIME(ASpurWalker,PeerHeading);DOREPLIFETIME(ASpurWalker,PeerSpeed);
+ DOREPLIFETIME(ASpurWalker,SharedChips);DOREPLIFETIME(ASpurWalker,SharedPins);DOREPLIFETIME(ASpurWalker,SharedBreak);DOREPLIFETIME(ASpurWalker,SharedSeam);
  DOREPLIFETIME(ASpurWalker,PeerWall);DOREPLIFETIME(ASpurWalker,RopeMate);DOREPLIFETIME(ASpurWalker,Invitation);
 }
 void ASpurWalker::ServerPose_Implementation(FVector_NetQuantize10 Where,float YawValue,float Gait,bool Wall){
@@ -35,8 +36,9 @@ void ASpurWalker::ServerTie_Implementation(ASpurWalker* Other){
  else Other->Invitation=this;
 }
 void ASpurWalker::ServerAssist_Implementation(){if(RopeMate&&V3::Dist(PeerFeet,RopeMate->PeerFeet)<1400)RopeMate->ClientAssist();}
-void ASpurWalker::ClientAssist_Implementation(){if(Phase==EPhase::Hang||Phase==EPhase::Slide){Feet=Safe;Change(EPhase::Walk);Say(TEXT("Seilzug · wieder auf festem Stand"));}}
+void ASpurWalker::ClientAssist_Implementation(){if(Phase==EPhase::Hang&&Seam){Rescuing=true;HaulStart=Feet;Haul=0;return;}if(Phase==EPhase::Hang||Phase==EPhase::Slide){Feet=Safe;Change(EPhase::Walk);Say(TEXT("Seilzug · wieder auf festem Stand"));}}
 void ASpurWalker::Link(){
+ if(Phase==EPhase::Hang||Phase==EPhase::Drop){Say(TEXT("Seil unter Last"));return;}
  if(RopeMate){ServerTie(nullptr);Say(TEXT("Seil gelöst"));return;}
  for(TActorIterator<ASpurWalker> It(GetWorld());It;++It){
    if(*It!=this&&V3::Dist(It->PeerFeet,Feet)<415){
@@ -44,8 +46,9 @@ void ASpurWalker::Link(){
    }
  }
  if(GetNetMode()!=NM_Standalone){Say(TEXT("Partner außerhalb der Reichweite"));return;}
- Linked=!Linked;PartnerWait=false;
+ Linked=!Linked;PartnerWait=Belaying=SecondClimbs=false;Trail.Reset();
  if(Linked)Nina=Land(Feet+Forward(Heading+142)*185);
+ else for(auto& P:Pins)P.Clipped=false;
  Say(Linked?TEXT("Nina   /   Trainingspartnerin am Seil     ·    T   warten"):TEXT("Solo    /    Seil gelöst"));Sound(6);
 }
 void ASpurWalker::BeginPlay(){
@@ -56,14 +59,15 @@ void ASpurWalker::BeginPlay(){
 void ASpurWalker::Change(EPhase P){
  auto OldPhase=Phase;
  Phase=P;PhaseTime=0;
- if(P==EPhase::Walk){Tension=0;FallAge=0;Velocity3D=V3::ZeroVector;Arrest=0;}
+ if(!OnWall()){Bore=GripTime=0;Drill=false;}
+ if(P==EPhase::Walk){PayOut=LineUsed=0;Rescuing=OnLip=false;ShiftHip=PackSwing=0;Tension=0;FallAge=0;Velocity3D=V3::ZeroVector;Arrest=0;}
  if(!OnWall())for(int I=0;I<2;I++){Hands[I].Held=Shoes[I].Held=false;}
  if(P==EPhase::Drop||P==EPhase::Slide){Slips++;StartDrop=Feet;FallSpeed=0;Sound(14);
    Velocity3D=OldPhase==EPhase::Climb?-Face*66:Dir*Speed*.87;
    if(P==EPhase::Slide)Velocity3D+=V3(Normal(Feet).X,Normal(Feet).Y,0)*114;
    Velocity3D.Z=-34;FallAge=0;Arrest=0;Tension=0;Speed=0;
    Snag=RopeMate?V3(RopeMate->PeerFeet):Nina;
-   Tether=FMath::Clamp(float(V3::Dist(Snag,Feet)+61),160.f,920.f);}
+   Tether=FMath::Clamp(float(V3::Dist(Snag,Feet)+61),160.f,920.f);BeginArrest();}
  if(P==EPhase::Knockout){Sound(23);Speed=0;}
 }
 void ASpurWalker::Say(const FString& S,float Sec){Message=S;Toast=Sec;}
@@ -71,12 +75,12 @@ int32 ASpurWalker::Weight()const{int W=0;for(int I:Inventory)if(Loads.IsValidInd
 void ASpurWalker::Respawn(){
  Feet=Safe=Land(Stops[Home]);Nina=Land(Feet+V3(-163,174,0));Heat=Breath=Health=Reserve=100;Inside=false;PartnerWait=false;
  Entrapped=ClearSnow=Warn=Brace=0;Digging=Scope=false;Drift->ClearAllMeshSections();
- Heading=Look=0;Pitch=0;Speed=0;Linked=false;Recovery=0;LastPrint=Feet;
- for(auto& H:Hands)H=FGrip();
+ Heading=Look=0;Pitch=0;Speed=0;Linked=false;Recovery=0;LastPrint=Feet;Trail.Reset();Belaying=SecondClimbs=false;
+ for(auto& H:Hands)H=FGrip();for(auto& H:Shoes)H=FGrip();
  Change(EPhase::Walk);Say(TEXT("Zurück am letzten Stand"));Landscape();
 }
 FString ASpurWalker::Slot()const{
- return (QA?TEXT("QA_"):FString())+FString(Long?TEXT("SW_Abruzzi03"):TEXT("SW_Iceyard03"));
+ return (QA?TEXT("QA_"):FString())+FString(Seam?TEXT("SW_Seam15"):Long?TEXT("SW_Abruzzi03"):TEXT("SW_Iceyard03"));
 }
 UMountainRecord* ASpurWalker::Record()const{
  if(!UGameplayStatics::DoesSaveGameExist(Slot(),0))return nullptr;
@@ -88,7 +92,9 @@ UMountainRecord* ASpurWalker::Record()const{
  for(int I:{1,2,3,4,15,16})if(A[I]<0||A[I]>100)return nullptr;
  int Total=0;TSet<int32> Ids;
  for(int Id:D->Inventory){if(Ids.Contains(Id)||!Loads.IsValidIndex(Id))return nullptr;Ids.Add(Id);Total+=Loads[Id];}
- if(Total>24)return nullptr;
+ if(Total>24||D->Screws.Num()>6||D->Scars.Num()>80)return nullptr;
+ for(auto& P:D->Screws)if(P.Position.ContainsNaN()||P.Axis.ContainsNaN()||P.Position.Size()>1120000)return nullptr;
+ for(auto P:D->Scars)if(P.ContainsNaN()||P.Size()>1120000)return nullptr;
  return D;
 }
 void ASpurWalker::Save(bool Read){
@@ -99,12 +105,15 @@ void ASpurWalker::Save(bool Read){
    auto& A=D->Values;
    for(float X:A)if(!FMath::IsFinite(X))return;
    if(!Stops.IsValidIndex(int(A[0])))return;
+   if(Seam&&PitDepth!=D->PitDepth)StartSeam(D->PitDepth);
+   Pins=D->Screws;Cuts=D->Scars;Broken=D->Broken;Stress=0;if(Seam)MakeBridge();
    Home=int(A[0]);Respawn();Heat=A[1];Reserve=A[2];Breath=A[3];Health=A[4];Snacks=A[5];Age=A[6];Hour=A[7];Clock=A[8];LastLight=-1;NextNet=0;Slips=A[9];DidTurn=A[10]>0;Peak=A[11];Ladder=A[12]>0;Weather=A[13];Hiked=A[14]>0;
    Dressings=FMath::Clamp(D->Dressings,0,2);Drink=A[15];Oxygen=A[16];Breathing=A[17]>0;
    Way=D->Outward;Back=D->Homeward;Inventory=D->Inventory;Dress();Panel=0;Say(TEXT("Lagerstand geladen"));return;
  }
  auto* D=NewObject<UMountainRecord>();
  D->Values={float(Home),Heat,Reserve,Breath,Health,float(Snacks),Age,Hour,Clock,float(Slips),float(DidTurn),float(Peak),float(Ladder),float(Weather),float(Hiked)};
+ D->Screws=Pins;D->Scars=Cuts;D->Broken=Broken;D->PitDepth=PitDepth;
  D->Outward=Way;D->Homeward=Back;D->Inventory=Inventory;
  D->Values.Append({Drink,Oxygen,float(Breathing)});D->Dressings=Dressings;
  bool Ok=UGameplayStatics::SaveGameToSlot(D,Name,0);
@@ -112,6 +121,7 @@ void ASpurWalker::Save(bool Read){
  Say(Ok&&Check&&Check->Values==D->Values&&Check->Dressings==Dressings&&Check->Inventory==Inventory?TEXT("Expedition gespeichert und geprüft"):TEXT("Speichern fehlgeschlagen"));
 }
 float ASpurWalker::FloorAt(V3 P)const{
+ if(Seam&&!Broken&&P.X>=1640&&P.X<=2360&&FMath::Abs(P.Y)<8*(23+2*FMath::Sin(P.X*.018)+.9*FMath::Cos(P.X*.043)))return 0;
  if(Long&&Ladder&&P.X>39079&&P.X<40778&&FMath::Abs(P.Y+8180+(P.X-39379)*.4377)<58){
    float T=Sat(FMath::Min(P.X-39079.,40778.-P.X)/300.);
    return FMath::Lerp(Z(P),FMath::Max(BridgeZ+2,Z(P)),T);
@@ -170,7 +180,7 @@ void ASpurWalker::Interact(){
  Say(TEXT("Blick zur Stufe richten und näher herantreten"),2);
 }
 void ASpurWalker::Grip(int I,bool Foot){
- if(!OnWall())return;
+ if(!OnWall()||Bore>0)return;
  auto& H=Foot?Shoes[I]:Hands[I]; if(H.Timer>0)return;
  V3 S=Forward(Heading+90);
  float Reach=Foot?31:Down?99:156;
@@ -184,8 +194,20 @@ void ASpurWalker::Grip(int I,bool Foot){
  if(!Good||V3::Dist2D(A,P)>148||FMath::Abs(FMath::FindDeltaAngleDegrees(Heading,Look))>65||Pitch>48||H.Endurance<7){
    Sound(2);Say(Foot?TEXT("Tritt zu weit"):TEXT("Gerät prallt ab · Griff tiefer ansetzen"),1.4);return;
  }
- H.Held=true;H.Contact=P;H.Endurance=FMath::Min(100.f,H.Endurance+6);
- Sound(Foot?3:1,.72);
+ H.Crust=IceType(P);H.Axis=Normal(P);
+ if(H.Crust==1&&!Foot){
+    int Hits=0;for(auto& C:Cuts)if(V3::Dist(P,C)<14)Hits++;
+    if(Hits==1){H.Held=false;H.Timer=.24;Impact=.35;Chip(P);Sound(2);Say(TEXT("Schale bricht   /   Mulde freigelegt"),1.15);return;}
+ }
+ if(!Foot&&Phase==EPhase::Ready&&Seam){
+    V3 Root;
+    if(TraceIce(Feet,Feet.Z+18,Root)){
+       Feet.X=Root.X-Face.X*29;Feet.Y=Root.Y-Face.Y*29;
+    }
+ }
+ if(!Foot)Chip(P);
+ H.Held=true;H.Contact=P;H.Endurance=FMath::Min(100.f,H.Endurance+(Foot?4:6));
+ Sound(Foot?3:H.Crust==3?12:H.Crust==2?0:1,.72);
  if(!Foot){Change(EPhase::Climb);HitIce=true;}
 }
 void ASpurWalker::Treat(){
@@ -201,17 +223,28 @@ void ASpurWalker::Help(){
  if(RopeMate)ServerAssist();
  if(Phase==EPhase::Slide||Phase==EPhase::Drop||Phase==EPhase::Hang){
    if(Phase==EPhase::Hang){
+    if(Seam||LastClip()>=0){if(!Rescuing){Rescuing=true;HaulStart=Feet;Haul=0;Say(TEXT("Bergung    /    Zug am Gurt"));}return;}
     Feet=Safe;Change(EPhase::Walk);Reserve=FMath::Max(10.f,Reserve-12);Say(TEXT("Sturz gehalten"));Sound(4);return;
    }
    Arrest=1.12;Say(TEXT("Bremsen   /   Bodenkontakt suchen"),1);return;
+ }
+ if(Linked&&PartnerWait&&Seam&&!Trail.IsEmpty()&&Phase==EPhase::Walk){
+   Belaying=true;PartnerWait=false;Sound(4);Say(TEXT("Du sicherst   /   Nina steigt nach"));return;
  }
  if(Linked&&PartnerWait){PartnerWait=false;Say(TEXT("Nina steigt nach"));return;}
  if(OnWall()){for(auto& H:Hands)H.Endurance=FMath::Min(100.f,H.Endurance+14);Speed=0;Say(TEXT("Last auf die Schuhe verteilt"),1);}
 }
 void ASpurWalker::Step(float Dt){
+ ShardAge+=Dt;
+ if(Seam)SeamPhysics(Dt);
+ if(Belaying&&Linked&&Phase==EPhase::Walk){FollowLead(Dt);Speed=0;return;}
+ if(OnWall()){TickDrill(Dt);ContactForces(Dt);}
  Impact=FMath::Max(0.f,Impact-Dt*2.36f);
  PhaseTime+=Dt;
- for(auto& H:Shoes)H.Timer-=Dt;
+ for(auto& H:Shoes){
+   H.Timer-=Dt;
+   if(!OnWall())H.Endurance=FMath::Min(100.f,H.Endurance+Dt*(Speed<10?12:5));
+ }
  for(auto& H:Hands){H.Timer-=Dt;H.Endurance=FMath::Clamp(H.Endurance+Dt*(H.Held?-(Speed>0?3.5f:1.4f):10.f),0.f,100.f);if(H.Endurance<=0)H.Held=false;}
  float Alt=Sat(Feet.Z/346100);
  float Load=Weight();
@@ -234,10 +267,29 @@ void ASpurWalker::Step(float Dt){
  V3 FriendPosition=RopeMate?V3(RopeMate->PeerFeet):Nina;
  if(OnWall()){
    ClimbFeet(Dt);
-   float U=Wish.X,Side=Wish.Y;V3 S=Forward(Heading+90);
+   if(Bore>0){Speed=0;return;}
+   float U=Wish.X,Side=Wish.Y;
+   if(Seam&&U>0&&!Shoes[0].Held&&!Shoes[1].Held&&Feet.Z>FloorAt(Feet)+32){
+      if(Toast<=0)Say(TEXT("Stütze fehlt    /    Alt + Klick   Fuß setzen"),1);U=0;
+   }V3 S=Forward(Heading+90);
    if(Phase==EPhase::Ready&&U<0){Change(EPhase::Walk);return;}
    if(Phase==EPhase::Ready)return;
-   if(!Hands[0].Held&&!Hands[1].Held){Change(EPhase::Slide);return;}
+   if(!Hands[0].Held&&!Hands[1].Held){
+     // A broken crust unloads the tool first. Let the feet carry the stance
+     // briefly while the player reaches again, without gaining any height.
+     float Support=0;
+     for(auto& Foot:Shoes)if(Foot.Held&&Foot.Endurance>2)Support+=.42f*Sat(Foot.Endurance/24.f);
+     GripTime+=Dt;Speed=0;
+     if(GripTime>Support+.15f){Change(EPhase::Slide);return;}
+     Reserve=FMath::Max(0.f,Reserve-Dt*14);
+     return;
+   }
+   GripTime=0;
+   if(Seam&&U>0&&Feet.Z-FloorAt(Feet)>18){
+      float Support=0;
+      for(auto& B:Shoes)if(B.Held)Support=FMath::Max(Support,Sat((B.Contact.Z-Feet.Z+28)/23.));
+      U*=Support;
+   }
    V3 Next=Feet+Up(U*Dt*89)+S*(Side*Dt*67);
    V3 P;
    if(TraceIce(Next,Next.Z+18,P)){
@@ -283,10 +335,26 @@ void ASpurWalker::Step(float Dt){
    }
    if(Normal(Feet).Z>.78&&Phase==EPhase::Walk&&FMath::Abs(FloorAt(Feet)-Z(Feet))<2)Safe=Feet;
  }
- if(HasRope()&&V3::Dist(FriendPosition,Feet)>920&&V3::Dist(FriendPosition,Feet)>V3::Dist(FriendPosition,Earlier)){
+ if(Linked&&Seam&&(OnWall()||!Trail.IsEmpty())&&(Trail.IsEmpty()||V3::Dist(Trail.Last(),Feet)>20)){
+   if(Trail.IsEmpty()){Trail.Add(Safe);PartnerWait=true;}
+   if(Trail.Num()<240)Trail.Add(Feet);
+ }
+ bool Tight=false;
+ if(HasRope()&&(LastClip()>=0||Seam)){
+   TArray<V3> Nodes;RopeNodes(Nodes);
+   float Used=0;
+   for(int i=1;i<Nodes.Num();i++)Used+=V3::Dist(Nodes[i-1],Nodes[i]);
+   Tight=Used>(Seam?1680:2300)&&Used>LineUsed+.01f&&LineUsed>0;
+   if(!Tight)LineUsed=Used;
+ }else if(HasRope())Tight=V3::Dist(FriendPosition,Feet)>920&&V3::Dist(FriendPosition,Feet)>V3::Dist(FriendPosition,Earlier);
+ if(Tight){
    Feet=Earlier;Speed=0;if(Toast<=0)Say(TEXT("Seil straff    /    G   nachholen"),1);
  }
  if(Linked&&!PartnerWait){
+   if(Seam&&!Broken&&Feet.X>1540&&Feet.X<2450&&FMath::Abs(Feet.Y)<205){PartnerWait=true;Nina=V3(1390,73,0);}
+ }
+ if(Linked&&!PartnerWait&&Seam&&!Trail.IsEmpty())FollowLead(Dt);
+ else if(Linked&&!PartnerWait){
    V3 Delta=Feet-Nina;
    if(Delta.Size()>247)Nina+=Delta.GetSafeNormal()*FMath::Min(Delta.Size()-246,Dt*546.);
    if(NearDist<4000)PushCamp(Nina,20);
@@ -300,6 +368,9 @@ void ASpurWalker::Step(float Dt){
     Lean=FMath::FInterpTo(Lean,Grade,Dt,8.f);
  }
  if((Feet-Stops[0]).Size2D()>5600)Hiked=true;
+ if(Seam&&Feet.X>1500&&Feet.X<2500){
+   auto& Line=DidTurn?Back:Way;Line=FMath::Abs(Feet.Y)>1400?TEXT("Moräne"):TEXT("Schneebrücke");
+ }
  if(!Long&&Feet.X>8000&&Feet.X<12100){
    auto& Side=DidTurn?Back:Way;Side=Feet.Y<0?TEXT("Eis"):TEXT("Fels");
  }
@@ -314,6 +385,7 @@ void ASpurWalker::Survey(){
  }
  if(NearDist<385){Peak=FMath::Max(Near,Peak);if(Long&&Near<5)Home=Near;}
  if(!Long){
+   if(Seam){Place=Feet.X<1090?TEXT("Einstieg"):Feet.X<2680?TEXT("Spaltenfeld"):Feet.X<4120?TEXT("Eisfuß"):Feet.X<5280?TEXT("Die blaue Naht"):TEXT("Oberer Stand");return;}
    Place=Feet.X<1500?TEXT("Basislager"):Feet.X<7300?TEXT("Moräne"):Feet.X>13200?TEXT("Hochzelt"):Feet.Y<0?TEXT("Blauer Knick"):TEXT("Felsnase");
    return;
  }
@@ -345,6 +417,13 @@ void ASpurWalker::Survey(){
 }
 void ASpurWalker::HintText(){
  Hint.Empty();
+ if(Seam&&Belaying){Hint=TEXT("Du sicherst    /    Nina holt die Schrauben ein");return;}
+ if(Rescuing){Hint=TEXT("Bergung   /   zurück über die Kante");return;}
+ if(Phase==EPhase::Hang){Hint=TEXT("G   Bergung einleiten");return;}
+ if(OnWall()&&Drill){int n=ReachPin();Hint=n>=0&&!Pins[n].Clipped?TEXT("F    Seil einhängen      X    entnehmen"):TEXT("F halten   Schraube setzen     Tab   zurück     X   entnehmen");return;}
+ if(Seam&&Phase==EPhase::Walk&&!Inside&&Feet.X>450&&Feet.X<1530){
+   Hint=Broken?TEXT("Brücke offen   /   am Spaltenende vorbei"):TEXT("R    Seil     ·     Y    Fangweg     ·     F9    Tiefe");return;
+ }
  if(Inside){Hint=Long?TEXT("E  sichern     Z  schlafen     F  hinaus"):TEXT("E  Tagebuch speichern       F  hinaus");return;}
  if(Phase==EPhase::Hang||Phase==EPhase::Slide||Phase==EPhase::Drop){Hint=TEXT("G    Halt suchen");return;}
  if(Invitation){Hint=TEXT("R    Seilanfrage annehmen");return;}
@@ -353,6 +432,7 @@ void ASpurWalker::HintText(){
    if(Z(Feet+Face*135)-Feet.Z<123&&Phase==EPhase::Climb)Hint=TEXT("LEERTASTE    über die Kante");
    return;
  }
+ if(Seam&&Linked&&PartnerWait&&!Trail.IsEmpty()&&Phase==EPhase::Walk){Hint=TEXT("G   Stand übernehmen und Nina nachholen");return;}
  if(NearDist<390&&(!Long||Near!=5))Hint=TEXT("F    Zelt betreten");
  if(Long&&!Ladder&&DistanceXY(Feet,V3(39900,-8420,0))<1050)Hint=TEXT("F    Leiter auslegen");
  if(FMath::Abs(Z(Feet+Forward(Heading)*98)-Feet.Z)>93)Hint=TEXT("F    Kletterstellung");

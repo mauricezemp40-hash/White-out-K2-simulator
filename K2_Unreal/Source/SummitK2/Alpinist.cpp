@@ -34,9 +34,9 @@ void ASpurWalker::LoadBody(){
  check(R.AtEnd());
 }
 void ASpurWalker::Animate(float Dt,bool Second){
- bool Wall=Second?false:(Remote?PeerWall:OnWall()||Phase==EPhase::Crest||Phase==EPhase::Hang);
+ bool Wall=Second?SecondClimbs:(Remote?PeerWall:OnWall()||Phase==EPhase::Crest||Phase==EPhase::Hang);
  bool Tumble=!Remote&&!Second&&(Phase==EPhase::Drop||Phase==EPhase::Slide||Phase==EPhase::Knockout);
- float S=Remote?PeerSpeed:Second?(Linked&&!PartnerWait?Speed:0):Speed;
+ float S=Remote?PeerSpeed:Second?(Belaying?148:Linked&&!PartnerWait?Speed:0):Speed;
  // Use the clean idle and wall poses as bind references. Walking/running
  // samples from the transfer contain discontinuities; solve the travel cycle in world space.
  int Clip=Wall?4:0;
@@ -64,12 +64,15 @@ void ASpurWalker::Animate(float Dt,bool Second){
    Base+=Up(Blend*(-5-2.9*FMath::Cos(Theta*2))+Run*2.5-Impact*12)+Forward(H+90)*FMath::Sin(Theta)*Blend*2.6;
    Root=FRotator(BendAngle,H+Blend*5*FMath::Cos(Theta),Roll).Quaternion();
    Base+=Up(90)-Root.RotateVector(Up(90));
- }else Base+=Forward(H+90)*FootBias*6.;
+ }else Base+=Forward(H+90)*(Remote?0:ShiftHip);
  FTransform Pose[18];
  for(int I=0;I<18;I++){
    Pose[I].Blend(Motion[Id+I],Motion[Id+I+18],Frame-int(Frame));
    Pose[I].SetTranslation(Base+Root.RotateVector(Pose[I].GetTranslation()));
    Pose[I].SetRotation(Root*Pose[I].GetRotation());
+ }
+ if(Wall&&!Remote&&!Second){
+    Pose[3].AddToTranslation(Forward(H+90)*(PackSwing-ShiftHip)*.68);
  }
  auto Solve=[&](int I,V3 Target,V3 Bend,float A,float B){
    V3 Anchor=Pose[I].GetLocation(),D=Target-Anchor;double L=FMath::Clamp(D.Size(),double(FMath::Abs(A-B)+1),double(A+B-.01));
@@ -81,13 +84,16 @@ void ASpurWalker::Animate(float Dt,bool Second){
  };
  for(int I=0;I<2;I++){
   int J=4+7*I; double Sign=I==0?-1.:1.;
+  if(Wall&&Second)continue;
   if(Wall&&!Remote){
     V3 Side=Forward(H+90)*Sign;
-    V3 Aim=Hands[I].Held?Hands[I].Contact-Face*9:Base+Face*26+Side*34+Up(134+19*FMath::Sin(Clock*4+I));
+    V3 Aim=Hands[I].Held?Hands[I].Contact-Face*12-Up(19):Base+Face*26+Side*34+Up(134+19*FMath::Sin(Clock*4+I));
+    if(Bore>0&&I==1)Aim=BoreSpot+BoreNormal*(13+10*(1-Bore))+Up(3*FMath::Sin(Bore*PI*10));
+    if(Hands[I].Endurance<35)Aim+=Side*FMath::Sin(Clock*27.)*(35-Hands[I].Endurance)*.052;
     if(Hands[I].Timer>0)Aim-=Face*FMath::Min(19.f,Hands[I].Timer*112.f);
     Solve(J,Aim,Side-Face*.55-Up(.7),34,31);
     Pose[J+6].SetTranslation(Pose[J+2].GetLocation());Pose[J+6].SetRotation(Root);
-    Solve(J+3,Shoes[I].Held?Shoes[I].Contact:Base+Face*26+Side*18+Up(21+12*FMath::Sin(Stride*7+I*PI)),Face+Side*.32,41,41);
+    Solve(J+3,Shoes[I].Held?Shoes[I].Contact-Face*11+Up(8):Base+Face*26+Side*18+Up(21+12*FMath::Sin(Stride*7+I*PI)),Face+Side*.32,41,41);
   }else if(Ground){
     float T=FMath::Frac(Cycle+I*.5f),Stance=.53-.16*Run;
     float U=Sat((T-Stance)/(1-Stance));
@@ -114,7 +120,7 @@ void ASpurWalker::Animate(float Dt,bool Second){
  }
  for(int I=0;I<18;I++){
    PM* L=Limbs[Remote?I:2*I+int(Second)];
-   if(!Remote)L->SetVisibility(!Inside&&(!Second||Linked));
+   if(!Remote)L->SetVisibility(!Inside&&(!Second||Linked)&&(Second||!OnWall()||(I!=10&&I!=17)));
    if(!Second||Linked)L->SetWorldTransform(Pose[I]);
  }
 }
@@ -124,12 +130,16 @@ void ASpurWalker::Sound(int Type,float Volume){
 }
 void ASpurWalker::Effects(float Dt){
  FForm Rope;
+ RenderGear(Rope);PathLength=0;
  if(HasRope()){
-   V3 A=Feet+Up(99),B=(RopeMate?V3(RopeMate->PeerFeet):Nina)+Up(99);
-   V3 Last=A; float Slack=(1-Tension)*FMath::Clamp(float((700-(A-B).Size())*.21),1.f,70.f);
-   for(int J=1;J<=18;J++){
-     double T=J/18.;V3 Next=FMath::Lerp(A,B,T)-Up(Slack*4*T*(1-T));Next.Z=FMath::Max(Next.Z,Z(Next)+6.);
-     Rope.Rod(Last,Next,1.45,FLinearColor(.9,.12,.018));Last=Next;
+   TArray<V3> Path;RopeNodes(Path);
+   for(int k=1;k<Path.Num();k++){
+     V3 A=Path[k-1],B=Path[k];PathLength+=V3::Dist(A,B);
+     V3 Last=A;float Slack=(1-Tension)*FMath::Clamp(float((LateCatch?.21:.105)*V3::Dist(A,B)),1.f,60.f);
+     for(int J=1;J<=14;J++){
+       double T=J/14.;V3 Next=FMath::Lerp(A,B,T)-Up(Slack*4*T*(1-T));Next.Z=FMath::Max(Next.Z,FloorAt(Next)+3.);
+       Rope.Rod(Last,Next,1.39,FLinearColor(.98,.137,.018));Last=Next;
+     }
    }
  }
  Rope.Finish(Cord);
