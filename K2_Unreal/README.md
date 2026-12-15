@@ -1,11 +1,16 @@
-# SUMMIT WHITEOUT · K2 in Unreal Engine 5.6
+# SUMMIT WHITEOUT · K2
+**0.13.0 · Unreal Engine 5.6.1 · Windows x64 · Spielbarer Entwicklungsstand**
 
-![Blick vom Basislager auf den K2](Tests/Basislager.png)
+![Spielstart im Basislager](Tests/Basislager.png)
 
-Öffne **SummitK2.uproject** mit Unreal Engine 5.6.1. Die Karte **K2_Transfer** lädt das Basislager, vier Hochlager, das vorgeschobene Lager und den Gipfel. Die beiden Figuren dienen dem Größenvergleich. Die interaktive Expedition läuft bisher in der Unity-Version.
+Im Training führen zwei Wege um den mittleren Felskopf. Links warten zwei Eisstufen, rechts eine kürzere Wand über der Spalte. Geh bis zum Hochzelt, tritt mit **F** ein und kehre auf der anderen Seite zurück. Erst im Basislager zählt die Runde. Wer vorher umdreht, bekommt eine eigene Rückkehrwertung.
 
-Im Outliner unter **Tour → Standorte** kannst du einen Ort auswählen und mit **F** in der 3D-Ansicht dorthin springen. Halte die rechte Maustaste gedrückt und fliege mit **WASD**. **E** und **Q** ändern die Höhe.
+**H** zeigt die Bedienung. **M** öffnet die Karte. **F2** wechselt zwischen Training und Abruzzengrat und startet den jeweiligen Modus neu. Auf dem langen Weg geht es über vier Lager zum Gipfel und wieder hinunter. **F7** ist ein Testeinstieg bei Lager IV. Expeditionshöhen, Wege und Gefahren sind für das Spiel gestaltet. Für echte Touren ist die Karte ungeeignet.
 
-[Stand der Portierung](START.md) · [Gipfelblick](Tests/Gipfelblick.png) · [Messwerte](Tests/UnrealReload.json) · [Geländedaten](SourceData/Notices/K2_DATEN.md) · [Weitere Quellen](SourceData/Notices/Quellen.txt)
+[Spielstart, Tasten und Testprotokoll](START.md) · [Gipfelblick](Tests/Gipfelblick.png) · [Geländedaten](SourceData/Notices/K2_DATEN.md) · [Quellen](SourceData/Notices/Quellen.txt)
 
-Die GitHub-Fassung enthält die Unreal-Assets und die bearbeitbaren Quelldateien für die Karte. Die großen intermediären Unity-Aufzeichnungen, lokale Zugangsdaten, Protokolle und Editor-Caches bleiben auf dem Entwicklungsrechner. Die Exportwerkzeuge setzen dessen Verzeichnisstruktur voraus. Zum Öffnen der Karte brauchst du diese Werkzeuge nicht.
+## Start
+
+Auf dem Entwicklungsrechner startet **K2 starten.cmd** den separaten Windows-Build. Bei einem frischen GitHub-Download zuerst **SummitK2.uproject** mit der C++-Werkzeugkette für UE 5.6.1 kompilieren. Die Karte **K2_Transfer** zeigt im Editor den Import. Erst **Play** schaltet auf die steuerbare Figur und das Spielgelände um.
+
+Quellcode, Unreal-Inhalte und die für das Spiel benötigten vorbereiteten Daten liegen hier im Repository. Die eigenständige Windows-EXE liegt separat auf dem Entwicklungsrechner. Der Unity-Stand bleibt erhalten.

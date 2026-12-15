@@ -1,0 +1,164 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/SaveGame.h"
+#include "ProceduralMeshComponent.h"
+#include "Spur.generated.h"
+
+class USpotLightComponent;
+class UPointLightComponent;
+class ADirectionalLight;
+class AExponentialHeightFog;
+class USoundWave;
+using V3=FVector;
+using PM=UProceduralMeshComponent;
+
+UCLASS()
+class UAlpineMotion : public UCharacterMovementComponent
+{
+ GENERATED_BODY()
+public:
+ UAlpineMotion();
+ virtual void PhysCustom(float dt,int32 iterations) override {}
+};
+
+UCLASS()
+class UMountainRecord : public USaveGame
+{
+ GENERATED_BODY()
+public:
+ UPROPERTY() int32 Format=3;
+ UPROPERTY() TArray<float> Values;
+ UPROPERTY() FString Outward;
+ UPROPERTY() FString Homeward;
+ UPROPERTY() TArray<int32> Inventory;
+};
+
+UCLASS()
+class ASpurMode : public AGameModeBase
+{
+ GENERATED_BODY()
+public:
+ ASpurMode();
+ virtual FString InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& Id,const FString& Options,const FString& Portal=TEXT("")) override;
+};
+
+UCLASS()
+class ASpurHUD : public AHUD
+{
+ GENERATED_BODY()
+public:
+ virtual void DrawHUD() override;
+};
+
+struct FGrip {
+ bool Held=false;
+ float Endurance=100,Timer=0;
+ V3 Contact=V3::ZeroVector;
+};
+struct FPass {
+ FString Code,Label,Kind;
+ TArray<V3> Points;
+};
+enum class EPhase : uint8 { Walk, Ready, Climb, Crest, Slide, Drop, Hang, Knockout, Finish };
+UCLASS()
+class ASpurWalker : public ACharacter
+{
+ GENERATED_BODY()
+public:
+ ASpurWalker(const FObjectInitializer& Init);
+ virtual void BeginPlay() override;
+ virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+ void Crest();
+ virtual void Tick(float Dt) override;
+ virtual void CalcCamera(float Dt,FMinimalViewInfo& Info) override;
+ virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+ UFUNCTION(Server,Unreliable) void ServerPose(FVector_NetQuantize10 Where,float YawValue,float Gait,bool Wall);
+ UFUNCTION(Server,Reliable) void ServerTie(ASpurWalker* Other);
+ UFUNCTION(Server,Reliable) void ServerAssist();
+ UFUNCTION(Client,Reliable) void ClientAssist();
+ UPROPERTY(Replicated) FVector_NetQuantize10 PeerFeet;
+ UPROPERTY(Replicated) float PeerHeading=0;
+ UPROPERTY(Replicated) float PeerSpeed=0;
+ UPROPERTY(Replicated) bool PeerWall=false;
+ UPROPERTY(Replicated) TObjectPtr<ASpurWalker> RopeMate;
+ UPROPERTY(Replicated) TObjectPtr<ASpurWalker> Invitation;
+ UPROPERTY() TObjectPtr<UMaterialInterface> Paint;
+ UPROPERTY() TObjectPtr<UMaterialInterface> Snow;
+ UPROPERTY() TObjectPtr<USpotLightComponent> Lamp;
+ UPROPERTY() TObjectPtr<UPointLightComponent> Beacon;
+ UPROPERTY() TObjectPtr<ADirectionalLight> Sun;
+ UPROPERTY() TObjectPtr<AExponentialHeightFog> Fog;
+ UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Limbs;
+ UPROPERTY() TArray<TObjectPtr<USoundWave>> Audio;
+ UPROPERTY() TObjectPtr<AActor> Stage;
+ PM *Cord=nullptr,*Flakes=nullptr,*Prints=nullptr,*Scenery=nullptr;
+ TMap<FIntPoint,PM*> Tiles;
+ TArray<int32> Field;
+ TArray<FTransform> Motion;
+ TArray<V3> Stops,Trail,Tracks;
+ TArray<FPass> Passes;
+ TArray<FString> Gear,Events,EventCodes;
+ TArray<int32> Loads,Inventory;
+ int32 NX=0,NY=0,Near=0,Home=0,Slips=0,Panel=0,Pick=0,Snacks=4,Weather=0,StepCount=0,Test=0,Peak=0;
+ float X0=0,Y0=0,Cell=50,Hour=7.2,Age=0,Clock=0,Heading=0,Look=0,Pitch=1,Speed=0,Stride=0;
+ float Reserve=100,Heat=100,Breath=100,Health=100,Wind=0,Storm=0,GripTime=0,FallSpeed=0,PhaseTime=0;
+ float Left=0,NearDist=0,Debt=0,Toast=0,TestTime=0,NextNet=0,SoundTimer=0,Warn=0,Recovery=0;
+ float TalkTime=0,FootTime=0,TargetFov=78,Previous=0,LastLight=-1,Checkpoint=0,FootBias=0;
+ bool Long=false,Linked=false,Inside=false,Light=false,Shoulder=false,Detail=false,Glasses=false,DidTurn=false;
+ bool Hiked=false,Running=false,PartnerWait=false,Ladder=false,QA=false,Remote=false,Initialized=false,Paused=false;
+ bool Hailed=false,Down=false,Busy=false,HitIce=false,FirstAid=false;
+ FString Message,Place,Code,Way,Back,Hint,Story,RunName;
+ V3 Feet=V3::ZeroVector,Nina=V3::ZeroVector,Safe=V3::ZeroVector,Face=V3::ForwardVector,From=V3::ZeroVector,To=V3::ZeroVector;
+ V3 Wish=V3::ZeroVector,Dir=V3::ZeroVector,LastPrint=V3::ZeroVector,StartDrop=V3::ZeroVector;
+ FGrip Hands[2],Shoes[2];
+ EPhase Phase=EPhase::Walk;
+ TArray<float> FrameTimes;
+ void LoadBody();
+ void LoadWorld();
+ void SetTour(bool Full,int32 Start=0);
+ void Dress();
+ void Landscape();
+ void Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far);
+ void Animate(float Dt,bool Second);
+ void Effects(float Dt);
+ void WeatherTick(float Dt);
+ void Interact();
+ void HighCamp();
+ void Change(EPhase P);
+ void Grip(int32 Side,bool Foot=false);
+ bool TraceIce(V3 Origin,double Height,V3& Point)const;
+ float FloorAt(V3 P)const;
+ void Step(float Dt);
+ void Help();
+ void Link();
+ void HintText();
+ void Say(const FString& S,float Sec=3);
+ void Sound(int32 Type,float Volume=.45f);
+ void Input(float Dt);
+ void Survey();
+ void Respawn();
+ void Save(bool Read);
+ void Probe(float Dt);
+ bool RunCircuit(int Route);
+ UPROPERTY() TObjectPtr<UPointLightComponent> Bounce;
+ PM* Drift=nullptr;
+ V3 ReleaseSite=V3::ZeroVector;
+ float Brace=0,Drink=100,Oxygen=100;
+ bool Breathing=false;
+ TArray<FString> GearUse;
+ TSet<FString> Crossed;
+ void Hazard(float Dt);
+ void Photo(const FString& Label);
+ PM* Piece(bool Terrain=false);
+ float Z(double X,double Y) const;
+ float Z(V3 P)const{return Z(P.X,P.Y);}
+ V3 Land(V3 P)const{P.Z=Z(P);return P;}
+ V3 Normal(V3 P)const;
+ int32 Weight()const;
+ bool OnWall()const{return Phase==EPhase::Ready||Phase==EPhase::Climb;}
+ bool HasRope()const{return Linked||RopeMate!=nullptr;}
+};

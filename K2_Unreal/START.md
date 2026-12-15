@@ -1,44 +1,103 @@
-# SUMMIT WHITEOUT | Umstieg auf Unreal Engine 5.6.1
+# SUMMIT WHITEOUT · Spielstart und Übergabe
+Stand 15. Dezember 2026 · Version 0.13.0 · UE 5.6.1 · Win64 Development
 
-## Morgen starten
+## Die erste Runde
 
-Öffne **K2 starten.cmd** in diesem Ordner. Alternativ öffne **SummitK2.uproject**. Der Starter verwendet gezielt den Editor 5.6 unter C:\Program Files\Epic Games. Er führt keinen Import aus und überschreibt keine Änderungen.
+Öffne **SummitK2.exe** im Ordner **SUMMIT-K2-UE-0.13**. Lass den Ordner mit allen Unterordnern zusammen. Beim ersten Start kann das Laden eine Weile dauern. Im Projektordner **K2_Unreal** führt **K2 starten.cmd** zur gleichen EXE, sofern sie vorhanden ist. Das Spiel startet im Training. Mit **H** öffnest und schließt du die Hilfe.
 
-Die Karte **/Game/Maps/K2_Transfer** ist eine Arbeitskopie für die Portierung von Unity 0.12.1. Du kannst dich in der Perspektivansicht mit gedrückter rechter Maustaste und WASD bewegen. Mit E und Q geht es auf und ab. Klicke im Outliner unter **Tour / Standorte** auf ein Ziel, gehe mit der Maus zurück in die Ansicht und drücke F. Mit gedrückter rechter Maustaste kannst du die Geschwindigkeit per Mausrad anpassen. Der kleine Pfeil im Boden markiert einen Prüfpunkt. Für die Arbeit an deinem Spiel speichere die Karte zuerst unter einem neuen Namen.
+1. Geh mit **W** ein paar Schritte aus dem Basislager. Drehe die Kamera mit der Maus und lass den kleinen blauen Felsen links oder rechts liegen. Hinter dem Felsen gabelt sich das Gelände. Beim Blick bergauf hat die linke Seite zwei Eisstufen und die rechte eine kürzere Steilstufe. **M** öffnet die Karte ohne vorgeschriebene Laufspur.
+2. Nähere dich einer steilen Fläche frontal, bis **F** angeboten wird. Drücke **F**. Schau etwa auf Schulterhöhe. Klicke einmal links und einmal rechts, dann halte **W**. Setze die Hände beim Aufsteigen abwechselnd per Klick neu. Wer zu hoch oder weit seitlich zielt, kann bewusst verfehlen. Die beiden Anzeigen am unteren Bildrand geben Auskunft über die Griffe.
+3. Nutze **A** oder **D** für die Querung und **Alt + Mausklick** für den zugehörigen Fuß. Zieh dich oben mit der **Leertaste** über die Kante. Beim Abstieg geh vorsichtig zur Kante, richte die Figur zum Gefälle und drücke **F**. Greife abwechselnd und arbeite dich mit **S** hinunter.
+4. Betritt das obere Lager mit **F**. Sichere mit **E** und verlasse das Zelt mit **F**. Im Training reicht es für die Umkehrwertung, bis ans Hochzelt zu gehen. Komm zurück zum Ausgangslager. Nach einem ausreichend weiten Ausflug wird auch ein vorzeitiger Rückzug ausgewertet.
+5. **F2** startet den jeweils anderen Modus neu. Sichere vorher im Zelt. **F6** lädt den letzten Stand des aktuellen Modus. **F7** startet eine neue Testtour im Zelt von Lager IV vor Tagesanbruch. Mit **F** gehst du ins Freie. Wer dort speichert, überschreibt den letzten Expeditionsstand.
 
-## Was bereitliegt
+## Weitere Tasten
 
-- Die Welt umfasst 25 Geländeteile und weitere Modelle für Fels, Eis, Moränen, sechs Lager, die Gipfelkuppe und das Panorama. Die Lage der sichtbaren Formen stammt aus einem separaten Export des Unity-Spiels. Das Material zeigt für diese erste Prüfung vereinfachte Scheitelpunktfarben.
-- Das Basislager liegt am lokalen Ursprung. X zeigt nach Norden, Y nach Osten und Z nach oben. Eine Unreal-Einheit entspricht einem Zentimeter. Die Spielhöhe in Metern ist Z geteilt durch 100 plus 4.963,2965736. Der Standort Bottleneck ist ein modellierter Testpunkt aus der letzten Spielsitzung.
-- **SourceData/FBX/Sites.json** enthält getrennte Koordinaten für Kartenposition und Zeltstand. **World.json** enthält die Transformationsdaten der einzelnen FBX-Dateien. Nur mit diesen Versätzen passen die lokalen Netze zusammen. **SourceData/Capture/Crevasses.csv** enthält die Ränder von 173 Spalten im ursprünglichen Unity-System.
-- Die beiden Personen sind statische Vergleichsmodelle. **SourceData/SW_Poses.blend** enthält die 18 beweglichen Teile des Bergsteigers mit fünf Beispielbewegungen und Zeitmarken ab Bild 1, 101, 201, 301 und 401. Der Kletterausschnitt benutzt synthetische Kontaktpunkte. Die Bewegungen zeigen die alte Steuerung exemplarisch. Für eine steuerbare Figur müssen Skelett, Animation und IK noch verbunden werden.
-- Die drei Blender-Originale, zwei Ausrüstungsteile, acht Texturen, die Schrift, 75 WAV-Dateien, binäre Ausgangsdaten und Quellenhinweise liegen unter **SourceData**. Die ursprünglichen C#-Skripte bleiben im Nachbarordner **SummitWhiteout/Assets**. Die Exportwerkzeuge befinden sich unter **Tools**. Sie sind für die normale Arbeit im Editor entbehrlich.
+| Taste | Funktion |
+| --- | --- |
+| WASD, linke Umschalttaste | Gehen und Sprinten |
+| Q, linke Strg-Taste | Kameraschulter wechseln, Nahsicht umschalten |
+| R, T, G | Seilverbindung anfragen oder lösen, Nina wartet oder folgt, helfen oder stabilisieren |
+| F | Kontextaktion am Zelt, an der Wand oder an der vorgesehenen Leiterspalte |
+| I oder Tab | Gepäck öffnen. W und S wählen aus, Enter legt ein oder aus. Grenze 24 Lastpunkte |
+| V, J, O | Proviant verwenden, trinken, Zusatzsauerstoff bei eingepacktem G76 zuschalten |
+| L, C | Stirnlampe, Brille |
+| B | Wetter aufrufen. Im Training wechselt die Leertaste zwischen Automatik, Sonne, Sturm und Nacht |
+| Z | Im Expeditionszelt fünf Spielstunden ruhen |
+| P | Pause. Dort mit R zum letzten Stand zurück, mit Enter beenden. Im Netz läuft die Welt weiter |
+| Enter nach Sturz oder Rückkehr | Am Lager wieder einsetzen bzw. neue Runde beginnen |
 
-## Was bereits geprüft ist
+## Technischer Stand
 
-Unreal Engine 5.6.1 hat die gespeicherte Karte beim Neustart automatisch geladen. Die Aufnahmen [Basislager](Tests/Basislager.png) und [Gipfelblick](Tests/Gipfelblick.png) stammen aus dem Editor unter DirectX 12. Beide zeigen das vereinfachte Prüfmaterial. Die acht importierten Texturen und 75 Sounds liegen in **Content/K2** für die spätere Zuordnung bereit.
+Die Karte **/Game/Maps/K2_Transfer** bleibt als Importansicht erhalten. Das native Spiel setzt im laufenden Level eine eigene Oberfläche, Kamera, Spielerfigur und Anzeige ein. Der Hintergrund verwendet die Karakorum-Höhendaten von **K2Range.bytes** und versetzte Geländeobjekte aus der Unity-Übernahme. Das begehbare Gelände ist für die Spielstrecke modelliert und in der Höhe komprimiert. Angezeigte Höhen und Laufstrecken sind Spielwerte. Diese Karte ist keine Bergsteigeranleitung.
 
-Beim ersten Export waren die Dreiecke des Geländes nach unten ausgerichtet. Der korrigierte Export berücksichtigt die Spiegelung beim Achsenwechsel. Nach erneutem Import und Neustart trafen alle acht Messstrahlen von oben auf das Gelände. Die maximale Höhenabweichung gegenüber den Standorten im Unity-Export betrug 0,017 cm. Alle acht Tests mit einer 184 cm hohen Kollisionskapsel mit 34 cm Radius trafen ebenfalls das richtige Gelände. Die Werte im [Messbericht](Tests/UnrealReload.json) beziehen sich auf einzelne Standorte. Die Begehbarkeit zwischen den Punkten und das Klettern sind noch offen.
+Die Expedition führt über das Gletscherfeld, House’s Chimney, die Schwarze Pyramide, die Schulter und den Bottleneck bis zum Gipfel auf angezeigten 8.611 Metern. Die Rückkehr ins Basislager gehört zur Wertung. Die 138 Datensätze ergeben fünf Etappen mit A- und B-Varianten und Querverbindungen. Das Trainingsgelände ist separat.
 
-Unreal meldet bei einigen Netzen sehr kurze Tangenten und Binormalen. Prüfe diese Stellen vor dem Einsatz detaillierter Normal Maps, insbesondere an Eis, Felsen und Zelten. Die Navigation warnt wegen der hohen Dreieckszahlen. Erstelle vor der Wegsuche für Begleiter vereinfachte Kollisionsnetze. Bisher nutzt das Gelände die sichtbaren Dreiecke zur Prüfung. Lagerobjekte und beide Referenzfiguren haben keine aktive Spielkollision. Am Gipfel ist der Rand des Panoramas sichtbar.
+* **Source/SummitK2** enthält die C++-Logik. Expedition verarbeitet Eingaben, Walker die Bewegung, SpurTerrain das Gelände, Alpinist die Figur und das Licht. FieldBook zeichnet die Bedienoberfläche. Probe und Circuit sind automatisierte Testläufe.
+* **SourceData/Tour** enthält beide vorbereiteten Höhenfelder, den Atlas und die Bewegungsdaten der Figur. Das Spiel lädt 18 Körperteile pro Figur und fünf Bewegungsfolgen mit je 91 Abtastungen. Die Hand- und Fußanpassung ist vereinfacht. Die Blender-Datei **SourceData/SW_Poses.blend** bleibt bearbeitbar.
+* **SourceData/Notices** enthält die Herkunftshinweise. Die alten Importmessungen unter **Tests/UnrealReload.json** beschreiben die Transferkarte vor dem Spielstart.
+* **Tools/bake_tour.py** erzeugt Spieldaten aus dem separat bereitgestellten Streckenpaket und dem lokalen Capture. Die Rohaufnahmen und der Arbeitsauftrag sind für einen normalen Build entbehrlich.
 
-Beim deutschen Editorstart erschienen vor dem Laden der Karte fünf Meldungen „LogAutomationTest: Error: Condition failed“. Beim Vergleich mit derselben UnrealEditor.exe und der temporären Option `-culture=en-US` traten sie nicht auf. Beide Prozesse endeten mit Code 0 und bestanden die Kartenprüfung. Die genaue Ursache ist offen. Der Starter lässt die Spracheinstellungen unverändert. Die Protokolle liegen lokal im Ordner **Tests**.
+## Bauen und prüfen
 
-## Reihenfolge für die erste spielbare Fassung
+Für einen frischen Checkout werden UE 5.6.1, die C++-Werkzeuge für Visual Studio 2022 und das Windows SDK benötigt. Auf dem Entwicklungsrechner nutzt das Skript die separat vorbereitete lokale Toolchain unter **work/K2Build/HostWin64**. Der geprüfte Build nutzte MSVC 14.38 und Windows SDK 10.0.26100.0. Für die Arbeit am Editor zuerst **SummitK2Editor** für Win64 Development bauen und dann **SummitK2.uproject** öffnen. Der Starter bevorzugt die verpackte EXE. Um Änderungen im Editor zu prüfen, dort **Play** benutzen.
 
-1. Erstelle auf einer Kopie der Karte einen steuerbaren Third-Person-Character. Prüfe den 183 cm großen Referenzkörper, die Kapsel, den Hangkontakt und die Kamera am Basislager. Starte mit 210 cm/s für Gehen und 460 cm/s für Sprint.
-2. Portiere die Kontaktabfragen aus FreeRock.cs und FirnTraverse.cs zuerst an einem Block beim Eistor. Teste Einstieg, Queren, Pause, Ausstieg, Abseilen und den Rückweg. Prüfe die Sohlen und Hände mit einer seitlichen Kamera. Die vereinfachten Kollisionsflächen verlangen einen eigenen Test.
-3. Verwende die Standortliste für Karte und Übungsstarts. Bewahre den freien Weg zwischen Basislager, ABC, Lager I bis IV und Gipfel. Nutze eigene Übungsspeicher für Lager I, Bottleneck und Gipfel. Alte Unity-Spielstände bleiben getrennt.
-4. Übertrage Partnerin und Seil aus RidgeTeam.cs und RidgeLink.cs, danach Lagerinteraktionen, Wetter, Audio, Vitalwerte, Dialoge und Spielstände. Das bestehende Spiel simuliert Nina lokal. Netzwerkfunktionen benötigen eigene Tests mit zwei Clients.
-5. Ersetze die Vorschaufarben schrittweise durch Unreal-Materialien für Schnee, Gneis, Eis und Stoff. Vergleiche Gegenlicht und Nachtsicht mit den alten Testaufnahmen in SUMMIT-K2-0.12.1/QA/Nord. Prüfe Lumen und Nanite erst mit identischer Kamera und Frametime-Messung. Die erste Karte ist eine Importprobe.
-6. Plane die Windows-Paketierung nach der ersten Spiellogik. Für Blueprints ist im vorliegenden Projekt kein eigenes C++-Modul erforderlich. Vor dem ersten nativen Modul prüfe die Microsoft C++-Werkzeuge und das Windows SDK. Siehe [Epic für 5.6](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.6).
+Aus **K2_Unreal** in PowerShell einen Windows-Build erstellen und starten
 
-## GitHub und lokale Dateien
+```powershell
+.\Tools\BuildWindows.ps1
+& '.\Saved\Distribution\Windows\SummitK2.exe'
+```
 
-Die [Unreal-Arbeitskopie auf GitHub](https://github.com/mauricezemp40-hash/White-out-K2-simulator/tree/main/K2_Unreal) ist öffentlich. Das Unity-Projekt liegt weiterhin im Stammverzeichnis des Repositorys. Öffne für Unreal die Datei **K2_Unreal/SummitK2.uproject**. Die Windows-Fassung von Unity bleibt auf dem Entwicklungsrechner unter **SUMMIT-K2-0.12.1/SUMMIT WHITEOUT.exe** spielbar.
+Für die Einzeltests aus dem Ordner der verpackten EXE jeweils einen Lauf vollständig abschließen lassen. Die Tests verwenden separate QA-Spielstände. Der zweite Aufruf prüft die Datei aus dem ersten. Als Protokolle dienen die Logs unter **SummitK2/Saved/Logs**. Suche nach **K2TEST** und prüfe alle erwarteten PASS-Meldungen, auch wenn der Prozess erfolgreich endet.
 
-Auf dem ursprünglichen Entwicklungsrechner überträgt eine Windows-Aufgabe gespeicherte Änderungen aus **K2_Unreal** auf den Zweig **main**. Sie prüft alle fünf Minuten, solange der Benutzer angemeldet ist. Bei Änderungen innerhalb der letzten 55 Sekunden wartet sie auf den nächsten Lauf. Vor dem Speichern neuer Inhalte in diesem Ordner bitte die Veröffentlichungsrechte prüfen und private Daten außerhalb des Projekts halten.
+```powershell
+.\SummitK2.exe -K2Probe -RenderOffscreen -NoSound -windowed -ForceRes -ResX=1440 -ResY=810
+.\SummitK2.exe -K2Probe -K2Resume -nullrhi -NoSound
+.\SummitK2.exe -K2Probe -K2Camp -RenderOffscreen -NoSound -windowed -ForceRes -ResX=1440 -ResY=810
+.\SummitK2.exe -K2Probe -K2RouteTest -nullrhi -NoSound
+.\SummitK2.exe -K2Probe -K2Perf -RenderOffscreen -NoSound -NoVSync -windowed -ForceRes -ResX=2560 -ResY=1440 '-ExecCmds=r.ScreenPercentage 100'
+```
 
-Die Übertragung läuft vom Entwicklungsrechner zu GitHub. Wenn jemand den veröffentlichten Unreal-Ordner direkt ändert, stoppt der nächste betroffene Upload zur manuellen Abstimmung. Ein Download des Repositorys richtet auf anderen Rechnern keine Automatik ein.
+## Ergebnisse des Windows-Builds
 
-Die Dateien **World.k2bin** und **Rig.k2bin**, lokale Editor-Einstellungen, der Android-Zugangsschlüssel, Backups, Logs und Caches bleiben lokal. Für die erste Veröffentlichung wurden acht Texturen ohne persönliche Importpfade neu aus den beigefügten Bilddateien importiert. Die Karte dient ausschließlich der Spieleentwicklung.
+Der UE-Build und die Paketierung schlossen erfolgreich ab. Die EXE lief mit DirectX 12 ohne sichtbares Fenster. Im Interaktionstest bestanden Gehen, Seil, Rettung, Wandkontakt, gezielter Fehlgriff, getrennte Hände, Querung, Ausstieg, Lager, Speichern und Laden, Atlas, Gipfel- und Rückkehrtrigger. Dieser Lauf positioniert die Figur für bestimmte Szenen direkt. Ein neuer Prozess bestätigte den Stand am Trainingszelt mit zwei Portionen Proviant.
+
+Der Streckentest bewegt die Figur hingegen schrittweise mit dem Bewegungscode und Wegpunkten. Bei Bedarf werden Kletteraktionen ausgelöst und Atempausen eingelegt. Ein Schritt entspricht 1/90 Sekunde. Der Test umgeht die normale Tastatureingabe, Kameraführung und den vollständigen Wetterablauf.
+
+| Runde | Wegpunkte | Weg | Simulierte Sekunden | Ergebnis |
+| --- | ---: | ---: | ---: | --- |
+| Training links hin, rechts zurück | 21 | 400,6 m | 175,0 | Bestanden |
+| A hin, B zurück | 1.442 | 16.756,6 m | 7.999,3 | Bestanden |
+| B hin, A zurück | 1.442 | 16.756,6 m | 7.978,0 | Bestanden |
+| A mit Querungen, Rückweg umgekehrt | 1.490 | 17.321,5 m | 8.262,6 | Bestanden |
+| B mit Querungen, Rückweg umgekehrt | 1.490 | 17.323,1 m | 8.240,5 | Bestanden |
+
+Für den Netztest liefen zwei getrennte Instanzen der verpackten Anwendung über 127.0.0.1 und Port 17871. Der Client trat der Trainingskarte des Hosts bei. Beide bestätigten die Seilverbindung. Nach einem simulierten Hängen des Hosts löste der Client die Hilfe aus. Der Host bestätigte den Übergang zum Gehen. Ein erster Durchlauf beendete den Host zu früh. Mit drei Sekunden Startversatz beendeten beide Instanzen den Test erfolgreich.
+
+Der separate Lagertest startete mit Stirnlampe im Zelt von Lager IV und bestätigte den Wechsel ins Freie. Die Aufnahmen **Biwak.png** und **Aufbruch.png** liegen lokal im Windows-Paket unter **SummitK2/Saved/K2Checks**. Im Bildvergleich waren zunächst die Hände im Zelt kaum erkennbar und ein Teil der Öffnung war verstellt. Nach der Korrektur sind Handschuhe und Tagebuch getrennt erkennbar und die Sicht nach draußen ist frei.
+
+### Bildzeiten
+
+RTX 5070, DirectX 12, 2.560 × 1.440, Renderauflösung 100 Prozent, ohne sichtbares Fenster, VSync und Audio aus. Je Abschnitt wurden nach 1,2 Sekunden Anlauf rund vier Sekunden zwischen den Aufrufen der Spielschleife gemessen. Diese Stichproben schließen Start, längeres Streaming, reale Eingabe und Bildausgabe am Monitor aus. 60 Bilder pro Sekunde entsprechen rund 16,67 ms je Bild.
+
+| Szene | Bilder | Median | 95. Perzentil | 99. Perzentil | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trainingslager | 495 | 8,07 ms | 9,30 ms | 9,82 ms | 10,17 ms |
+| Unterwegs mit Nina | 484 | 8,20 ms | 9,08 ms | 9,41 ms | 9,71 ms |
+| Lager IV im Sturm | 592 | 6,68 ms | 7,46 ms | 7,88 ms | 8,37 ms |
+
+Die lokalen Rohprotokolle stehen im Arbeitsordner **work/K2Build**. Maßgeblich sind **pack.log**, **night13.log**, **solo13.log**, **load13.log**, **walk13.log**, **host13.log**, **peer13.log** und **perf13.log**.
+
+## Grenzen und nächster reproduzierbarer Test
+
+* Der erste spielbare Durchlauf ist vorhanden. Der Umfang des vollständigen 41-Kapitel-Auftrags bleibt größer. Die Zielzeiten von fünf Stunden Aufstieg und 105 Minuten Abstieg sind offen. Der kurze Test schafft die Trainingsrunde in knapp drei simulierten Minuten. Ein menschlicher Durchlauf mit Orientierung und Wetter steht aus. Der Datenprüfer ermittelt 256 theoretische Varianten, vier Expeditionsrunden wurden im Bewegungstest geprüft.
+* Der Untergrund folgt einem Höhenfeld. Einige Lagerobjekte und kleine Felsen sind Kulisse ohne eigene Kollision. Überhänge, echte Seilreibung, durchgehende Ganzkörperkontakte, vollständige Ragdoll- und Verschüttungsphysik sowie unterschiedliche Todesanimationen fehlen oder sind vereinfacht.
+* Der Katalog umfasst 100 Gegenstände und 60 Ereigniseinträge. Gewicht und ausgewählte Objekte wirken sich aus. Die Ereignisse liefern Hinweise und einzelne mechanische Folgen wie einen Schneeschwall. Individuelle Interaktionen für alle Gegenstände und Ereignisse fehlen. Das Tagebuch ist über E im Zelt benutzbar. Das übrige Zeltgepäck ist Kulisse.
+* Die Seilschaft ist ein Prototyp. Vier Spieler, Wiederbeitritt, Internetbetrieb, Synchronisation von Wetter und Inventar und gemeinsame Langzeitspeicherstände sind offen. Der Solospielstand lädt den Lagerstand des jeweiligen Modus. Dateien aus Unity werden nicht konvertiert.
+* Die Testläufe riefen interne Spielaktionen auf. Die Bedienung mit echter Hardware, die Tonmischung der übernommenen Sounds und eine vollständige Partie über mehrere Stunden wurden nicht abgenommen. Für öffentliche Server ist diese Entwicklungsversion ungeeignet.
+* Als nächstes die erste Eisstufe im Training mit Maus und Tastatur jeweils einmal bei Sonne und Sturm queren. Von derselben Stelle aus mit Q die Schulter wechseln, einen zu hohen Griff provozieren und das seitliche Versetzen beider Füße aus der Nahsicht aufnehmen. Die aktuellen automatisierten Prüfungen bestätigen die Spielzustände. Die sichtbare Abweichung zwischen Steigeisen und Eis muss noch gemessen werden.
+
+## Veröffentlichung
+
+Auf dem Entwicklungsrechner prüft die bestehende Windows-Aufgabe den freigegebenen Unreal-Ordner alle fünf Minuten, solange der Benutzer angemeldet ist. Sie wartet bei ganz frischen Änderungen, ignoriert generierte Ordner und stoppt bei widersprüchlichen Änderungen auf GitHub. Der Abgleich läuft vom PC zum öffentlichen Zweig **main**. Neue Inhalte in diesem Ordner müssen zur Veröffentlichung geeignet sein. Auf anderen Rechnern richtet ein Checkout keine Automatik ein. Windows-Paket, Spielstände, Compiler, Rohaufnahmen, Logs und private Einstellungen bleiben lokal.

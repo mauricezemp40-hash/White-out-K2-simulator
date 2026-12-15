@@ -1,0 +1,25 @@
+import unreal as u
+M=u.MaterialEditingLibrary
+lib=u.EditorAssetLibrary
+if not lib.does_asset_exist('/Game/K2/Materials/M_Spur'):
+ mat=u.AssetToolsHelpers.get_asset_tools().create_asset('M_Spur','/Game/K2/Materials',u.Material,u.MaterialFactoryNew())
+ mat.set_editor_property('two_sided',True)
+ def node(cls,x,y):return M.create_material_expression(mat,cls,x,y)
+ def link(a,b,s):assert M.connect_material_expressions(a,'',b,s)
+ vc=node(u.MaterialExpressionVertexColor,-620,-90)
+ al=node(u.MaterialExpressionTextureSample,-620,130)
+ al.set_editor_property('texture',lib.load_asset('/Game/K2/Textures/Snow'))
+ mul=node(u.MaterialExpressionMultiply,-240,0)
+ link(vc,mul,'A');link(al,mul,'B')
+ gain=node(u.MaterialExpressionMultiply,-60,0);gain.set_editor_property('const_b',1.33);link(mul,gain,'A')
+ assert M.connect_material_property(gain,'',u.MaterialProperty.MP_BASE_COLOR)
+ n=node(u.MaterialExpressionTextureSample,-610,500)
+ n.set_editor_property('texture',lib.load_asset('/Game/K2/Textures/FirnNormal'))
+ n.set_editor_property('sampler_type',u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+ assert M.connect_material_property(n,'RGB',u.MaterialProperty.MP_NORMAL)
+ rough=node(u.MaterialExpressionConstant,-240,250)
+ rough.set_editor_property('r',.85)
+ M.connect_material_property(rough,'',u.MaterialProperty.MP_ROUGHNESS)
+ M.recompile_material(mat)
+ assert lib.save_loaded_asset(mat,False)
+u.log('K2CHECK SPUR MATERIAL READY')
