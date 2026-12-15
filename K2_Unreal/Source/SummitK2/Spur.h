@@ -77,7 +77,7 @@ public:
 
 struct FGrip {
  bool Held=false;
- float Endurance=100,Timer=0,Load=0;
+ float Endurance=100,Timer=0,Load=0,Used=0;
  V3 Axis=V3::UpVector;
  uint8 Crust=0;
  V3 Contact=V3::ZeroVector;
@@ -167,6 +167,16 @@ public:
  TArray<V3> Marks;
  TArray<FString> Names;
  TArray<FIntPoint> Forks;
+ V3 WallBase=V3::ZeroVector;
+ float Blow[2]{},Stroke[2]{},Gust=0;
+ bool SurfaceClimb=false,GatePractice=false;
+ float SlopeLimit(V3 P)const;
+ bool TooSteep(V3 P)const;
+ bool EnterFace();
+ V3 AlongFace(V3 P,V3 D,double Length)const;
+ void AdvanceFace(float Dt);
+ void TurnPin(float D);
+ void GateStart();
  void LoadVeyra();
  void VeyraRange();
  void VeyraSurvey();
@@ -286,5 +296,5 @@ public:
  V3 Normal(V3 P)const;
  int32 Weight()const;
  bool OnWall()const{return Phase==EPhase::Ready||Phase==EPhase::Climb;}
- bool HasRope()const{return Linked||RopeMate!=nullptr;}
+ bool HasRope()const{return Linked||RopeMate!=nullptr||(Veyra&&LastClip()>=0);}
 };

@@ -75,7 +75,14 @@ float ASpurWalker::MicroHeight(double X,double Y,float H)const{
     Middle-=(.12*FMath::Exp(-FMath::Square(.11/.127))-.039*FMath::Square(FMath::Sin(5.5)))*4*z*(1-z);
     double Step=FMath::Lerp(FMath::Lerp(LeftFace,Middle,double(Sat((y+236)/95))),Right,double(Sat((y-153)/113)));
     double Wall=108600+800*Sat(z+(Step-z)*Sat(z*10)*Sat((1-z)*9));
-    double Tower=(410+98*FMath::Sin(y*.044)+50*FMath::Cos(.081*x+.014*y))*Sat((FMath::Abs(y)-544)/107)*Sat((335-FMath::Abs(x))/185);
+    double u=FMath::Abs(y);
+    // Fractured shoulders, an asymmetric cornice and an ablation notch.
+    double Tower=(205+114*FMath::Sin(y*.024)+69*FMath::Cos(.038*x+.018*y)
+        +47*FMath::Sin(.013*x-.063*y))*Sat((u-400)/183)*Sat((310-FMath::Abs(x))/198);
+    Tower+=Sat((u-27)/117)*Sat(z*3)*Sat((244.-x)/193.)*
+        (41*FMath::Sin(y*.017)+22*FMath::Sin(y*.039+z*2)+13*FMath::Cos(y*.061));
+    Tower+=Sat((u-390)/121)*Sat((308-FMath::Abs(x))/76)*74*FMath::Sin(x*.021+y*.046);
+    Tower+=Sat(z*6)*Sat((1-z)*5)*Sat((u-55)/77)*13*FMath::Sin(y*.084+z*6);
     return FMath::Lerp(double(H),Wall+Tower,double(Sat((793-FMath::Abs(y))/92)*Sat((345-FMath::Abs(x))/95)));
  }
  return H;
@@ -85,6 +92,37 @@ void ASpurWalker::VeyraSurvey(){
  for(int i=0;i<Marks.Num();i++){
    double D=V3::DistSquared(Feet,Marks[i]);
    if(D<best){best=D;LocalMark=i;}
+ }
+ if(Phase==EPhase::Walk&&!Inside&&Speed>35&&Warn<=0&&Gust<=0&&NearDist>2150){
+   // Check both route directions, including the ten side traverses.
+   auto Crossing=[&](int a,int b,int id){
+      const V3 Site=FMath::Lerp(Marks[a],Marks[b],.247+.073*(id%3));
+      if(V3::DistSquared2D(Feet,Site)>1760.*1760.)return;
+      FString Key=FString::Printf(TEXT("weather-%d-%d"),id,int(DidTurn));
+      if(Crossed.Contains(Key))return;
+      Crossed.Add(Key);
+      V3 Ahead=Dir.GetSafeNormal2D(),Side=V3::UpVector^Ahead;
+      switch((id+(DidTurn?2:0))%4){
+        case 0:case 3:{
+          if(id%4==3&&!RockMoving){
+             V3 Origin=Land(Feet+Ahead*438+Side*378)+Up(165);
+             ThrowStone(Origin,-Side*279+Up(47));
+             Say(TEXT("Steinschlag von rechts    /    stehen bleiben oder ausweichen"),2.4);break;
+          }
+          ReleaseSite=Land(Feet+Ahead*FMath::Clamp(Speed*3.7f,540.f,1170.f));
+          Warn=7.2;Sound(9,.72);Say(TEXT("Schneebrett voraus    /    Abstand halten oder kurz vor dem Einschlag G"),4);break;
+        }
+        case 1: Gust=6.5;Sound(22,.51);Say(TEXT("Seitenwind    /    C   tief gehen     ·     G   abstützen"),3.1);break;
+        case 2:
+          Gust=4.2;Chip(Land(Feet+Ahead*240+Side*57));Sound(28,.88);
+          Say(TEXT("Eis knackt unter der Last    /    C   langsam über die Platte"),3);break;
+      }
+   };
+   if(LocalMark<26){
+      if(LocalMark>0)Crossing(LocalMark-1,LocalMark,LocalMark);
+      if(LocalMark<25)Crossing(LocalMark,LocalMark+1,LocalMark+1);
+   }
+   for(int i=0;i<Forks.Num();i++)Crossing(Forks[i].X,i+26,26+i);
  }
  Place=Names[LocalMark];
  Code=FString::Printf(TEXT("%c%02d"),LocalMark<26?'M':'V',LocalMark<26?LocalMark:LocalMark-25);
@@ -104,7 +142,7 @@ void ASpurWalker::JumpRequest(){
  if(Inside||Entrapped>0||Belaying)return;
  if(Phase==EPhase::Drop&&Grace<=0){if(Velocity3D.Z<0&&Feet.Z-FloorAt(Feet)<32)JumpBuffer=.099;return;}
  if(Phase!=EPhase::Walk&&!(Phase==EPhase::Drop&&Grace>0))return;
- if(LastJump>0||Normal(Feet).Z<.66||Health<6){Say(TEXT("Kein stabiler Absprung"),.8);return;}
+ if(LastJump>0||TooSteep(Feet)||Normal(Feet).Z<.66||Health<6){Say(TEXT("Kein stabiler Absprung"),.8);return;}
  const bool Grounded=Phase==EPhase::Walk;
  V3 Launch=Grounded?Dir*Speed:Velocity3D;
  if(Grounded){Jumping=true;Change(EPhase::Drop);Slips--;Sound(12,.22);}
@@ -125,7 +163,11 @@ void ASpurWalker::ThrowStone(V3 P,V3 Velocity){
 void ASpurWalker::VeyraStep(float Dt){
  LastJump=FMath::Max(0.f,LastJump-Dt);
  Grace=FMath::Max(0.f,Grace-Dt);
- for(float& T:Swing)T=FMath::Max(0.f,T-Dt);
+ for(int i=0;i<2;i++){
+   Swing[i]=FMath::Max(0.f,Swing[i]-Dt);
+   if(Blow[i]>0&&(Blow[i]-=Dt)<=0){Strike(i,Stroke[i]);Swing[i]=.135f;}
+ }
+ Gust=FMath::Max(0.f,Gust-Dt);
  BagBlend=FMath::FInterpConstantTo(BagBlend,BagOpen?1.f:0.f,Dt,2.7f);
  if(JumpBuffer>0){JumpBuffer-=Dt;if(Phase==EPhase::Walk&&LastJump==0)JumpRequest();}
  if(Jumping&&Wish.Size2D()>.2){
@@ -198,9 +240,9 @@ void ASpurWalker::Strike(int I,float Charge){
    }
    Sound(6,.17);return;
  }
- if(Hands[I].Held)Hands[I].Held=false;
+ Stroke[I]=Charge;
  if(Charge>.36&&LocalMark==8&&FMath::Abs(Feet.Y-42000)<155&&Feet.Z>108720&&Feet.Z<109030){
-    Impact=.18;Sound(2);Say(TEXT("Schaft an der Wulst    /    kürzer schlagen"),1);return;
+    Hands[I].Held=false;Impact=.18;Sound(2);Say(TEXT("Schaft an der Wulst    /    kürzer schlagen"),1);return;
  }
  Grip(I);
 }

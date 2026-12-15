@@ -10,7 +10,17 @@ void ASpurWalker::RenderGear(FForm& G){
  auto Draw=[&](V3 Base,V3 Axis,bool Clip,float Turn){
     V3 X,Y;Axis.FindBestAxisVectors(X,Y);
     V3 A=Base+Axis*(6+(1-Turn)*17);
-    G.Rod(Base-Axis*3,A,1.58,Metal,9);
+    bool Piton=Veyra&&IceType(Base)==3;
+    if(Piton){
+       G.Panel(Base-X*2,Base+X*2,A+X*3,A-X*3,Ink);
+       G.Rod(A-X*3,A+X*3,1.32,Metal,9);
+    }else{
+       G.Rod(Base-Axis*3,A,1.58,Metal,9);
+       if(Turn<1)for(int j=0;j<8;j++){
+          V3 Thread=A-Axis*(3+2*j);
+          G.Rod(Thread,Thread-Axis*.45,1.85,Ink,9);
+       }
+    }
     G.Rod(A-Axis*3,A,1.94,Amber);
     Hook(A+Axis*3,Axis,Y,2,4,Metal);
     V3 End=A+(X*FMath::Cos(Turn*PI*10)+Y*FMath::Sin(Turn*PI*10))*6;
@@ -38,7 +48,7 @@ void ASpurWalker::RenderGear(FForm& G){
        for(int k:{-1,1})G.Rod(Toe-Face*12+Side*k*3,Toe+Side*k*3,.94,Metal);
      }
    }
-   for(int i=0;i<6-Pins.Num();i++){
+   if(!FirstPerson)for(int i=0;i<6-Pins.Num();i++){
      V3 Belt=Feet-Forward(Heading)*8+Forward(Heading+90)*(i%2?24:-24)+Up(93-i/2*4);
      V3 Base=Belt-Forward(Heading)*(i/2*5.);
      G.Rod(Base,Base-Up(13),1.2,Metal);G.Rod(Base,Base-Up(3),1.65,Amber);
@@ -47,6 +57,21 @@ void ASpurWalker::RenderGear(FForm& G){
  auto Scar=[&](V3 K){
     if(V3::DistSquared(K,Feet)>2400*2400)return;
     V3 N=Normal(K),X,Y;N.FindBestAxisVectors(X,Y);
+    if(Veyra){
+      if(V3::DistSquared(K,Feet)>550*550)return;
+      const bool StoneCut=IceType(K)==3;
+      FRandomStream Split(FMath::FloorToInt(K.Z*7+K.Y));
+      for(int i=0;i<7;i++){
+         float W=i*.898+Split.FRandRange(-.29,.29);
+         V3 D=X*FMath::Cos(W)+Y*FMath::Sin(W);
+         V3 B=K+N*.54+D*Split.FRandRange(1.8,3.5);
+         V3 C=K+N*.49+D*Split.FRandRange(3.8,6.8)+X*Split.FRandRange(-1.7,1.7);
+         G.Rod(K+N*.58,B,.19,StoneCut?Ink:Metal,4);
+         G.Rod(B,C,.085,StoneCut?Ink:Frost,3);
+         G.Panel(K+N*.88,B,B+D*.36+X*.21,K+N*.49+Y*1.36,StoneCut?Ink:Frost*.61);
+      }
+      return;
+    }
     for(int i=0;i<5;i++){
       V3 A=K+N*1.2;
       V3 Delta=X*FMath::Cos(i*1.26)+Y*FMath::Sin(i*1.26);

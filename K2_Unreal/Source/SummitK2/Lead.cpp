@@ -6,7 +6,7 @@ int ASpurWalker::LastClip()const{
  return -1;
 }
 int ASpurWalker::ReachPin()const{
- int Index=-1;double Range=104;
+ int Index=-1;double Range=Veyra?128:104;
  for(int i=0;i<Pins.Num();i++){
    double D=V3::Dist(Feet+Up(121),Pins[i].Position);
    if(D<Range){Index=i;Range=D;}
@@ -19,6 +19,10 @@ int ASpurWalker::IceType(V3 P)const{
     if(P.Y<41860)return 0;
     if(P.Y<42145&&P.Z>108888&&P.Z<109010)return 1;
     return P.Y>42150?2:0;
+ }
+ if(Veyra){
+    if(P.X<27500||(P.X>134000&&P.X<210000)||(P.X>242000&&P.X<398000)||P.X>499000)return 3;
+    return Slick(P)?2:0;
  }
  if(Seam&&P.X>4000&&P.X<4490&&FMath::Abs(P.Y)<885){
     if(P.Y<-592)return 3;
@@ -73,28 +77,41 @@ void ASpurWalker::AnchorAction(){
  if(!OnWall()||Phase==EPhase::Ready){Say(TEXT("Erst an der Wand Halt suchen"));return;}
  int i=ReachPin();
  if(i>=0&&!Pins[i].Clipped){
-   if(!HasRope()){Say(TEXT("Ohne Seil bleibt die Schraube unbelastet   /   R"));return;}
+   if(!HasRope()&&!Veyra){Say(TEXT("Ohne Seil bleibt die Schraube unbelastet   /   R"));return;}
    RackOp(Pins[i].Position,Pins[i].Axis,1);
    Drill=false;Bore=0;Sound(4);Say(TEXT("Seil eingehängt"));return;
  }
  if(Pins.Num()>=6){Say(TEXT("Alle Schrauben gesetzt"));return;}
  if(!Hands[0].Held){Say(TEXT("Erst das linke Gerät setzen   /   LMT"));return;}
  V3 Spot;
- if(!TraceIce(Feet+Forward(Heading+90)*16,Feet.Z+123,Spot)||V3::Dist(Spot,Feet+Up(123))>85){
+ if(SurfaceClimb){
+    Spot=Land(AlongFace(WallBase,Face,124)+Forward(Heading+90)*15);
+    if(V3::Dist(Spot,Feet+Up(123))>124){Say(TEXT("Näher an die Wand steigen"));return;}
+ }else if(!TraceIce(Feet+Forward(Heading+90)*16,Feet.Z+123,Spot)||V3::Dist(Spot,Feet+Up(123))>85){
     Say(TEXT("Wand außer Reichweite"));return;
  }
- if(IceType(Spot)==3){Say(TEXT("Fels    /    hier greift keine Schraube"));Sound(2);return;}
+ if(!Veyra&&IceType(Spot)==3){Say(TEXT("Fels    /    hier greift keine Schraube"));Sound(2);return;}
  for(auto& Pin:Pins)if(V3::Dist(Spot,Pin.Position)<32){Say(TEXT("Bereits belegt"));return;}
  if(Cuts.FilterByPredicate([&](V3 C){return V3::Dist(Spot,C)<12;}).Num()>=2){Say(TEXT("Ausgebrochenes Eis   /   seitlich versetzen"));return;}
  BoreSpot=Spot;BoreNormal=Normal(Spot);Bore=.001;Sound(6);
+ if(Veyra){
+   Drill=true;Hands[1].Held=false;
+   Say(IceType(Spot)==3?TEXT("Felshaken   /   Mausrad aufwärts"):TEXT("Eisschraube   /   Mausrad aufwärts"),1.5);
+ }
+}
+void ASpurWalker::TurnPin(float D){
+ if(!Veyra||!Drill||!OnWall()||Bore<=0||!Hands[0].Held||D==0)return;
+ Bore=FMath::Max(.001f,Bore+D*(IceType(BoreSpot)==3?.2f:.125f));
+ Sound(29,.42);
+ TickDrill(0);
 }
 void ASpurWalker::TickDrill(float Dt){
- if(!Drill||!OnWall()||!UsingF||!Hands[0].Held){Bore=0;return;}
+ if(!Drill||!OnWall()||(!Veyra&&!UsingF)||!Hands[0].Held){Bore=0;if(Veyra&&!Hands[0].Held)Drill=false;return;}
  if(Bore<=0)return;
- Bore+=Dt*(IceType(BoreSpot)==1?.54f:.84f);
+ if(!Veyra)Bore+=Dt*(IceType(BoreSpot)==1?.54f:.84f);
  if(Bore>=1){
    RackOp(BoreSpot,BoreNormal,0);Chip(BoreSpot);Sound(10);Bore=0;
-   Say(TEXT("Schraube sitzt    /    F   Seil einhängen"),2);
+   Say(TEXT("Anker sitzt    /    F   Seil einhängen"),2);
  }
 }
 void ASpurWalker::ContactForces(float Dt){
@@ -119,8 +136,8 @@ void ASpurWalker::ContactForces(float Dt){
  }
 }
 void ASpurWalker::RopeNodes(TArray<V3>& Path)const{
- V3 A=(RopeMate?V3(RopeMate->PeerFeet):Nina)+Up(99);Path.Add(A);
- for(auto& P:Pins)if(P.Clipped)Path.Add(P.Position+P.Axis*6);
+ V3 A=(RopeMate?V3(RopeMate->PeerFeet):Nina)+Up(99);if(!Veyra||Linked||RopeMate)Path.Add(A);
+ for(auto& P:Pins)if(P.Clipped)Path.Add(P.Position+P.Axis*(Veyra?12:6)-Up(Veyra?12:0));
  if(OnLip)Path.Add(Snag+Up(99));
  Path.Add(Feet+Up(99));
  // Insert contact points at intervening ridges; both renderer and payout use them.

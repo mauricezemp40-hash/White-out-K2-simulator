@@ -1,9 +1,10 @@
 #include "Surface.h"
 #include "HAL/PlatformMisc.h"
+#include "Sound/SoundWave.h"
 void ASpurWalker::VeyraTests(){
  auto Check=[](bool b,const TCHAR* Label){UE_LOG(LogTemp,Display,TEXT("VEYRA %s %s"),Label,b?TEXT("PASS"):TEXT("FAIL"));};
  auto Run=[&](int n){for(int i=0;i<n;i++)Step(1.f/90);};
- Check(Veyra&&Marks.Num()==36&&Stops.Num()==6&&Feet.IsNearlyZero(.1)&&FirstPerson,TEXT("lake-entry"));
+ Check(Veyra&&Marks.Num()==36&&Stops.Num()==6&&Feet.IsNearlyZero(.1)&&!FirstPerson,TEXT("lake-entry"));
  bool dry=true;
  for(int n=1;n<=3;n++)for(int x=-205;x<=205;x+=10)for(int y=-144;y<=144;y+=12)
    if(Z(LakeTent(n)+V3(x,y,0))<=-57)dry=false;
@@ -27,8 +28,18 @@ void ASpurWalker::VeyraTests(){
  Check(BagOn&&Bottle==0&&!BagOpen,TEXT("repack"));
  Look=Heading=39;Wish=V3::ForwardVector;Running=SprintV=true;
  for(int i=0;i<20000&&Feet.X<23900;i++){
-    if(Feet.X<23370)Look=(Marks[1]-Feet).Rotation().Yaw;
-    if(Feet.X>23370&&Feet.X<23410&&Phase==EPhase::Walk)JumpRequest();
+    Running=Feet.X<3600||Feet.X>22000;
+    if(OnWall()){
+       Wish=V3::ForwardVector;
+       if(i%34==0||Phase==EPhase::Ready){Strike((i/34)%2,.1);Grip((i/34)%2,true);}
+    }else if(Phase==EPhase::Walk&&Speed==0&&i>40&&Feet.X<20000){
+       Interact();
+    }else if(Feet.X<23466)Look=(Marks[1]-Feet).Rotation().Yaw;
+    if(Phase==EPhase::Walk)Wish=V3::ForwardVector;
+    if(Feet.X>23466&&Feet.X<23486&&Phase==EPhase::Walk){
+       UE_LOG(LogTemp,Display,TEXT("VEYRA takeoff %.1f speed %.1f reserve %.1f"),Feet.X,Speed,Reserve);
+       JumpRequest();
+    }
     if(i%12==0)Survey();
     Step(1.f/90);
  }
@@ -37,7 +48,7 @@ void ASpurWalker::VeyraTests(){
  Wish=V3::ZeroVector;Running=false;Run(100);
  for(double Lane:{-310.,0.,320.}){
    Feet=Land(V3(228870,42000+Lane,0));Safe=Feet;Look=Heading=Pitch=0;Survey();
-   Change(EPhase::Walk);Interact();Check(Phase==EPhase::Ready,TEXT("stance"));
+   Change(EPhase::Walk);Interact();Check(Phase==EPhase::Ready&&FirstPerson&&Axes[0]&&Axes[1],TEXT("stance"));
    for(auto& H:Hands)H=FGrip();
    for(auto& B:Shoes)B=FGrip();
    Axes[0]=Axes[1]=true;
@@ -45,7 +56,7 @@ void ASpurWalker::VeyraTests(){
    Check(OnWall()&&Hands[0].Held&&Hands[1].Held,TEXT("bilateral"));
    Wish=V3::ForwardVector;
    for(int i=0;i<1700&&OnWall();i++){
-     if(i&&i%38==0)Strike((i/38)%2,.1);
+     if(i%38==0){Strike((i/38)%2,.1);Grip((i/38)%2,true);}
      if(i==380){Wish=V3::ZeroVector;auto Last=Feet;Run(90);Check(Feet.Equals(Last,1)&&OnWall(),TEXT("pause"));Wish=V3::ForwardVector;}
      if(Feet.Z>=109286)Crest();
      Run(1);
@@ -55,7 +66,7 @@ void ASpurWalker::VeyraTests(){
    Check(Feet.Z>109380&&Phase==EPhase::Walk,TEXT("gate-up"));
    Look=Heading=180;Interact();Down=true;Wish=-V3::ForwardVector;
    for(int j=0;j<1300&&OnWall();j++){
-      if(j%31==0)Strike((j/31)%2,.1);
+      if(j%31==0){Strike((j/31)%2,.1);Grip((j/31)%2,true);}
       Step(1.f/90);
    }
    Wish=V3::ZeroVector;Down=false;
@@ -65,13 +76,44 @@ void ASpurWalker::VeyraTests(){
  Feet=Land(V3(228870,42000,0));Look=Heading=Pitch=0;Survey();Speed=0;
  for(auto& Hand:Hands)Hand=FGrip();for(auto& Foot:Shoes)Foot=FGrip();
  Interact();Strike(0,.1);Strike(1,.1);Wish=V3::ForwardVector;
- for(int j=0;j<207;j++){if(j&&j%38==0)Strike((j/38)%2,.11);Run(1);}
+ for(int j=0;j<460&&Feet.Z<108801;j++){if(j%38==0){Strike((j/38)%2,.11);Grip((j/38)%2,true);}Run(1);}
  Wish=V3::ZeroVector;Run(25);
  Strike(1,.1);Run(23);
+ Check(Feet.Z>108720&&Feet.Z<109030,TEXT("reach-bulge"));
  auto Start=Feet;Strike(0,.5);
  UE_LOG(LogTemp,Display,TEXT("VEYRA compare long at %s L%d R%d %s"),*Feet.ToString(),int(Hands[0].Held),int(Hands[1].Held),*Message);
  Check(!Hands[0].Held&&Hands[1].Held&&Feet.Equals(Start,.1),TEXT("bulge-blocks-long-swing"));
  Strike(0,.1);Check(Hands[0].Held&&Feet.Equals(Start,.1),TEXT("short-swing-holds"));
+ Run(25);AnchorAction();float Initial=Bore;Run(38);
+ Check(Drill&&Bore>0&&Bore==Initial,TEXT("no-passive-drill"));
+ TurnPin(4);TurnPin(-1);Check(Bore>.36&&Bore<.39,TEXT("reverse-wheel"));
+ TurnPin(5);Check(Pins.Num()==1&&LastClip()<0,TEXT("pin-needs-clip"));
+ AnchorAction();Check(HasRope()&&!Linked&&LastClip()==0,TEXT("solo-clip"));
+ Change(EPhase::Drop);Run(98);
+ Check(Phase==EPhase::Hang&&Tension>0,TEXT("solo-catch"));
+ Help();Run(410);Check(Phase==EPhase::Walk&&!FirstPerson,TEXT("recover-shoulder"));Help();
+ GateStart();Wish=V3::ForwardVector;Running=SprintV=true;Run(140);
+ Check(Feet.Z<108632&&Speed==0&&!OnWall(),TEXT("no-wall-sprint"));
+ Wish=V3(.5,.82,0);Run(90);
+ Check(Feet.Z<108632&&!OnWall(),TEXT("no-diagonal-bypass"));
+ GateStart();Interact();Stroke[0]=.12;Blow[0]=.135;Run(6);
+ Check(!Hands[0].Held&&FirstPerson,TEXT("swing-before-impact"));Run(19);
+ Check(Hands[0].Held,TEXT("impact-contact"));Wish=V3::ForwardVector;auto BeforeStep=Feet;Run(68);
+ Check(Feet.Equals(BeforeStep,1),TEXT("no-auto-boots"));
+ Grip(0,true);Run(110);
+ Check(V3::Dist(BeforeStep,Feet)>40&&V3::Dist(BeforeStep,Feet)<65,TEXT("single-step-limit"));
+ Wish=V3::ZeroVector;SetTour(true,16);
+ // Reach the first basalt step from the lake side and secure it.
+ Look=Heading=39;Feet=Land(Marks[1]*.42-Forward(39)*350);Survey();Wish=V3::ForwardVector;
+ Run(330);Wish=V3::ZeroVector;Interact();Strike(0,.1);Strike(1,.1);Grip(0,true);Run(22);
+ AnchorAction();TurnPin(5);
+ Check(Drill&&Pins.Num()==1&&IceType(Pins[0].Position)==3,TEXT("rock-anchor"));
+ AnchorAction();Check(HasRope()&&LastClip()==0,TEXT("rock-clip"));
+ SetTour(true,16);
+ bool ReadyMedia=Audio.Num()>=93;
+ for(int i=75;i<Audio.Num();i++)ReadyMedia&=Audio[i]!=nullptr;
+ Check(ReadyMedia,TEXT("contact-clips"));
+ SetTour(true,16);
  auto Slot1=Slot();
  SetTour(true,17);Save(false);Check(TrainingV&&Slot()!=Slot1&&Record()&&Feet.Equals(Land(Marks[14]),1),TEXT("training-independent"));
  SetTour(true,16);Save(true);Check(!TrainingV&&Feet.IsNearlyZero(.1)&&BagOpen&&Bottle==2,TEXT("return-lake-save"));
@@ -100,7 +142,12 @@ void ASpurWalker::VeyraTests(){
      double radius=DistanceXY(Goal,Stops[0])<1?290:DistanceXY(Goal,Stops.Last())<1?130:105;
      while(DistanceXY(Feet,Goal)>radius&&Phase!=EPhase::Finish){
        if(++steps>102000||stale>325||Phase==EPhase::Knockout)break;
-       if(steps%20==1){Survey();Toast-=.22;}
+       if(steps%20==1){
+          Survey();Toast-=.22;
+          if(Breath<19&&Phase==EPhase::Walk){
+             Wish=V3::ZeroVector;Running=false;Run(90*22);
+          }
+       }
        if(Phase==EPhase::Walk){
          Look=(Goal-Feet).Rotation().Yaw;Pitch=0;Wish=V3::ForwardVector;
          double Gap=DistanceXY(Feet,Marks[1]);
@@ -113,7 +160,7 @@ void ASpurWalker::VeyraTests(){
          }
        }else if(OnWall()){
          Look=Heading;Wish=V3(Down?-1:1,0,0);
-         if(steps%33==0||Phase==EPhase::Ready){Strike((steps/33)%2,.11);if(!Down)Crest();}
+         if(steps%33==0||Phase==EPhase::Ready){Strike((steps/33)%2,.11);Grip((steps/33)%2,true);if(!Down)Crest();}
        }else Wish=V3::ZeroVector;
        V3 Old=Feet;Step(1.f/90);Age+=1.f/90;
        Length+=V3::Dist(Feet,Old);stale=Feet.Equals(Old,.001)?stale+1:0;
@@ -128,6 +175,7 @@ void ASpurWalker::VeyraTests(){
    }
    bool Ok=DistanceXY(Feet,B)<310&&Phase!=EPhase::Knockout;
    UE_LOG(LogTemp,Display,TEXT("VLEG %02d-%02d %s %.1fm %d %s phase=%d"),a,b,Ok?TEXT("PASS"):TEXT("FAIL"),Length/100,steps,*Feet.ToString(),int(Phase));
+   if(!Ok)UE_LOG(LogTemp,Display,TEXT("VEYRA vitals %.1f %.1f %.1f %.1f slips %d"),Health,Heat,Breath,Reserve,Slips);
    return Ok;
  };
  SetTour(true,16);Axes[0]=Axes[1]=true;
@@ -203,10 +251,20 @@ void ASpurWalker::VeyraProbe(float Dt){
  case 12:Photo(TEXT("VeyraKanzel"));break;
  case 13:Feet=Land(Marks[3]);Look=Heading=-19;Pitch=13;break;
  case 14:Photo(TEXT("VeyraGlas"));break;
- case 15:Feet=Land(Marks[1]-Forward(39)*330);Look=Heading=39;Pitch=-24;FirstPerson=true;break;
+ case 15:Feet=Land(Marks[1]-Forward(39)*330);Look=Heading=39;Pitch=-24;FirstPerson=false;break;
  case 16:Photo(TEXT("VeyraPlatte"));break;
  case 17:Feet=Land(V3(-610,-570,0));Look=Heading=7;Pitch=6;FirstPerson=false;Quiet=true;break;
  case 18:Photo(TEXT("VeyraCamp"));break;
+ case 19:Quiet=false;GateStart();Interact();Strike(0,.11);Strike(1,.12);Grip(0,true);Grip(1,true);break;
+ case 20:Toast=0;Photo(TEXT("Gerate"));break;
+ case 21:AnchorAction();TurnPin(4);break;
+ case 22:Photo(TEXT("Drehen"));break;
+ case 23:TurnPin(4);AnchorAction();Pitch=-24;break;
+ case 24:Photo(TEXT("Gesichert"));break;
+ case 25:GateStart();Interact();Pull[0]=.33;break;
+ case 26:Photo(TEXT("Ausholen"));break;
+ case 27:SetTour(true,16);Look=Heading=39;Feet=Land(Marks[1]*.42-Forward(39)*620);Pitch=6;Quiet=true;break;
+ case 28:Photo(TEXT("Felsstufe"));break;
  default:FPlatformMisc::RequestExit(false);
  }
 }

@@ -44,12 +44,29 @@ def build(shader,prop):
     M.recompile_material(mat)
     assert L.save_loaded_asset(mat,False)
     u.log('K2CHECK built '+shader)
+assets=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))/'SourceData'/'Alpine'
+for src in sorted(assets.iterdir()):
+    if src.suffix not in ('.wav','.jpg'):continue
+    dest='/Game/K2/'+('Audio' if src.suffix=='.wav' else 'Textures')
+    target=dest+'/'+src.stem
+    if not L.does_asset_exist(target):
+        task=u.AssetImportTask()
+        for k,v in dict(filename=str(src),destination_path=dest,automated=True,save=True,replace_existing=False).items():
+            task.set_editor_property(k,v)
+        if src.suffix=='.jpg':task.set_editor_property('factory',u.TextureFactory())
+        u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    obj=L.load_asset(target)
+    assert obj,target
+    if src.stem in ['SlateN','SkeinN']:
+        obj.set_editor_property('compression_settings',u.TextureCompressionSettings.TC_NORMALMAP)
+        obj.set_editor_property('srgb',False)
+        L.save_loaded_asset(obj,False)
 material('M_Veyra')
 source('LocationWS',u.MaterialExpressionWorldPosition)
 source('ObserverPos',u.MaterialExpressionCameraPositionWS)
 source('Mask',u.MaterialExpressionVertexColor)
-for name,tex in [('Granite','CragColor'),('RidgeNormal','CragRelief'),('Firn','Snow'),('Grain','FirnNormal'),('Stone','Rock')]:
-    normal=name in ['RidgeNormal','Grain']
+for name,tex in [('Granite','Slate'),('RidgeNormal','SlateN'),('IceSheet','Skein'),('IceN','SkeinN'),('Firn','Snow'),('Grain','FirnNormal'),('Stone','Rock')]:
+    normal=name in ['RidgeNormal','Grain','IceN']
     source(name,u.MaterialExpressionTextureObject,texture=L.load_asset('/Game/K2/Textures/'+tex),sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL if normal else u.MaterialSamplerType.SAMPLERTYPE_COLOR)
 param('Sunlight',.74)
 param('Squall',.1)

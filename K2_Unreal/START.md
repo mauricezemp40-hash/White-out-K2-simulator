@@ -1,6 +1,6 @@
 # SUMMIT WHITEOUT · Veyra
 
-15. Dezember 2026 · Version 0.16.0 · UE 5.6.1 · Win64 Development
+15. Dezember 2026 · Version 0.17.0 · UE 5.6.1 · Win64 Development
 
 ## Was noch offen ist
 
@@ -10,15 +10,21 @@ Die Veyra spielt man lokal. Nina kann am Seil mitgehen, warten und nachsteigen. 
 
 Rucksack und Flasche haben eigene Zustände. Das vollständige räumliche Packen, Werfen aller Gegenstände, beidhändige Übergabeanimationen, ein Inventar mit frei wählbaren Fächern und die komplette Neubelegung fehlen. Beim Wechsel zwischen getragenem und offenem Sack ändern sich Modell und Pose noch abrupt. Die vier Hochlager sind ähnlich eingerichtet. Wetter, Ton und Seil beruhen teilweise auf den bestehenden K2-Systemen.
 
+## Schnelltest am Blauen Tor
+
+Im Hauptmenü startet **F3** die Übung am Blauen Tor. **F** wechselt an einer Stufe automatisch von der Schulterkamera zur Kletteransicht und zieht beide Geräte. Schlage mit der linken und der rechten Maustaste ein. Setze mit **Alt + Maustaste** die Füße und steige mit **W** oder **S**. Blau zeigt belastete Kontakte, Orange freie Kontakte. Leere Balken bedeuten, dass du nachsetzen musst. Die Wölbung am Tor verlangt einen kurzen Schlag. Beim Ausstieg kehrt die Schulterkamera zurück.
+
+Zum Sichern das linke Gerät belasten, **K** drücken und das Mausrad vorwärts drehen. Eine Eisschraube braucht acht Schritte, ein Felshaken fünf. Rückwärts drehen nimmt Fortschritt zurück. **F** hängt das Seil ein. Bei einem gehaltenen Sturz startet **G** die Bergung. Im Solomodus holt **G** am sicheren Stand das Material wieder ein. **Rücktaste** löst an der Wand absichtlich einen Sturz aus. Die Mechanik ist für dieses Spiel ausgelegt.
+
 ## Losgehen
 
-Starte **SummitK2.exe** aus **SUMMIT-K2-UE-0.16**. Im Hauptmenü **Veyra / Neue Expedition** wählen. **Fortsetzen** lädt den letzten Veyra-Stand dieser Installation. Die Übung an der Quarzstufe hat einen getrennten Speicherplatz. Zum Laden zuerst die Übung wählen und **F6** drücken. Frühere Builds und ihre Spielstände bleiben in ihren eigenen Ordnern.
+Starte **SummitK2.exe** aus **SUMMIT-K2-UE-0.17**. Im Hauptmenü **Veyra / Neue Expedition** wählen. **Fortsetzen** lädt den letzten Veyra-Stand dieser Installation. Die Übung an der Quarzstufe hat einen getrennten Speicherplatz. Zum Laden zuerst die Übung wählen und **F6** drücken. Frühere Builds und ihre Spielstände bleiben in ihren eigenen Ordnern.
 
 Am Spiegelsee liegt dein geschlossener Rucksack in Reichweite. Drücke **U**, dann **M**. Auf der Karte weist Norden nach rechts. Der türkisfarbene Strich zeigt deinen Kurs. Das erste Ziel liegt ungefähr auf **039°**. Die Linie im Feldbuch verbindet Wegpunkte und kann Hindernisse schneiden. Suche die tatsächliche Passage im Gelände.
 
 | Aktion | Eingabe |
 | --- | --- |
-| Gehen, Blick, Perspektive | WASD, Maus, Q |
+| Gehen, Blick, Schulterseite | WASD, Maus, Q |
 | Laufen, kurzer Sprint, vorsichtig gehen | Shift, Shift + Strg, C halten |
 | Sprung oder Ausstieg an der Wand | Leertaste |
 | Zelt, Kletterstellung, Abstieg an einer Kante | F |
@@ -26,7 +32,7 @@ Am Spiegelsee liegt dein geschlossener Rucksack in Reichweite. Drücke **U**, da
 | Schlag links oder rechts | Maustaste kurz drücken oder bis zu einer halben Sekunde ausholen und loslassen |
 | Füße setzen, seitlich queren | Alt + linke oder rechte Maustaste, A oder D |
 | Aufsteigen, absteigen, abstützen | W, S, G |
-| Schraube an der Wand | Tab oder 3, F halten zum Setzen, F zum Einhängen, X zum Bergen |
+| Anker an der Wand | K, Mausrad hoch, F zum Einhängen, X zum Bergen |
 | Nina anseilen, warten, nachholen | R, T, G |
 | Ausrüstung, Sack abstellen oder öffnen und schließen, aufsetzen | Tab am Boden, I, U |
 | Flasche aus dem offenen Sack nehmen oder zurückstecken, trinken, abstellen | E, J, X |
@@ -46,7 +52,17 @@ Das Projekt verwendet UE 5.6.1 mit ProceduralMeshComponent, dem C++-Modul Summit
 * **SourceData/Tour/VeyraMovement.csv** steuert Tempo und unbeladene bzw. beladene Sprunghöhe. **Tools/veyra_material.py** baut mit Unreal Python das separate Material aus **Source/SummitK2/Veyra.ush**. Vorbereitete Daten und Materialien sind enthalten.
 * **-K2Probe -K2VTest -nullrhi** führt die Bewegungs- und Wegtests aus. **-K2Probe -K2Veyra -RenderOffscreen** liefert Einzelbilder. Mit zusätzlichem **-VFilm** entstehen durchnummerierte Bilder, die **Tools/veyra_clips.py** mit Pillow und dem Pfad zu Saved/K2Checks in stumme MJPEG-Filme umwandelt. Diese Prüfmodi verwenden eigene QA-Spielstände.
 
-## Prüfung der Windows-Fassung
+## Windows-Test 0.17
+
+Der separate Win64-Build startete über SummitK2.exe. Die Menüprobe und 47 Veyra-Prüfungen liefen durch. Darunter waren drei Linien am Blauen Tor in beiden Richtungen, der Sprung über die geteilte Platte, der Schutz vor Hochsprinten und diagonalem Hochlaufen an der Übungswand, das Nachsetzen der Füße, die Wölbung, der Felsanker, die Drehrichtung der Schraube, der Solofang und die Bergung. 57 Eis- und 18 Bewegungsprüfungen der älteren Modi bestanden ebenfalls.
+
+Der automatische Controller hat [50 Hauptabschnitte und 40 Teilstrecken der Varianten](Tools/Veyra-Wege.md) zurückgelegt. Er nimmt Atempausen und setzt Kontakte gezielt nach. Die Strecke wurde ohne vollständigen Wetterzyklus simuliert. Die Tests prüfen die Spiellogik direkt. Ein vollständiger manueller Durchlauf mit Maus und Tastatur und ein Hörtest im Spiel stehen aus. Alle 18 neuen Audiodateien sind geladen und auf Signalpegel geprüft.
+
+Der Unreal-CSV-Test auf der RTX 5070 bei 2560 × 1440, 100 Prozent Renderauflösung, ohne VSync und ohne Audio ergab über 1.250 Frames im Offscreen-Modus durchschnittlich 92,4 FPS. Der Median der Framezeit lag bei 7,31 ms. 14 Frames überschritten 16,67 ms. Die längste Framezeit beim Start betrug 1.374 ms. Spitzen während der automatischen Bildaufnahmen erreichten 485 ms. Diese kurze Messung umfasst keine durchgehende Expedition.
+
+Die neuen Regeln gelten für die Veyra. Die bisherigen K2- und LAN-Modi behalten ihre eigene Steuerung. F3 startet eine separate Übung und verlässt eine laufende Tour. Vorher F5 zum Speichern im Stand verwenden.
+
+## Frühere Prüfung der Windows-Fassung 0.16
 
 Die bisherige Fassung 0.15 lud den K2. Am Boden war kein Sprung implementiert. Die Geräte wurden erst in Kletterhaltung verwendet. Vor der Umstellung lief die vorhandene Eisprobe einschließlich Hinweg, Klettern und Rückweg durch. Der alte Build bleibt unter SUMMIT-K2-UE-0.15 erhalten.
 
@@ -67,7 +83,7 @@ Die lokalen Filme liegen unter **SummitK2/Saved/K2Checks/Veyra** im Windows-Buil
 
 **Stein-Weit.avi** ergänzt die stark vergrößerte Ansicht um den Blick aus größerer Entfernung aus dem ersten 0.16-Build vor der Zeltkorrektur. In der Nahansicht gerät der Stein beim Aufprall kurz an den Bildrand.
 
-## Leistung und Kontrollläufe
+## Leistung und Kontrollläufe 0.16
 
 Auf dem Ryzen 5 7600X mit RTX 5070 wurde die separate Windows-Fassung bei 2560 × 1440, D3D12, 100 Prozent Renderauflösung, ohne VSync und ohne Ton gemessen. Der erste Profilstart über den Startparameter csvCaptureFrames führte vor der Grafikinitialisierung zu einem Unreal-Abbruch. Beim erneuten Test startete die Messung über den Konsolenbefehl csvprofile frames=1250 nach der Grafikinitialisierung. Dieser Durchlauf endete regulär.
 

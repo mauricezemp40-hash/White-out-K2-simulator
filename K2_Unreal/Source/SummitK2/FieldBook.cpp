@@ -71,8 +71,8 @@ void ASpurHUD::DrawHUD(){
  Txt(TEXT("M   Karte      I   Gepäck      H   Hilfe"),X-325,Y-54,15,Frost);
  if((P->Seam||P->OnWall()||P->Phase==EPhase::Hang)&&!P->Panel){
    Box(32,111,326,57,Ink);
-   Txt(FString::Printf(TEXT("%d / 6   Schrauben      %s"),6-P->Pins.Num(),P->LastClip()<0?TEXT("kein Clip"):TEXT("eingehängt")),50,116,15,Sky);
-   FString Info=P->Seam?FString::Printf(TEXT("Spalte   %d m     /     %s"),P->PitDepth,P->LateCatch?TEXT("später Fang"):TEXT("früher Fang")):TEXT("Tab   Material      X   entnehmen");
+   Txt(FString::Printf(TEXT("%d / 6   Anker      %s"),6-P->Pins.Num(),P->LastClip()<0?TEXT("kein Clip"):TEXT("eingehängt")),50,116,15,Sky);
+   FString Info=P->Seam?FString::Printf(TEXT("Spalte   %d m     /     %s"),P->PitDepth,P->LateCatch?TEXT("später Fang"):TEXT("früher Fang")):P->Veyra?TEXT("K   setzen     F   Clip     X   lösen"):TEXT("Tab   Material      X   entnehmen");
    if(P->HasRope())Info+=FString::Printf(TEXT("     %.1f m"),P->PathLength*.01);
    Txt(Info,50,140,15,Frost);
    if(P->Bore>0){Box(X/2-110,Y/2+53,220,5,Ink);Box(X/2-110,Y/2+53,220*P->Bore,5,Orange);}
@@ -82,9 +82,9 @@ void ASpurHUD::DrawHUD(){
    for(int J=0;J<2;J++){
     float U=A-104+J*117;auto& Grip=P->Hands[J];Txt(J?TEXT("R"):TEXT("L"),U,Y-134,15,White);
     auto& Boot=P->Shoes[J];
-    Box(U+20,Y-128,66,5,Dim);Box(U+20,Y-128,Grip.Endurance*.66,5,Grip.Held?Sky:Orange);
+    Box(U+20,Y-128,66,5,Dim);Box(U+20,Y-128,P->Veyra?66*Sat(1.-Grip.Used/72.):Grip.Endurance*.66,5,Grip.Held?Sky:Orange);
     Txt(J?TEXT("R"):TEXT("L"),U,Y-110,15,White);
-    Box(U+20,Y-104,66,5,Dim);Box(U+20,Y-104,Boot.Endurance*.66,5,Boot.Held?Sky:Orange);
+    Box(U+20,Y-104,66,5,Dim);Box(U+20,Y-104,P->Veyra?66*Sat(1.-Boot.Used/58.):Boot.Endurance*.66,5,Boot.Held?Sky:Orange);
     Box(A+(J?22:-26),Y*.5,5,5,Grip.Held?Sky:White);
    }
  }
@@ -171,11 +171,11 @@ void ASpurHUD::DrawHUD(){
   }
   if(P->Veyra&&P->Panel==4){
     Title(TEXT("Veyra    /    Bedienung"));
-    Row(TEXT("WASD   gehen    Shift   laufen    + Strg   Sprint    C   vorsichtig    Q   Ansicht"),0);
+    Row(TEXT("WASD   gehen    Shift   laufen    + Strg   Sprint    C   vorsichtig    Q   Schulter"),0);
     Row(TEXT("Leertaste    springen oder aussteigen      F    Zelt oder Kletterstellung"),1);
     Row(TEXT("1 / 2    Geräte ziehen     Maustasten    kurzer Schlag oder halten und lösen"),2);
     Row(TEXT("W / S    klettern     A / D    queren     Alt + Klick    Fuß     G    abstützen"),3);
-    Row(TEXT("Tab an der Wand    Schraube     F halten    setzen     F    einhängen     X    lösen"),4);
+    Row(TEXT("K    Anker     Mausrad ↑    setzen     F    einhängen     G    bergen     X    lösen"),4);
     Row(TEXT("R    Nina anseilen      T    warten      G    sichern oder retten"),5);
     Row(TEXT("I    absetzen, öffnen, schließen     U    aufsetzen     Tab    Ausrüstung"),6);
     Row(TEXT("E    Flasche nehmen oder übergeben     J    trinken     X    abstellen"),7);

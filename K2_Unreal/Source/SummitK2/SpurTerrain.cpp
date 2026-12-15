@@ -45,6 +45,10 @@ void ASpurWalker::LoadWorld(){
  Lamp->SetInnerConeAngle(13);Lamp->SetOuterConeAngle(34);Lamp->SetAttenuationRadius(2300);Lamp->SetCastShadows(false);Lamp->SetLightColor({.86f,.91f,1});Lamp->RegisterComponent();
  Beacon=NewObject<UPointLightComponent>(Stage);Beacon->SetMobility(EComponentMobility::Movable);Beacon->SetLightColor({1,.39f,.08f});Beacon->SetAttenuationRadius(590);Beacon->SetIntensity(460);Beacon->SetCastShadows(false);Beacon->RegisterComponent();
  for(int I=0;I<75;I++){FString N=FString::Printf(TEXT("/Game/K2/Audio/SW_%02d_%d"),I/3,I%3);Audio.Add(LoadObject<USoundWave>(nullptr,*N));}
+ for(int I=0;I<18;I++){
+   FString Name=FString::Printf(TEXT("/Game/K2/Audio/Contact_%02d"),I);
+   Audio.Add(LoadObject<USoundWave>(nullptr,*Name));
+ }
  Bounce=NewObject<UPointLightComponent>(Stage);Bounce->SetMobility(EComponentMobility::Movable);Bounce->SetLightColor({.88f,.94f,1});Bounce->SetCastShadows(false);Bounce->SetAttenuationRadius(560);Bounce->RegisterComponent();
  FString Json;FFileHelper::LoadFileToString(Json,*(TourDir()/TEXT("Atlas.json")));
  TSharedPtr<FJsonObject> Data;if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),Data)){UE_LOG(LogTemp,Fatal,TEXT("Missing Atlas.json"));return;}
@@ -67,9 +71,10 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  LineUsed=0;Belaying=SecondClimbs=false;Trail.Reset();
  Broken=Drill=UsingF=OnLip=Rescuing=Assist=LateCatch=false;Bore=Stress=Haul=PackSwing=ShiftHip=RecordedDepth=0;ShardAge=8;
  Pins.Reset();Cuts.Reset();Lid->ClearAllMeshSections();SheetIndex=-1;
- bool PreviousWorld=Veyra;
+ bool PreviousWorld=Veyra;GatePractice=false;Gust=0;SurfaceClimb=false;
+ for(int i=0;i<2;i++)Blow[i]=Stroke[i]=0;
  Veyra=Full&&(Start==16||Start==17);TrainingV=Veyra&&Start==17;
- FirstPerson=Veyra;Careful=Jumping=BagOpen=RockMoving=false;BagOn=TrainingV;
+ FirstPerson=false;Careful=Jumping=BagOpen=RockMoving=false;BagOn=TrainingV;
  Bottle=0;LastJump=RockSpin=JumpBuffer=Grace=BagBlend=0;Wish=Dir=V3::ZeroVector;TargetFov=Veyra?92:78;
  for(int i=0;i<2;i++){Axes[i]=false;Swing[i]=Pull[i]=0;}
  if(PreviousWorld!=Veyra){
@@ -113,14 +118,14 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  Drink=Oxygen=100;Dressings=2;Entrapped=ClearSnow=0;Digging=Scope=false;Breathing=false;Brace=0;Crossed.Empty();Drift->ClearAllMeshSections();
  Inventory={3,17,30,41,67};Tracks.Reset();Trail.Reset();LastPrint=Feet;Change(EPhase::Walk);
  if(Veyra){
-   Look=Heading=-2;Pitch=12;Hour=7.9;
+   Look=Heading=35;Pitch=-7;Hour=7.9;
    if(TrainingV){Feet=Safe=Land(Marks[14]);Nina=Land(Feet+V3(-210,40,0));Clock=134;Look=Heading=54;}
    if(Refresh)VeyraRange();
  }else if(Refresh)MakeMassif();
  for(auto& P:Passes)if(P.Kind==TEXT("Leiter"))BridgeZ=P.Points[4].Z+16;
  if(!FParse::Param(FCommandLine::Get(),TEXT("K2AllRoutes"))){Dress();Landscape();}
  if(Veyra){
-   Survey();Say(TrainingV?TEXT("ÜBUNG    /    Quarzstufe    ·    eigener Spielstand"):TEXT("SPIEGELSEE    /    I   Rucksack    ·    M   Feldbuch    ·    H   Hilfe"),6);return;
+   Survey();Say(TrainingV?TEXT("ÜBUNG    /    Quarzstufe    ·    eigener Spielstand"):TEXT("SPIEGELSEE    /    I   Rucksack    ·    M   Karte    ·    F3   Eiswand"),6);return;
  }
  if(Seam){
    MakeBridge();Survey();Pitch=4;Look=Heading=0;
@@ -166,6 +171,17 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
     Rock=Sat((Basin*.81+Cliff*.99+Smoke*.44+.07)*(1-.94*Flow));
     Ice=Sat(Flow*(.58+.58*Smoke+.57*Cliff)+.12*Smoke);
     if(DistanceXY(A,V3(600,700,0))<225){Rock=.0;Ice=.94;}
+    if(Norm.Z<.79&&(!Far||Gate>.5)){
+       if(IceType(A)==3){Rock=.98;Ice=.03;}
+       else{Rock=.04;Ice=FMath::Max(Ice,.83f);}
+    }
+    if(Far){
+       float RibMask=Sat((.78-Norm.Z)*3.4+Noise(.000034)*.48+Smoke*.45);
+       float IceBasin=Stream*Sat(.52+Noise(.000042)*.48)+Sickle*.68;
+       Rock=Sat(RibMask*(1.-IceBasin*.91)+.48*Basin);
+       Ice=Sat(IceBasin*(.41+.31*RibMask+Smoke*.51));
+       AO=Sat(.94-FMath::Clamp(Curvature*.00084,-.045,.29)+Smoke*.11);
+    }
     if(Gate>.95){Rock=0;Ice=Sat(.74+.42*Cliff+.06*Smoke);}
     if(FMath::Abs(A.X-23500)<1200&&FMath::Abs(A.Y-19000)<1200){Rock=.93;AO*=.38+.62*Sat((A.Z-3950)/50.);}
     if(FMath::Abs(A.X-111200)<1900&&FMath::Abs(A.Y-123000)<1900)AO*=.15+.85*Sat((A.Z-36000)/2750.);
@@ -187,7 +203,12 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
        V3 Sample=Land(A+V3((a-16)*6.25,(b-16)*6.25,0));V3 D=Normal(Sample);
        float Vein=FMath::PerlinNoise2D(FVector2D(.018*Sample.Y,.024*Sample.Z));
        FLinearColor Mask=Gate?FLinearColor(0,.89+.10*Vein,.72+.18*D.Z+.16*Vein):FLinearColor(.96,0,.75-.52*Sat((3997-Sample.Z)/40));
-       if(Gate&&IceType(Sample)==1)Mask.G=.44+.18*Vein;
+       if(Gate){
+          Mask.G=.89+.15*Vein;
+          float FrostLine=Sat((Sample.Z-109246+Vein*66)/164.);
+          Mask.G-=FrostLine*.38;
+          if(IceType(Sample)==1)Mask.G-=.15+.08*Vein;
+       }
        int K=Shape.Vertex(Sample,D,Mask);if(a&&b)Shape.Quad(K-18,K-17,K,K-1);
      }
    }

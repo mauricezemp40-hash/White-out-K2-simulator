@@ -84,6 +84,7 @@ void ASpurWalker::FrontInput(float Dt){
  auto* PC=Cast<APlayerController>(GetController());if(!PC)return;
  auto Tap=[&](FKey K){return PC->WasInputKeyJustPressed(K);};
  if(Tap(EKeys::Escape)){Description.Empty();Selection=Page?0:7;Page=0;return;}
+ if(Tap(EKeys::F3)){ShowFront(false);GateStart();return;}
  if(Tap(EKeys::F8)){ShowFront(false);StartSeam();return;}
  if(Tap(EKeys::F7)){ShowFront(false);HighCamp();return;}
  if(Tap(EKeys::F2)){ShowFront(false);SetTour(false);return;}
@@ -141,7 +142,7 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  Font(TEXT("SUMMIT"),85,106,82,White,true);
  Font(TEXT("WHITEOUT"),85,180,89,White,true);
  Font(TEXT("VEYRA     /     SPIEGELSEE"),92,275,22,SunColor,true);
- TArray<FString> Rows={TEXT("Veyra    /    Neue Expedition"),TEXT("Fortsetzen"),TEXT("K2    /    Abruzzengrat"),TEXT("Übung    /    Quarzstufe"),TEXT("Seilschaft im LAN"),TEXT("Einstellungen"),TEXT("Die blaue Naht     /     F8"),TEXT("Spiel beenden")};
+ TArray<FString> Rows={TEXT("Veyra    /    Neue Expedition"),TEXT("Fortsetzen"),TEXT("K2    /    Abruzzengrat"),TEXT("Übung    /    Quarzstufe    ·    F3 Eiswand"),TEXT("Seilschaft im LAN"),TEXT("Einstellungen"),TEXT("Die blaue Naht     /     F8"),TEXT("Spiel beenden")};
  if(Page==1)Rows={FString::Printf(TEXT("Mausgeschwindigkeit     %.1f"),Sensitivity),FString::Printf(TEXT("Lautstärke     %.0f %%"),MixLevel*100),Invert?TEXT("Blickachse    Invertiert"):TEXT("Blickachse    Normal"),NoShake?TEXT("Aufprallkamera    Aus"):TEXT("Aufprallkamera    Ein"),Quality==0?TEXT("Renderauflösung    78 %"):Quality==1?TEXT("Renderauflösung    100 %"):TEXT("Renderauflösung    120 %"),TEXT("Zurück")};
  if(Page==2)Rows={TEXT("K2 im LAN hosten"),HostAddress.IsEmpty()?TEXT("Beitreten    /    IP eintippen"):TEXT("Beitreten    ")+HostAddress,TEXT("Zurück"),TEXT("Die blaue Naht hosten")};
  for(int I=0;I<Rows.Num();I++){
@@ -151,5 +152,5 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  }
  FString Note=Page==1?TEXT("Links / rechts    Wert ändern"):Page==2?TEXT("Privates Netz    /    Port 7777    /    Testbetrieb"):Selection==1?RecordName:TEXT("W / S    Wählen          Enter    Bestätigen");
  Font(Description.IsEmpty()?Note:Description,91,Y-91,18,Pale);
- Font(TEXT("SUMMIT WHITEOUT     /     0.16"),91,Y-55,15,Aqua);
+ Font(TEXT("SUMMIT WHITEOUT     /     0.17"),91,Y-55,15,Aqua);
 }

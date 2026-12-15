@@ -52,7 +52,7 @@ void ASpurWalker::FallMotion(float Dt){
    }
    if(Next.Z<=Floor+.5){
      V3 N=Normal(Next);
-     if(Jumping&&Velocity3D.Z<=0&&Velocity3D.Z>-490&&N.Z>.68){
+     if(Jumping&&(!Veyra||!TooSteep(Next))&&Velocity3D.Z<=0&&Velocity3D.Z>-490&&N.Z>.68){
         Feet=Next;Feet.Z=Floor;Impact=.29;
         Speed=Velocity3D.Size2D();Dir=Velocity3D.GetSafeNormal2D();
         Change(EPhase::Walk);LastJump=.05;Sound(Slick(Feet)?3:12,.47);return;
@@ -73,7 +73,7 @@ void ASpurWalker::FallMotion(float Dt){
      double SpeedNow=Velocity3D.Size();
      Velocity3D*=FMath::Max(0.,1.-Resistance*D/FMath::Max(1.,SpeedNow));
      if(Phase!=EPhase::Hang){
-       if((N.Z>.7&&Velocity3D.Size()<100.)||(Arrest>0&&N.Z>.39&&Velocity3D.Size()<130.)){
+       if((N.Z>.7&&(!Veyra||!TooSteep(Next))&&Velocity3D.Size()<100.)||(Arrest>0&&N.Z>.39&&Velocity3D.Size()<130.)){
          bool Caught=Arrest>0;
          Feet=Safe=Next;Change(EPhase::Walk);Speed=0;
          if(Caught)Say(TEXT("Rutscher gestoppt"));return;
@@ -85,7 +85,7 @@ void ASpurWalker::FallMotion(float Dt){
  }
 }
 void ASpurWalker::ClimbFeet(float Dt){
- if(Phase!=EPhase::Climb)return;
+ if(SurfaceClimb||Phase!=EPhase::Climb)return;
  for(int I=0;I<2;I++){
    auto& H=Shoes[I];
    if(H.Timer>0)continue;

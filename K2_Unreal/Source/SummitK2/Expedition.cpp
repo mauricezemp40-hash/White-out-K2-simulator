@@ -14,6 +14,16 @@ void ASpurWalker::EndPlay(const EEndPlayReason::Type Reason){
  Super::EndPlay(Reason);
 }
 void ASpurWalker::Crest(){
+ if(SurfaceClimb){
+    if(Phase==EPhase::Climb&&Hands[0].Held&&Hands[1].Held&&(Shoes[0].Held||Shoes[1].Held)){
+       for(int i=34;i<=112;i+=6){
+         V3 P=Land(WallBase+Face*i);
+         if(P.Z<Feet.Z-9||P.Z>Feet.Z+96||TooSteep(P)||TooSteep(P+Face*25))continue;
+         From=Feet;To=P;Change(EPhase::Crest);Sound(6);return;
+       }
+    }
+    Say(TEXT("Beide Geräte setzen und näher an die Kante steigen"),.76);return;
+ }
  if(Phase!=EPhase::Climb||(!Hands[0].Held&&!Hands[1].Held))return;
  for(int I=48;I<=178;I+=6){
    V3 A=Land(Feet+Face*I);
@@ -33,7 +43,7 @@ void ASpurWalker::Input(float Dt){
  if(Tap(EKeys::Escape)||Tap(EKeys::P)||Tap(EKeys::Gamepad_Special_Right)){Panel=Panel?0:5;return;}
  if(Tap(EKeys::F10))Quiet=!Quiet;
  if(Tap(EKeys::M))Toggle(1);
- if(!Panel&&Tap(EKeys::Tab)&&OnWall()){Drill=!Drill;Bore=0;Sound(6);return;}
+ if(!Veyra&&!Panel&&Tap(EKeys::Tab)&&OnWall()){Drill=!Drill;Bore=0;Sound(6);return;}
  if(Veyra&&!Panel){
    if(Tap(EKeys::I)){PackAction(0);return;}
    if(Tap(EKeys::U)){PackAction(1);return;}
@@ -41,7 +51,16 @@ void ASpurWalker::Input(float Dt){
    if(Tap(EKeys::X)&&!OnWall()){PackAction(3);return;}
    if(Tap(EKeys::One))ToolAction(0);
    if(Tap(EKeys::Two))ToolAction(1);
-   if(Tap(EKeys::Three)&&OnWall()){Drill=!Drill;Bore=0;return;}
+   if(OnWall()&&(Tap(EKeys::K)||Tap(EKeys::Tab)||Tap(EKeys::Three))){
+      if(Drill){Bore=0;Drill=false;Say(TEXT("Geräte bereit"),.65);}
+      else AnchorAction();
+      return;
+   }
+   if(Drill){
+     float Wheel=PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+     if(Wheel==0)Wheel=int(Tap(EKeys::MouseScrollUp))-int(Tap(EKeys::MouseScrollDown));
+     TurnPin(Wheel);
+   }
    if(Tap(EKeys::F5)&&!Inside&&GetNetMode()==NM_Standalone&&Phase==EPhase::Walk&&Speed<20){Save(false);return;}
  }
  if((!Veyra&&Tap(EKeys::I))||Tap(EKeys::Tab))Toggle(2);
@@ -68,6 +87,7 @@ void ASpurWalker::Input(float Dt){
    if(Tap(EKeys::Enter)){if(Phase==EPhase::Finish){if(Seam)StartSeam(PitDepth);else SetTour(Long,Veyra?(TrainingV?17:16):0);}else Respawn();}return;
  }
  if(GetNetMode()==NM_Standalone){
+   if(Tap(EKeys::F3)){GateStart();return;}
    if(Tap(EKeys::F8)){StartSeam();return;}
    if(Seam&&Tap(EKeys::F9)&&Feet.X<1550&&Phase==EPhase::Walk){StartSeam(PitDepth==15?30:15);return;}
    if(Tap(EKeys::F2)){SetTour(!Long);return;}
@@ -83,7 +103,7 @@ void ASpurWalker::Input(float Dt){
  if(Tap(EKeys::L))Light=!Light;
  Careful=Veyra&&Held(EKeys::C);
  if(Tap(Veyra?EKeys::Zero:EKeys::C))Glasses=!Glasses;
- if(Tap(EKeys::Q)){if(Veyra)FirstPerson=!FirstPerson;else Shoulder=!Shoulder;}
+ if(Tap(EKeys::Q)&&!OnWall())Shoulder=!Shoulder;
  SprintV=Veyra&&Held(EKeys::LeftControl);
  if(!Veyra&&Tap(EKeys::LeftControl))Detail=!Detail;
  float DX,DY;PC->GetInputMouseDelta(DX,DY);
@@ -100,7 +120,7 @@ void ASpurWalker::Input(float Dt){
     else Say(TEXT("Keine Schraube in Reichweite"));return;
  }
  if(Tap(EKeys::BackSpace)&&OnWall()&&Phase==EPhase::Climb){Change(EPhase::Drop);return;}
- if(Tap(EKeys::F)||Tap(EKeys::Gamepad_FaceButton_Right)){if(Drill&&OnWall())AnchorAction();else Interact();return;}
+ if(Tap(EKeys::F)||Tap(EKeys::Gamepad_FaceButton_Right)){if(Drill&&OnWall()){if(Bore<=0||!Veyra)AnchorAction();}else if(Veyra&&OnWall()&&ReachPin()>=0&&!Pins[ReachPin()].Clipped)AnchorAction();else Interact();return;}
  if(Inside){
    if(Tap(EKeys::E))Save(false);
    if(Tap(EKeys::Z)&&Long){if(GetNetMode()==NM_Standalone)Hour=FMath::Fmod(Hour+5.f,24.f);Drink=Heat=Breath=Reserve=100;Health=FMath::Min(100.f,Health+25);LastLight=-1;Say(GetNetMode()==NM_Standalone?TEXT("Fünf Stunden geruht"):TEXT("Im Lager erholt"));}
@@ -125,15 +145,20 @@ void ASpurWalker::Input(float Dt){
  if(Wish.Size()<.15)Wish=V3::ZeroVector;
  FootBias=Wish.Y;Down=Wish.X<0;
  bool Foot=Held(EKeys::LeftAlt)||Held(EKeys::Gamepad_LeftShoulder);
+ if(Veyra&&Foot)Pull[0]=Pull[1]=0;
  if(Veyra&&!Foot){
    for(int i=0;i<2;i++){
      FKey Button=i?EKeys::RightMouseButton:EKeys::LeftMouseButton;
      FKey Pad=i?EKeys::Gamepad_RightTrigger:EKeys::Gamepad_LeftTrigger;
-     if(Tap(Button)||Tap(Pad))Pull[i]=.001;
+     if(!Drill&&Blow[i]<=0&&(Tap(Button)||Tap(Pad)))Pull[i]=.001;
      if(Pull[i]>0){
        if(Tap(EKeys::BackSpace)){Pull[i]=0;continue;}
        if(Held(Button)||Held(Pad))Pull[i]=FMath::Min(.5f,Pull[i]+Dt);
-       else{Strike(i,Pull[i]);Pull[i]=0;}
+       else{
+          if(OnWall()){Stroke[i]=Pull[i];Blow[i]=.135f;Swing[i]=.27;}
+          else Strike(i,Pull[i]);
+          Pull[i]=0;
+       }
      }
    }
  }else{
@@ -234,11 +259,15 @@ void ASpurWalker::CalcCamera(float Dt,FMinimalViewInfo& Info){
  }
  if(FirstPerson&&!Inside&&Phase!=EPhase::Knockout){
     Eye=Feet+Up((Careful?138:165)-Impact*10+(NoShake?0:1.45*GaitBlend*FMath::Sin(Stride*4*PI)))+Forward(Look)*(OnWall()?3:11);
+    if(Veyra&&OnWall()){
+       Eye=Feet+Up(136-Impact*5)-Face*41+Forward(Heading+90)*ShiftHip*.24;
+       Angle=Pitch-8-(NoShake?0:Impact*5);
+    }
     Eye.Z=FMath::Max(Eye.Z,double(Feet.Z+80));
     Rot=FRotator(Angle,Look,0);
  }
  if(Scope){Eye=Feet+Up(174)+Forward(Look)*48;Eye.Z=FMath::Max(Eye.Z,Z(Eye)+18.);Rot=FRotator(Pitch,Look,0);}
- Info.Location=Eye;Info.Rotation=Rot;TargetFov=FMath::FInterpTo(TargetFov,Scope?16.f:FirstPerson&&!Inside?(OnWall()?99.f:Axes[0]||Axes[1]?87.f:76.f):Entrapped>0?56.f:Detail?59.f:Running?85.f:78.f,Dt,5.f);Info.FOV=TargetFov;
+ Info.Location=Eye;Info.Rotation=Rot;TargetFov=FMath::FInterpTo(TargetFov,Scope?16.f:FirstPerson&&!Inside?(OnWall()?89.f:Axes[0]||Axes[1]?87.f:76.f):Entrapped>0?56.f:Detail?59.f:Running?85.f:78.f,Dt,5.f);Info.FOV=TargetFov;
  Info.PostProcessBlendWeight=1;Info.PostProcessSettings.bOverride_VignetteIntensity=true;
  Info.PostProcessSettings.VignetteIntensity=Entrapped>0||Scope?.92f:Glasses?.67f:.33f;
  Info.PostProcessSettings.bOverride_AutoExposureBias=true;Info.PostProcessSettings.AutoExposureBias=Glasses?-.85f:0;

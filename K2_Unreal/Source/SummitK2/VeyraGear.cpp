@@ -55,22 +55,92 @@ void ASpurWalker::VeyraGear(FForm& G){
  for(int i=0;i<2;i++)if(Axes[i]){
    V3 Glove=Limbs[2*(6+7*i)]->GetComponentLocation();
    V3 F=Forward(OnWall()?Heading:Look),S=Forward((OnWall()?Heading:Look)+90)*(i?1:-1);
+   if(FirstPerson&&Drill&&i==1){
+     if(Bore>0){
+       V3 X,Y;BoreNormal.FindBestAxisVectors(X,Y);
+       V3 A=BoreSpot+BoreNormal*(12+(1-Bore)*17)+(X*FMath::Cos(Bore*PI*10)+Y*FMath::Sin(Bore*PI*10))*6;
+       V3 B=Feet-F*19+S*29+Up(86);
+       V3 C=FMath::Lerp(A,B,.29);
+       G.Rod(B,C,7.3,FLinearColor(.83,.31,.018),14);
+       G.Rod(C,A,5.9,Web,14);
+       for(int j=0;j<4;j++)G.Rod(A-S*4+Up(j*2.5-4),A+S*5+Up(j*2.5-4),1.5,Trim*.65,10);
+     }
+     continue;
+   }
    double SwingA=FMath::Sin(Swing[i]*PI/.28);
    V3 Top=Glove+Up(34-21*SwingA)-F*(5+37*Pull[i]-24*SwingA)+S*3;
    V3 Tip=Top+F*17-Up(5);
-   if(Hands[i].Held){Tip=Hands[i].Contact;Top=Tip-F*15+Up(4);}
+   if(Hands[i].Held){Tip=Hands[i].Contact;Top=Tip-F*17+S*7+Up(5);}
+   if(FirstPerson){
+     // An arc from the wrist ends exactly at the sampled ice contact.
+     double Windup=Blow[i]>0?Sat(Blow[i]/.135):Sat(Pull[i]*2.);
+     Windup=Windup*Windup*(3.-2.*Windup);
+     if(!Hands[i].Held){
+       Top=Feet+F*16+S*30+Up(142+1.2*FMath::Sin(Clock*2.4+i));
+       Tip=Top+F*17-Up(4);
+     }
+     V3 Rest=Feet+F*5+S*32+Up(138+8*Stroke[i]);
+     Top=FMath::Lerp(Top,Rest,Windup);
+     Tip=FMath::Lerp(Tip,Rest+F*14+Up(11),Windup);
+     Glove=Top+S*4-Up(36-10*Windup)+F*(-4+21*Windup);
+     V3 Arm=Feet-F*42+S*32+Up(64);
+     V3 A=(Glove-Arm).GetSafeNormal();
+     V3 Wrist=Glove-A*3;
+     for(int j=0;j<4;j++){
+        V3 C=FMath::Lerp(Arm,Wrist,j*.25);
+        V3 D=FMath::Lerp(Arm,Wrist,(j+1)*.25);
+        G.Rod(C,D,8.6-j*.5,j==3?Web:FLinearColor(.86,.36,.022),14);
+        G.Rod(C,C+A*.7,8.7-j*.5,j==3?Trim:FLinearColor(.47,.18,.018),14);
+     }
+     V3 U,V;A.FindBestAxisVectors(U,V);
+     auto Edge=[&](int j,int k){
+       double T=(j-3.5)*PI/7;
+       return Glove+A*(6.7*FMath::Sin(T)-1)+(U*FMath::Cos(k*PI/8.)+V*FMath::Sin(k*PI/8.))*FMath::Cos(T)*6.9;
+     };
+     for(int j=0;j<7;j++)for(int k=0;k<16;k++)
+       G.Panel(Edge(j,k),Edge(j,k+1),Edge(j+1,k+1),Edge(j+1,k),j<3?Web:Shell);
+     G.Rod(Glove-A*11,Glove-A*9.8,7.48,Trim,14);
+     G.Rod(Glove-A*9.9,Glove-A*9.2,7.45,Fire,14);
+     G.Rod(Glove-A*9.3,Glove-A*6,7.27,Web,14);
+     G.Rod(Glove-S*4+F*2-Up(4),Glove-S*4+F*3+Up(4),2.7,Trim,11);
+     for(int j=0;j<4;j++){
+       V3 K=Glove+Up(2.66*j-4.2)+F*2;
+       G.Rod(K-S*2,K+S*4,1.75,Web,9);
+       G.Rod(K+S*4,K+S*4-F*6,1.79,Trim*.65,9);
+     }
+   }
    V3 Axis=(Top-Glove).GetSafeNormal();
    V3 Mid=FMath::Lerp(Glove,Top,.54)-F*3;
    G.Rod(Glove-Axis*11,Mid,1.92,Web,10);
    G.Rod(Glove-Axis*11,Glove-Axis*10,3,Trim,10);
-   G.Rod(Mid,Top,1.57,Shell,10);
+   G.Rod(Mid,Top,1.75,i?Fire:FLinearColor(.97,.32,.018),12);
+   if(FirstPerson){
+     for(int j=-7;j<=9;j++){
+       V3 A=Glove+Axis*(1.38*j);G.Rod(A,A+Axis*.52,2.2,j%5==0?Trim:Shell,12);
+     }
+     for(int k:{-1,1}){
+       V3 A=Top+S*k*1.88;
+       G.Panel(A-Axis*13,A-Axis*5+F*.41,A+F*3,A-F*2,Shell);
+       for(int j=0;j<2;j++)G.Rod(A-Axis*(1+j*3),A-Axis*(1+j*3)+S*k*.69,.74,Steel,10);
+     }
+     G.Rod(Top-Axis*7,Top-Axis*6,1.96,Stitch,12);
+     G.Rod(Glove-Axis*11,Glove-Axis*11+F*6,1.79,Fire,10);
+   }
    for(int j=0;j<2-i;j++)G.Rod(Mid+Axis*(j*3),Mid+Axis*(j*3+2),1.95,Fire,10);
    G.Rod(Top-F*6,Top+F*4,2.53,Trim,9);
    G.Rod(Top-S*3,Top+S*3,1.18,Steel,8);
+   G.Rod(Top-F*6,Top-F*6+Axis*1.8,2.26,Web,9);
    for(int j=0;j<9;j++){
       auto Point=[&](double t){return FMath::Lerp(Top,Tip,t)+Up(1.86*FMath::Sin(t*PI));};
       V3 A=Point(j/9.),B=Point((j+1)/9.);
       G.Rod(A,B,1.44-.094*j,Steel*.61,7);
+      if(FirstPerson){
+        for(int k:{-1,1}){
+          V3 M=S*(k*.65);
+          G.Panel(A+M,B+M,B+M+Up(3.9-.38*j),A+M+Up(4.28-.38*j),Steel*(.58+.22*(j%2)));
+          G.Rod(A+M+Up(4.28-.38*j),B+M+Up(3.9-.38*j),.28,Stitch);
+        }
+      }
       G.Rod(B,B-Up(1.58)-F*.72,.42,Steel,5);
    }
  }
