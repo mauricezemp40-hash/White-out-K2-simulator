@@ -16,9 +16,17 @@ bool ASpurWalker::RunCircuit(int Route){
     TArray<FGate> List;
     for(auto& Seg:Passes){
       if(Seg.Code.EndsWith(TEXT("-X")))continue;
-      bool LeftBranch=((Route%2)==1)!=Descend;
       int StageIndex=FCString::Atoi(*Seg.Code.Mid(1,1));
-      bool Cross=Route>2&&StageIndex>=2&&StageIndex<=4;
+      bool Inner=StageIndex>=2&&StageIndex<=4;
+      bool Cross=Route>2&&Inner;
+      bool LeftBranch=((Route%2)==1)!=Descend;
+      if(Route>=5){
+       int Flags=Route-5;
+       int Offset=StageIndex==1?0:StageIndex==5?7:1+2*(StageIndex-2);
+       int Variant=(Flags>>Offset)&(Inner?3:1);
+       LeftBranch=(Variant&1)==0;
+       Cross=Inner&&Variant>=2;
+      }
       // Append each half in route order below, including the actual traverse.
       if(Cross&&(Seg.Code[3]=='A'||Seg.Code[3]=='B')){
        if(!Seg.Code.EndsWith(TEXT("A1")))continue;
@@ -78,7 +86,7 @@ bool ASpurWalker::RunCircuit(int Route){
    if(!Route&&Count==10){Interact();if(!Inside)return false;Interact();Look=180;}
    Count++;
  }
- bool Result=DidTurn&&Phase==EPhase::Finish;
+ bool Result=DidTurn&&Phase==EPhase::Finish&&Count==Gates.Num()&&DistanceXY(Feet,Stops[0])<300;
  UE_LOG(LogTemp,Display,TEXT("K2TEST Circuit%d %s gates=%d distance=%.1fm sim=%.1fs climbs=%d downs=%d slips=%d"),Route,Result?TEXT("PASS"):TEXT("FAIL"),Count,Total/100,Age,Climbs,Descents,Slips);
  return Result;
 }

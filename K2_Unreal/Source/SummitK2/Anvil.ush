@@ -1,0 +1,28 @@
+struct Cloud {
+  float hash(float2 q){float3 s=frac(q.xyx*float3(.1031,.103,.0973));s+=dot(s,s.yzx+33.33);return frac((s.x+s.y)*s.z);}
+  float noise(float2 q){
+    float2 i=floor(q),r=frac(q);r=r*r*(3.-2.*r);
+    return lerp(lerp(hash(i),hash(i+float2(1,0)),r.x),lerp(hash(i+float2(0,1)),hash(i+1.),r.x),r.y);
+  }
+  float fb(float2 q){float h=0.,a=.52;[unroll]for(int j=0;j<6;j++){h+=noise(q)*a;q=mul(float2x2(1.64,1.29,-1.29,1.64),q)+17.7;a*=.51;}return h;}
+};
+Cloud cl;
+float3 v=normalize(-Eye);
+float el=saturate(v.z);
+float2 uv=v.xy*2.28/max(.56,el+.56);
+float yaw=radians(104.+8.*(HourAngle-7.));
+float alt=radians(19.+Sunlight*27.);
+float glow=saturate(dot(v,float3(cos(yaw)*cos(alt),sin(yaw)*cos(alt),sin(alt))));
+float2 p=uv*float2(1.24,1.58)+float2(Seconds*.009,Seconds*.002);
+float cirrus=cl.fb(p*float2(1.28,1.76)+18.);
+float billow=cl.fb(p+cirrus*.68);
+float density=smoothstep(.475-Squall*.39,.755-Squall*.37,billow+.16*(cirrus-.46));
+float dawn=saturate(1.5-abs(HourAngle-6.25)) + saturate(1.5-abs(HourAngle-18.1));
+float3 horizon=lerp(float3(.50,.677,.885),float3(.86,.722,.63),saturate(dawn*.74+.32*glow));
+float3 sky=lerp(horizon,float3(.015,.078,.195),smoothstep(-.07,.56,el));
+float3 cloud=lerp(float3(.40,.508,.68),float3(1.13,1.13,1.15),saturate((billow-.41)*2.3+.65*glow));
+sky=lerp(sky,cloud,density*smoothstep(.032,.219,el));
+sky+=float3(1.5,1.04,.62)*pow(glow,18.)*(1.-density*.7)+4.*smoothstep(.99978,.99994,glow);
+sky=lerp(sky,float3(.42,.55,.69),Squall*.75);
+float stars=smoothstep(.9975,1.,cl.hash(floor(uv*174.)))*smoothstep(.06,.55,el)*(1-density)*.85;
+return lerp(lerp(float3(.032,.055,.105),float3(.002,.006,.02),saturate(el*2.5))+stars,sky,Sunlight);

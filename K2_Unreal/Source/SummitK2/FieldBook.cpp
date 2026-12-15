@@ -1,4 +1,31 @@
 #include "Surface.h"
+#include "Engine/Texture2D.h"
+
+void ASpurWalker::BakeMap(int32 Index,double Width){
+ int Key=Index+(Long?10:0);
+ if(Sheet&&SheetIndex==Key)return;
+ SheetIndex=Key;
+ constexpr int W=1000,H=460;
+ auto Low=Stops[Index-1],High=Stops[Index];
+ double DX=(High.X-Low.X)/(W-1),DY=2*Width/(H-1),Contour=Long?4000.:300.;
+ TArray<FColor> Pixels; Pixels.SetNumUninitialized(W*H);
+ for(int Row=0;Row<H;Row++)for(int Col=0;Col<W;Col++){
+    double X=Low.X+DX*Col,Y=Row*DY-Width;
+    double E=Z(X,Y);
+    V3 N=Normal(V3(X,Y,E));
+    float Hill=Sat(.46+(N|V3(.32,-.76,.48))*.62);
+    float Level=Sat((E-Low.Z)/FMath::Max(10.,High.Z-Low.Z));
+    auto C=FMath::Lerp(FLinearColor(.055,.145,.176),FLinearColor(.66,.785,.802),Level*.8+.1);
+    C*=.21+.98*Hill;
+    if(N.Z<.52)C=FMath::Lerp(C,FLinearColor(.128,.103,.09),.45f);
+    int M=FMath::FloorToInt(E/Contour);
+    if(M!=FMath::FloorToInt(Z(X-DX*.65,Y)/Contour)||M!=FMath::FloorToInt(Z(X,Y-DY*.82)/Contour))C*=M%5?.59f:.29f;
+    if(Col%125==0||Row%92==0)C=FMath::Lerp(C,FLinearColor(.85,.87,.83),.18f);
+    Pixels[Col+W*Row]=C.ToFColorSRGB();
+ }
+ Sheet=UTexture2D::CreateTransient(W,H,PF_B8G8R8A8,NAME_None,TConstArrayView64<uint8>((const uint8*)Pixels.GetData(),Pixels.Num()*sizeof(FColor)));
+ Sheet->SRGB=true;Sheet->NeverStream=true;Sheet->UpdateResource();
+}
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -7,17 +34,19 @@
 void ASpurHUD::DrawHUD(){
  Super::DrawHUD();
  auto* P=Cast<ASpurWalker>(GetOwningPawn());if(!P||!P->Initialized||P->Remote||!Canvas)return;
+ if(P->Front){P->RenderFront(this,Canvas);return;}
+ if(P->Quiet&&!P->Panel&&P->Entrapped<=0&&P->Phase!=EPhase::Knockout&&P->Phase!=EPhase::Finish)return;
  float W=Canvas->ClipX,H=Canvas->ClipY,S=FMath::Min(W/1440,H/810);
  float X=W/S,Y=H/S;
  FLinearColor Ink(.009,.022,.037,.91),White(.96,.982,1),Frost(.6,.76,.82),Orange(1,.38,.085),Sky(.12,.84,.81),Dim(.1,.21,.27,.78);
  auto Box=[&](float A,float B,float C,float D,FLinearColor Color){DrawRect(Color,A*S,B*S,C*S,D*S);};
  auto Txt=[&](FString T,float A,float B,float Size,FLinearColor Color){
-   UFont* Font=GEngine->GetLargeFont();float TW,TH;GetTextSize(TEXT("MW"),TW,TH,Font,1);
+   UFont* Font=P->MenuFace?P->MenuFace.Get():GEngine->GetLargeFont();float TW,TH;GetTextSize(TEXT("MW"),TW,TH,Font,1);
    DrawText(T,Color,A*S,B*S,Font,Size*S/FMath::Max(1.f,TH),false);
  };
  auto Line=[&](float A,float B,float C,float D,FLinearColor Color,float R=1.5){DrawLine(A*S,B*S,C*S,D*S,Color,R*S);};
  auto Timer=[](float T){return FString::Printf(TEXT("%02d:%02d:%02d"),int(T)/3600,int(T/60)%60,int(T)%60);};
- int Alt=P->Long?5150+FMath::RoundToInt(P->Feet.Z/30.):4963+FMath::RoundToInt(P->Feet.Z/100.);
+ int Alt=P->Long?5150+FMath::RoundToInt(P->Feet.Z/100.):4963+FMath::RoundToInt(P->Feet.Z/100.);
  FString Time=FString::Printf(TEXT("%02d:%02d"),int(P->Hour),int(P->Hour*60)%60);
  if(P->Inside){Box(0,0,X,Y,FLinearColor(.19,.06,.01,.14));}
  Box(32,29,326,76,Ink);Box(32,29,4,76,Orange);
@@ -44,10 +73,19 @@ void ASpurHUD::DrawHUD(){
    }
  }
  auto Banner=[&](const FString& Title,float At,float Size,FLinearColor C){
-   float Width,Height;GetTextSize(Title,Width,Height,GEngine->GetLargeFont(),1);Width=FMath::Min(X-92,Width*Size/FMath::Max(1.f,Height)+42);
+   float Width,Height;GetTextSize(Title,Width,Height,P->MenuFace?P->MenuFace.Get():GEngine->GetLargeFont(),1);Width=FMath::Min(X-92,Width*Size/FMath::Max(1.f,Height)+42);
    Box((X-Width)*.5,At,Width,Size+22,Ink);Txt(Title,(X-Width)*.5+21,At+10,Size,C);
  };
- if(P->Toast>0&&!P->Panel)Banner(P->Message.Left(92),Y*.17,17,White);
+ if(P->Entrapped>0&&!P->Panel){
+    Banner(FString::Printf(TEXT("G halten    /    Freikämpfen   %.0f %%      ·      %.0f s"),100*P->ClearSnow,FMath::CeilToFloat(P->Entrapped)),Y-228,21,Orange);
+    Box(X*.5-150,Y-190,300,6,Ink);Box(X*.5-150,Y-190,300*P->ClearSnow,6,Sky);
+ }else if(P->Warn>3&&!P->Panel){
+    Banner(FString::Printf(TEXT("Schneebruch    /    zurück oder G    ·    %.1f s"),P->Warn-3),Y-231,20,Orange);
+ }else if(P->Scope&&!P->Panel){
+    Line(X/2-15,Y/2,X/2+15,Y/2,Frost);Line(X/2,Y/2-15,X/2,Y/2+15,Frost);
+    Banner(TEXT("Fernglas     /     N loslassen"),Y-120,16,White);
+ }
+ if(P->Toast>0&&!P->Panel)Banner(P->Message.Left(92),Y-173,17,White);
  if(!P->Hint.IsEmpty()&&!P->Panel)Banner(P->Hint,Y-73,16,White);
  if(P->Phase==EPhase::Knockout||P->Phase==EPhase::Finish||P->Panel){
   Box(0,0,X,Y,FLinearColor(.005,.013,.027,.51));
@@ -68,20 +106,24 @@ void ASpurHUD::DrawHUD(){
    int N=P->Long?FMath::Clamp(P->Near+(P->Feet.X>=P->Stops[P->Near].X?1:0),1,5):1;
    V3 Low=P->Stops[N-1],Hi=P->Stops[N];float Span=Hi.X-Low.X;
    auto MX=[&](V3 Q){return A+78+690*Sat((Q.X-Low.X)/Span);};
-   auto MY=[&](V3 Q){return B+301+169*FMath::Clamp(Q.Y/(P->Long?26500.:6600.),-1.,1.);};
-   for(int J=0;J<38;J++){
-     V3 Prev;for(int K=0;K<=114;K++){
-       float T=K/114.f;double XX=Low.X+Span*T,YY=(J-19)*(P->Long?1310.:332.);
-       float Off=P->Z(XX,YY)-FMath::Lerp(Low.Z,Hi.Z,double(T));
-       V3 Q(A+78+690*T,FMath::Clamp(MY(V3(0,YY,0))-Off*(P->Long?.0035:.026),B+122.,B+478.),0);
-       if(K)Line(Prev.X,Prev.Y,Q.X,Q.Y,J%5?Dim:Frost,J%5?.78:1.25);Prev=Q;
-     }
-   }
-   Box(MX(Low)-4,MY(Low)-4,9,9,White);Box(MX(Hi)-5,MY(Hi)-5,11,11,Orange);
-   Txt(N==1?TEXT("Basis"):FString::Printf(TEXT("C%d"),N-1),A+47,B+264,16,White);
-   Txt(P->Long?(N==5?TEXT("K2"):FString::Printf(TEXT("C%d"),N)):TEXT("Zelt"),A+741,B+264,16,Orange);
-   float U=MX(P->Feet),V=MY(P->Feet);V3 D=Forward(P->Look);Box(U-6,V-6,12,12,Sky);Line(U,V,U+D.X*21,V+D.Y*21,Sky,3);
-   Txt(FString::Printf(TEXT("Du  •  türkis             Bergwärts →     /     Etappe %d     /     %.0f m Luftlinie"),N,DistanceXY(P->Feet,Hi)/100),A+50,B+499,16,Frost);
+   double Width=P->Long?FMath::Clamp(Span*.16,24300.,49300.):9500.;
+   auto MY=[&](V3 Q){return B+302+165*FMath::Clamp(Q.Y/Width,-1.,1.);};
+   P->BakeMap(N,Width);
+   DrawTexture(P->Sheet,(A+78)*S,(B+137)*S,690*S,330*S,0,0,1,1);
+   auto Flag=[&](V3 Pt,FString Name,FLinearColor Col){
+      float U=MX(Pt),V=MY(Pt);
+      Box(U-5,V-5,10,10,Col);Line(U,V-5,U,V-28,Col,2);
+      Box(U-35,V-54,70,26,Ink);Txt(Name,U-24,V-50,15,Col);
+   };
+   Flag(Low,N==1?TEXT("Basis"):FString::Printf(TEXT("C%d"),N-1),White);
+   Flag(Hi,P->Long?(N==5?TEXT("K2"):FString::Printf(TEXT("C%d"),N)):TEXT("Zelt"),Orange);
+   float U=MX(P->Feet),V=MY(P->Feet);
+   V3 D=V3(Forward(P->Look).X*690/Span,Forward(P->Look).Y*165/Width,0).GetSafeNormal();
+   Line(U,V,U+D.X*25,V+D.Y*25,Ink,6);Line(U,V,U+D.X*25,V+D.Y*25,Sky,3);
+   Box(U-7,V-7,14,14,Ink);Box(U-4,V-4,8,8,Sky);
+   Txt(FString::Printf(TEXT("Etappe %d      /      Höhenlinien alle %d m      /      Querachse vergrößert"),N,P->Long?40:3),A+78,B+103,16,Frost);
+   Txt(FString::Printf(TEXT("Dein Standort   /   %.0f m zum oberen Lager"),DistanceXY(P->Feet,Hi)/100),A+78,B+488,16,Sky);
+   Txt(TEXT("Bergwärts    >"),A+658,B+488,16,White);
   }else if(P->Panel==2){
    Title(FString::Printf(TEXT("Rucksack    /    %d von 24 Lastpunkten"),P->Weight()));
    for(int I=0;I<10;I++){
@@ -98,6 +140,13 @@ void ASpurHUD::DrawHUD(){
    Row(FString::Printf(TEXT("Kraft %.0f    Wärme %.0f    Proviant %d"),P->Reserve,P->Heat,P->Snacks),5);
    Row(FString::Printf(TEXT("Wasser %.0f %%      Zusatzvorrat %.0f %%    %s"),P->Drink,P->Oxygen,P->Breathing?TEXT("aktiv"):TEXT("geschlossen")),6);
    if(!P->Long)Row(TEXT("Leertaste    Wechsel zwischen Automatik, Sonne, Sturm und Nacht"),8);
+   if(P->Long){
+     Row(TEXT("Windvorschau     jetzt                                     + 5 min"),7);
+     for(int I=0;I<60;I++){
+       float Q=Sat((P->WindAt(P->Clock+I*5)-.48)*1.7);
+       Box(A+44+I*8,B+447-Q*47,6,5+Q*47,Q>.73?Orange:Sky);
+     }
+   }
    Row(P->Story.Left(69),10);
   }else if(P->Panel==4){
    Title(TEXT("Feldbuch    /    Bedienung"));
@@ -106,12 +155,14 @@ void ASpurHUD::DrawHUD(){
    Row(TEXT("Links und rechts klicken, dann W belasten. Abwechselnd neu greifen."),3);
    Row(TEXT("A / D   seitlich     S   hinab     Alt + Klick   Fuß     Leertaste   Ausstieg"),4);
    Row(TEXT("R   Seilschaft     T   Nina wartet     G   stabilisieren oder helfen"),5);
+   Row(TEXT("K   G94 verwenden      N halten   Fernglas G93      G halten   freikämpfen"),6);
    Row(TEXT("E   im Zelt sichern     F6   laden     Z   im Hochlager schlafen"),7);
    Row(TEXT("F2   Übung / Expedition neu     F7   Lager IV     P   Pause"),8);
    Row(TEXT("B  Wetter    V  essen    M  Karte    I  Inventar    J  trinken    O  Sauerstoff"),9);
+   Row(TEXT("F10   HUD aus / ein     Pos1 im Pausenmenü   Hauptmenü"),10);
    Row(TEXT("Spielsimulation. Keine Anleitung für eine reale Besteigung."),11);
   }else{
-   Title(TEXT("Expeditionspause"));Row(TEXT("P    Fortsetzen"),1);Row(TEXT("R    Zurück zum Lager"),3);Row(TEXT("Enter    Spiel schließen"),5);
+   Title(TEXT("Expeditionspause"));Row(TEXT("P    Fortsetzen"),1);Row(TEXT("R    Zurück zum Lager"),3);if(P->GetNetMode()==NM_Standalone)Row(TEXT("Pos1   Hauptmenü     /     ungesicherter Fortschritt geht verloren"),5);Row(TEXT("Enter   Spiel schließen"),7);
   }
  }
 }

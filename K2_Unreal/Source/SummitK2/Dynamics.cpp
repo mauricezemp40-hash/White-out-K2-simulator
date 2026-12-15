@@ -1,0 +1,132 @@
+#include "Surface.h"
+
+// Integrate velocity in cm/s. The field and its triangles are shared by the
+// player, hand probes and camera. Use substeps for fast contacts at ice lips.
+void ASpurWalker::FallMotion(float Dt){
+ if(Phase==EPhase::Hang&&!HasRope()){Change(EPhase::Drop);return;}
+ FallAge+=Dt;Arrest=FMath::Max(0.f,Arrest-Dt);
+ int Iter=FMath::Clamp(FMath::CeilToInt(Velocity3D.Size()*Dt/9.),1,10);
+ double D=Dt/Iter;
+ for(int K=0;K<Iter;K++){
+   V3 Gravity(0,0,-981);
+   if(Phase==EPhase::Hang)Velocity3D*=FMath::Exp(-2.35*D);
+   Velocity3D+=(Gravity-Velocity3D*(Velocity3D.Size()*.000024))*D;
+   V3 Next=Feet+Velocity3D*D;
+   if(HasRope()){
+     V3 Radius=Next-Snag;
+     double Span=Radius.Size();
+     Tension=Sat((Span-Tether+18)/53.);
+     if(Span>Tether){
+       V3 N=Radius/Span;
+       double Out=FMath::Max(0.,Velocity3D|N);
+       double Load=FMath::Clamp((Span-Tether)*81.+Out*13.,0.,7800.);
+       Velocity3D-=N*(Load*D);
+       if(Span>Tether+45.){Next=Snag+N*(Tether+45.);Velocity3D-=N*FMath::Max(0.,Velocity3D|N);}
+       if(Phase!=EPhase::Hang&&StartDrop.Z-Next.Z>52){
+         Change(EPhase::Hang);Say(TEXT("Seil hält    /    G   hochziehen"),5);Sound(4);
+       }
+     }
+   }
+   Next.X=FMath::Clamp(Next.X,double(X0+100),double(X0+NX*Cell-100));
+   Next.Y=FMath::Clamp(Next.Y,double(Y0+100),double(Y0+NY*Cell-100));
+   float Floor=FloorAt(Next);
+   if(Next.Z<=Floor+.5){
+     V3 N=Normal(Next);
+     if(Floor-Z(Next)>1)N=V3::UpVector;
+     double Collision=FMath::Max(0.,-(Velocity3D|N));
+     Velocity3D+=N*Collision;
+     if(Collision>380){
+        Impact=Sat(Collision/940.);
+        Health-=FMath::Max(0.,Collision-568.)*.154;
+        Sound(5,.36f+.48f*Impact);
+     }
+     Next.Z=Floor;
+     if(Health<=0){Feet=Next;Change(EPhase::Knockout);return;}
+     double Resistance=Arrest>0?2650.:N.Z>.84?795.:N.Z>.62?422.:148.;
+     double SpeedNow=Velocity3D.Size();
+     Velocity3D*=FMath::Max(0.,1.-Resistance*D/FMath::Max(1.,SpeedNow));
+     if(Phase!=EPhase::Hang){
+       if((N.Z>.7&&Velocity3D.Size()<100.)||(Arrest>0&&N.Z>.39&&Velocity3D.Size()<130.)){
+         bool Caught=Arrest>0;
+         Feet=Safe=Next;Change(EPhase::Walk);Speed=0;
+         if(Caught)Say(TEXT("Rutscher gestoppt"));return;
+       }
+       if(Phase==EPhase::Drop){Phase=EPhase::Slide;PhaseTime=0;}
+     }
+   }
+   Feet=Next;FallSpeed=FMath::Max(0.f,float(-Velocity3D.Z));
+ }
+}
+void ASpurWalker::ClimbFeet(float Dt){
+ if(Phase!=EPhase::Climb)return;
+ for(int I=0;I<2;I++){
+   auto& H=Shoes[I];
+   if(H.Timer>0)continue;
+   if(H.Held&&FMath::Abs(H.Contact.Z-Feet.Z-18)<25&&DistanceXY(H.Contact,Feet)<74)continue;
+   H.Held=false;
+   V3 ProbePos=Feet+Forward(Heading+90)*((I?1:-1)*17+FootBias*9);
+   for(float Dz:{32.f,23.f,15.f,8.f}){
+     V3 P;
+     if(TraceIce(ProbePos,Feet.Z+Dz,P)&&DistanceXY(P,ProbePos)<65){
+       H.Held=true;H.Contact=P;H.Timer=.16;break;
+     }
+   }
+ }
+}
+void ASpurWalker::RegisterCamps(){
+ CampBodies.Reset();
+ auto Add=[&](V3 Center,float Radius){V3 P=Land(Center);CampBodies.Emplace(P.X,P.Y,P.Z,Radius);};
+ // Measured centres and footprints of the tents imported with the original camp.
+ for(auto V:TArray<V3>{{3,-6,1.69},{10,-8,1.58},{14,-3,1.6},{-3,8,1.58},{-5,-7,1.59},{16,-17,1.48},{22,-17,1.5},{28,-15,1.49},{16,11,1.4},{22,12,1.51},{28,17,1.6},{9,10,2.8},{-4,-3,1.64}})Add(V3(V.X,V.Y,0)*100,V.Z*100);
+ for(int I=1;I<Stops.Num()&&I<5;I++){
+   auto P=Stops[I];
+   Add(P+V3(165,-418,0),166); Add(P+V3(-350,635,0),166);
+   for(int K=0;K<4;K++)Add(P+V3(-382+K*86,-457-15*K,0),41);
+   for(int K=0;K<6;K++)Add(P+V3(-120+K*53,520+63*FMath::Sin(float(K)*4.1f),0),20);
+ }
+}
+bool ASpurWalker::PushCamp(V3& Point,double Radius)const{
+ bool Hit=false;
+ for(const auto& O:CampBodies){
+    if(FMath::Abs(O.X-Point.X)>O.W+Radius||FMath::Abs(O.Y-Point.Y)>O.W+Radius)continue;
+    if(Point.Z>O.Z+(O.W<55?90:182)||Point.Z<O.Z-155)continue;
+    V3 D(Point.X-O.X,Point.Y-O.Y,0);
+    if(D.SizeSquared()>=FMath::Square(O.W+Radius))continue;
+    if(D.SizeSquared()<.1)D=V3::RightVector;
+    Point+=D.GetSafeNormal()*(O.W+Radius-D.Size());
+    Hit=true;
+ }
+ return Hit;
+}
+void ASpurWalker::TestDynamics(){
+ V3 InTent(320,-600,0);
+
+ auto Result=[](bool Ok,const TCHAR* Label){UE_LOG(LogTemp,Display,TEXT("K2TEST %s %s"),Label,Ok?TEXT("PASS"):TEXT("FAIL"));};
+ Result(PushCamp(InTent,26)&&DistanceXY(InTent,V3(300,-600,0))>190,TEXT("tent-contact"));
+ auto Run=[&](int Steps){for(int J=0;J<Steps;++J)Step(1.f/90);};
+ auto Begin=[&](double H,double V){
+   Respawn();Dir=V3::ForwardVector;Wish=V3::ZeroVector;
+   Feet+=Up(H);Speed=V;Change(EPhase::Drop);
+ };
+ Begin(86,160);Run(20);
+ Result(Feet.X>23&&Velocity3D.Z<-200&&Feet.Z>40,TEXT("ballistic-momentum"));
+ Run(100);Result(Phase==EPhase::Walk&&Health==100,TEXT("soft-landing"));
+ Begin(390,0);Run(150);Result(Health<95&&Health>0&&Phase==EPhase::Walk,TEXT("impact"));
+ Begin(1410,0);Run(240);Result(Phase==EPhase::Knockout,TEXT("fatal-impact"));
+ Respawn();Nina=Feet;Linked=true;Safe=Feet;Feet+=Up(710);Change(EPhase::Drop);
+ Snag=Feet+V3(-150,0,10);Tether=225;Run(145);
+ Result(Phase==EPhase::Hang&&V3::Dist(Feet,Snag)<=270.1&&Feet.Z>420,TEXT("rope-catch"));
+ Help();Result(Phase==EPhase::Walk&&Feet.Equals(Safe,1),TEXT("haul"));
+ Begin(12,365);Help();Run(43);Result(Phase==EPhase::Walk&&Feet.X<130,TEXT("slide-brake"));
+ Respawn();
+ auto Avalanche=[&](){ReleaseSite=Feet;Warn=3.05;Hazard(.06);};
+ Help();Avalanche();Result(Entrapped<=0&&Health==100&&Reserve<100,TEXT("brace"));
+ Respawn();Avalanche();Result(Entrapped>17&&Phase==EPhase::Walk,TEXT("snowbank"));
+ Digging=true;for(int i=0;i<69;i++)Hazard(.05);
+ Result(Entrapped==0&&Health>0&&Drift->GetNumSections()==0,TEXT("dig-out"));
+ Respawn();Avalanche();for(int i=0;i<370;i++)Hazard(.05);
+ Result(Phase==EPhase::Knockout,TEXT("snow-timeout"));
+ Respawn();Health=25;Inventory.AddUnique(93);Treat();Treat();Treat();
+ Result(Health==89&&Dressings==0,TEXT("limited-first-aid"));
+ Inventory.Remove(93);Dressings=2;Respawn();
+}

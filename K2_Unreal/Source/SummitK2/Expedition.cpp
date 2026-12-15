@@ -25,15 +25,19 @@ void ASpurWalker::Crest(){
 }
 void ASpurWalker::Input(float Dt){
  auto* PC=Cast<APlayerController>(GetController());if(!PC)return;
+ Scope=Digging=false;
+ if(Front){FrontInput(Dt);return;}
  auto Tap=[&](FKey Key){return PC->WasInputKeyJustPressed(Key);};
  auto Held=[&](FKey Key){return PC->IsInputKeyDown(Key);};
  auto Toggle=[&](int Id){Panel=Panel==Id?0:Id;};
  if(Tap(EKeys::Escape)||Tap(EKeys::P)||Tap(EKeys::Gamepad_Special_Right)){Panel=Panel?0:5;return;}
+ if(Tap(EKeys::F10))Quiet=!Quiet;
  if(Tap(EKeys::M))Toggle(1);
  if(Tap(EKeys::I)||Tap(EKeys::Tab))Toggle(2);
  if(Tap(EKeys::B))Toggle(3);
  if(Tap(EKeys::H)||Tap(EKeys::F1))Toggle(4);
  if(Panel){
+   if(Panel==5&&Tap(EKeys::Home)&&GetNetMode()==NM_Standalone){Panel=0;ShowFront(true);return;}
    if(Panel==5&&Tap(EKeys::Enter)){PC->ConsoleCommand(TEXT("quit"));return;}
    if(Panel==5&&Tap(EKeys::R)){Respawn();Panel=0;}
    if(Panel==2&&Gear.Num()){
@@ -57,17 +61,26 @@ void ASpurWalker::Input(float Dt){
    if(Tap(EKeys::F6)){Save(true);return;}
    if(Tap(EKeys::F7)){HighCamp();return;}
  }
+ if(Entrapped>0){
+   Digging=Held(EKeys::G)||Held(EKeys::Gamepad_FaceButton_Top);
+   Wish=V3::ZeroVector;Running=false;return;
+ }
+ if(Tap(EKeys::K)){Treat();return;}
  if(Tap(EKeys::L))Light=!Light;
  if(Tap(EKeys::C))Glasses=!Glasses;
  if(Tap(EKeys::Q))Shoulder=!Shoulder;
  if(Tap(EKeys::LeftControl))Detail=!Detail;
  float DX,DY;PC->GetInputMouseDelta(DX,DY);
- Look=FRotator::NormalizeAxis(Look+DX*.138+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX)*120*Dt);
- Pitch=FMath::Clamp(Pitch+DY*.124f+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY)*80*Dt,-72.f,65.f);
+ if(Held(EKeys::N)&&Phase==EPhase::Walk&&!Inside&&Inventory.Contains(92)){
+    Scope=true;DX*=.22f;DY*=.22f;Wish=V3::ZeroVector;Running=false;
+ }else if(Tap(EKeys::N)&&!Inventory.Contains(92))Say(TEXT("G93   /   Fernglas fehlt"));
+ Look=FRotator::NormalizeAxis(Look+DX*.138*Sensitivity+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX)*120*Dt);
+ Pitch=FMath::Clamp(Pitch+DY*.124f*Sensitivity*(Invert?-1:1)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY)*80*Dt,-72.f,65.f);
+ if(Scope)return;
  if(Tap(EKeys::F)||Tap(EKeys::Gamepad_FaceButton_Right)){Interact();return;}
  if(Inside){
    if(Tap(EKeys::E))Save(false);
-   if(Tap(EKeys::Z)&&Long){Hour=FMath::Fmod(Hour+5.f,24.f);Drink=Heat=Breath=Reserve=100;Health=FMath::Min(100.f,Health+25);LastLight=-1;Say(TEXT("Fünf Stunden geruht"));}
+   if(Tap(EKeys::Z)&&Long){if(GetNetMode()==NM_Standalone)Hour=FMath::Fmod(Hour+5.f,24.f);Drink=Heat=Breath=Reserve=100;Health=FMath::Min(100.f,Health+25);LastLight=-1;Say(GetNetMode()==NM_Standalone?TEXT("Fünf Stunden geruht"):TEXT("Im Lager erholt"));}
    return;
  }
  if(Tap(EKeys::R)||Tap(EKeys::Gamepad_DPad_Up))Link();
@@ -101,13 +114,15 @@ void ASpurWalker::Tick(float Dt){
    if(GetWorld()->GetFirstPlayerController()->GetPawn()==this)Remote=false;
    Stage=GetWorld()->SpawnActor<AActor>();
    Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/K2/Materials/M_Transfer"));
-   Snow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/K2/Materials/M_Spur"));
+   Snow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/K2/Materials/M_Ridge"));
    LoadBody();
    if(!Remote){
      auto* PC=Cast<APlayerController>(GetController());
      if(PC){PC->SetInputMode(FInputModeGameOnly());PC->bShowMouseCursor=false;PC->SetViewTarget(this);}
      QA=FParse::Param(FCommandLine::Get(),TEXT("K2Probe"));
-     LoadWorld();SetTour(FParse::Param(FCommandLine::Get(),TEXT("Expedition")));
+     LoadWorld();SetTour(FParse::Param(FCommandLine::Get(),TEXT("Expedition"))||(!QA&&!FParse::Param(FCommandLine::Get(),TEXT("Training"))));
+     if(!QA)Options(false);
+     if(GetNetMode()==NM_Standalone&&((!QA&&!FParse::Param(FCommandLine::Get(),TEXT("Training"))&&!FParse::Param(FCommandLine::Get(),TEXT("Expedition")))||FParse::Param(FCommandLine::Get(),TEXT("K2Front"))))ShowFront(true);
      UE_LOG(LogTemp,Display,TEXT("K2TEST startup poses=%d routes=%d gear=%d events=%d limbs=%d mode=%d"),Motion.Num(),Passes.Num(),Gear.Num(),Events.Num(),Limbs.Num(),int(GetNetMode()));
    }
    Initialized=true;
@@ -117,9 +132,21 @@ void ASpurWalker::Tick(float Dt){
    Feet=FMath::VInterpTo(Feet,PeerFeet,Dt,17);Heading=PeerHeading;Stride+=Dt*PeerSpeed/230;Clock+=Dt;Animate(Dt,false);return;
  }
  if(QA){Probe(Dt);}else Input(Dt);
+ if(Front){
+   Intro+=Dt;
+   if(Intro<=Dt*1.1){WeatherTick(.01);Effects(.01);}
+   return;
+ }
  if(Panel&&GetNetMode()==NM_Standalone)return;
  if(Panel)Wish=V3::ZeroVector;
  Age+=Dt;Clock+=Dt;Toast-=Dt;
+ if(GetNetMode()!=NM_Standalone && GetWorld()->GetGameState())
+ {
+   const float SharedClock=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+   if(SharedClock<Clock-.3f){NextNet=0;LastLight=-1;}
+   Clock=SharedClock;
+   Hour=FMath::Fmod(7.45f+Clock*(Long?.0035f:.013f),24.f);
+ }
  WeatherTick(Dt);
  Debt+=Dt;
  while(Debt>=1.f/90){Step(1.f/90);Debt-=1.f/90;}
@@ -131,17 +158,30 @@ void ASpurWalker::Tick(float Dt){
 }
 void ASpurWalker::CalcCamera(float Dt,FMinimalViewInfo& Info){
  if(!Initialized||Remote){Super::CalcCamera(Dt,Info);return;}
+ if(Front){
+   float Arc=FMath::Sin(Intro*.046);
+   Info.Location=V3(1040000+Arc*12600,-393000,211000+Arc*5400);
+   Info.Rotation=FRotator(11.4,101.+Arc*.84,0);Info.FOV=55;
+   return;
+ }
  float Zoom=Detail?253:OnWall()?396:Running?539:487;
- float Angle=Pitch-(Down&&OnWall()?14:0);
+ float Angle=Pitch-(Down&&OnWall()?14:0)-(NoShake?0:Impact*3.5f);
  FRotator Rot(Angle,Look,0);
  V3 Aim=Feet+Up(OnWall()?113:138)+Forward(Look+90)*(Shoulder?-48:48);
  auto Eye=Aim-Rot.Vector()*Zoom;
  if(!Inside){
-   for(int I=1;I<=32;I++){V3 P=FMath::Lerp(Aim,Eye,I/32.);if(P.Z<Z(P)+19){Eye=FMath::Lerp(Aim,Eye,(I-1)/32.);break;}}
+   for(int I=1;I<=32;I++){V3 P=FMath::Lerp(Aim,Eye,I/32.);if(P.Z<Z(P)+19||(NearDist<4000&&PushCamp(P,6))){Eye=FMath::Lerp(Aim,Eye,(I-1)/32.);break;}}
+   if((Eye-Aim).Size()<157){
+      // Raise the shoulder in a confined slot before letting the lens reach the body.
+      V3 High=Aim-Forward(Look)*169+Up(105);
+      High.Z=FMath::Max(Z(High)+32.,High.Z);
+      Eye=High;Rot=(Aim-High).Rotation();
+   }
    Eye.Z=FMath::Max(Eye.Z,Z(Eye)+26.);
  }else{Eye=Feet+Up(87);Rot.Pitch=FMath::Clamp(Pitch,-55.f,33.f);}
- Info.Location=Eye;Info.Rotation=Rot;TargetFov=FMath::FInterpTo(TargetFov,Detail?59.f:Running?85.f:78.f,Dt,5.f);Info.FOV=TargetFov;
+ if(Scope){Eye=Feet+Up(174)+Forward(Look)*48;Eye.Z=FMath::Max(Eye.Z,Z(Eye)+18.);Rot=FRotator(Pitch,Look,0);}
+ Info.Location=Eye;Info.Rotation=Rot;TargetFov=FMath::FInterpTo(TargetFov,Scope?16.f:Entrapped>0?56.f:Detail?59.f:Running?85.f:78.f,Dt,5.f);Info.FOV=TargetFov;
  Info.PostProcessBlendWeight=1;Info.PostProcessSettings.bOverride_VignetteIntensity=true;
- Info.PostProcessSettings.VignetteIntensity=Glasses?.67f:.33f;
+ Info.PostProcessSettings.VignetteIntensity=Entrapped>0||Scope?.92f:Glasses?.67f:.33f;
  Info.PostProcessSettings.bOverride_AutoExposureBias=true;Info.PostProcessSettings.AutoExposureBias=Glasses?-.85f:0;
 }
