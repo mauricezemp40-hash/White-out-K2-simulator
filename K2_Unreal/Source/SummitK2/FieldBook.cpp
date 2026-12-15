@@ -2,7 +2,7 @@
 #include "Engine/Texture2D.h"
 
 void ASpurWalker::BakeMap(int32 Index,double Width){
- int Key=Index+(Seam?20:Long?10:0);
+ int Key=Index+(Veyra?30:Seam?20:Long?10:0);
  if(Sheet&&SheetIndex==Key)return;
  SheetIndex=Key;
  constexpr int W=1000,H=460;
@@ -11,6 +11,7 @@ void ASpurWalker::BakeMap(int32 Index,double Width){
  TArray<FColor> Pixels; Pixels.SetNumUninitialized(W*H);
  for(int Row=0;Row<H;Row++)for(int Col=0;Col<W;Col++){
     double X=Low.X+DX*Col,Y=Row*DY-Width;
+    if(Veyra){X=-17000+Col*601.;Y=-65000+Row*601.;Contour=10000;DX=DY=601;High.Z=336600;Low.Z=0;}
     double E=Z(X,Y);
     V3 N=Normal(V3(X,Y,E));
     float Hill=Sat(.46+(N|V3(.32,-.76,.48))*.62);
@@ -46,14 +47,18 @@ void ASpurHUD::DrawHUD(){
  };
  auto Line=[&](float A,float B,float C,float D,FLinearColor Color,float R=1.5){DrawLine(A*S,B*S,C*S,D*S,Color,R*S);};
  auto Timer=[](float T){return FString::Printf(TEXT("%02d:%02d:%02d"),int(T)/3600,int(T/60)%60,int(T)%60);};
- int Alt=P->Long?5150+FMath::RoundToInt(P->Feet.Z/100.):4963+FMath::RoundToInt(P->Feet.Z/100.);
+ int Alt=P->Veyra?4120+FMath::RoundToInt(P->Feet.Z/100.):P->Long?5150+FMath::RoundToInt(P->Feet.Z/100.):4963+FMath::RoundToInt(P->Feet.Z/100.);
  FString Time=FString::Printf(TEXT("%02d:%02d"),int(P->Hour),int(P->Hour*60)%60);
  if(P->Inside){Box(0,0,X,Y,FLinearColor(.19,.06,.01,.14));}
  Box(32,29,326,76,Ink);Box(32,29,4,76,Orange);
- Txt(FString::Printf(TEXT("%d m"),Alt),51,41,28,White);Txt(P->Long?TEXT("ABRUZZENGRAT"):P->Seam?TEXT("BLAUE NAHT"):TEXT("TRAINING"),190,45,15,Orange);
+ Txt(FString::Printf(TEXT("%d m"),Alt),51,41,28,White);Txt(P->Veyra?(P->TrainingV?TEXT("VEYRA  /  ÜBUNG"):TEXT("VEYRA")):P->Long?TEXT("ABRUZZENGRAT"):P->Seam?TEXT("BLAUE NAHT"):TEXT("TRAINING"),190,45,15,Orange);
  Txt(P->Place.Left(32),52,76,16,Frost);
  Box(X-286,29,254,49,Ink);Txt(Time,X-267,43,19,White);
  Txt(FString::Printf(TEXT("NW   %.0f km/h"),P->Wind),X-169,43,17,P->Wind>40?Orange:Frost);
+ if(P->Veyra&&!P->Panel){
+   Box(X-286,79,254,28,Ink);
+   Txt(FString::Printf(TEXT("Kurs   %03d°    /    %s"),int(FRotator::ClampAxis(P->Look)),P->Careful?TEXT("Vorsichtig"):P->BagOn?TEXT("Gepäck dabei"):TEXT("Ohne Gepäck")),X-267,84,15,Sky);
+ }
  float Y0=Y-134;
  Box(32,Y0,223,107,Ink);
  auto Meter=[&](const TCHAR* Name,float V,float B,FLinearColor Col){
@@ -103,7 +108,7 @@ void ASpurHUD::DrawHUD(){
   float A=X*.5-430,B=Y*.5-300; Box(A,B,860,600,Ink);Box(A,B,860,4,Orange);
   auto Row=[&](FString T,int K){Txt(T,A+43,B+108+K*36,18,White);};
   auto Title=[&](FString T){Txt(T,A+40,B+32,35,White);Box(A+40,B+88,780,1,Dim);};
-  Txt(TEXT("SUMMIT   /   WHITEOUT       +      K2"),A+42,B+550,14,Orange);
+  Txt(P->Veyra?TEXT("SUMMIT WHITEOUT    /    VEYRA"):TEXT("SUMMIT   /   WHITEOUT       +      K2"),A+42,B+550,14,Orange);
   if(P->Phase==EPhase::Finish||P->Phase==EPhase::Knockout){
    bool Alive=P->Phase==EPhase::Finish;
    Title(Alive?(P->DidTurn?TEXT("Zurück im Basislager"):TEXT("Sichere Umkehr")):TEXT("Expedition unterbrochen"));
@@ -113,6 +118,73 @@ void ASpurHUD::DrawHUD(){
    Row(Alive?TEXT("Enter    Neue Runde"):TEXT("Enter    Letzter Stand"),10);return;
   }
   Txt(TEXT("Erneut drücken zum Schließen"),A+544,B+550,14,Frost);
+  if(P->Veyra&&P->Panel==1){
+   Title(TEXT("Veyra    /    Südwand"));
+   P->BakeMap(1,0);
+   float U=A+42,V=B+119;
+   DrawTexture(P->Sheet,U*S,V*S,776*S,357*S,0,0,1,1);
+   auto XY=[&](V3 Q){return FVector2D(U+776*Sat((Q.X+17000)/601000.),V+357*Sat((Q.Y+65000)/276460.));};
+   auto Route=[&](int a,int b,bool AltPath){
+      FVector2D Start=XY(P->Marks[a]),End=XY(P->Marks[b]);
+      int N=AltPath?FMath::Max(2,int((End-Start).Size()/9.)):1;
+      for(int i=0;i<N;i++){
+        auto L=FMath::Lerp(Start,End,double(i)/N),R=FMath::Lerp(Start,End,(i+(AltPath?.52:1.))/N);
+        Line(L.X,L.Y,R.X,R.Y,Ink,AltPath?3:5);Line(L.X,L.Y,R.X,R.Y,AltPath?White:Orange,AltPath?1.4:2.5);
+      }
+   };
+   for(int i=0;i<10;i++){
+     Route(P->Forks[i].X,i+26,true);Route(i+26,P->Forks[i].Y,true);
+     auto Q=XY(P->Marks[26+i]);Box(Q.X-9,Q.Y-9,18,18,Ink);
+     Txt(FString::FromInt(i+1),Q.X-(i==9?6:3),Q.Y-9,14,White);
+   }
+   for(int i=1;i<26;i++)Route(i-1,i,false);
+   for(int i=0;i<26;i++){
+     auto Q=XY(P->Marks[i]);bool Camp=i%5==0;
+     int r=Camp?6:3;Box(Q.X-r-1,Q.Y-r-1,r*2+2,r*2+2,Ink);Box(Q.X-r,Q.Y-r,r*2,r*2,Camp?Orange:White);
+     if(Camp){
+       float a=FMath::Clamp(float(Q.X-49),U,U+659),b=Q.Y+(Q.Y<V+60||i==25||i==5?14:-35);
+       Box(a,b,117,22,Ink);Txt(P->Names[i],a+6,b+2,14,White);
+     }
+   }
+   auto Pos=XY(P->Feet);
+   V3 D=Forward(P->Look)*23;
+   if(!P->BagOn){auto Q=XY(P->BagPos);Box(Q.X-6,Q.Y-6,12,12,FLinearColor(1,.14,.12));}
+   Line(Pos.X,Pos.Y,Pos.X+D.X,Pos.Y+D.Y,Ink,6);Line(Pos.X,Pos.Y,Pos.X+D.X,Pos.Y+D.Y,Sky,3);
+   Box(Pos.X-7,Pos.Y-7,14,14,Ink);Box(Pos.X-4,Pos.Y-4,8,8,Sky);
+   Txt(TEXT("NORD    >      /      100 m Höhenlinien"),A+540,B+48,16,Frost);
+   Txt(TEXT("Hauptweg     /     gestrichelt    Varianten     /     Türkis    Standort     /     Rot    Gepäck"),U,B+483,16,Frost);
+   int closest=26;for(int i=27;i<36;i++)if(V3::Dist(P->Feet,P->Marks[i])<V3::Dist(P->Feet,P->Marks[closest]))closest=i;
+   Txt(FString::Printf(TEXT("Nahe Variante    %d   %s     ·     %.0f m     /     Blick   %03d°"),closest-25,*P->Names[closest],V3::Dist(P->Feet,P->Marks[closest])/100,int(FRotator::ClampAxis(P->Look))),U,B+510,17,Sky);
+   return;
+  }
+  if(P->Veyra&&P->Panel==2){
+    Title(FString::Printf(TEXT("Ausrüstung    /    %d Lastpunkte"),P->Weight()));
+    Row(P->BagOn?TEXT("Rucksack auf dem Rücken"):FString::Printf(TEXT("Rucksack   %s    /    %.1f m entfernt"),P->BagOpen?TEXT("offen"):TEXT("geschlossen"),V3::Dist(P->Feet,P->BagPos)/100),0);
+    Row(P->Axes[0]?TEXT("Links    Eisgerät"):TEXT("Links    frei"),2);
+    Row(P->Axes[1]?TEXT("Rechts    Eisgerät"):P->Bottle==1?TEXT("Rechts    Flasche"):TEXT("Rechts    frei"),3);
+    Row(FString::Printf(TEXT("Gurt    %d Schrauben     /     Jacke    %d Portionen"),6-P->Pins.Num(),P->Snacks),4);
+    if(P->NearBag()&&P->BagOpen){
+       Row(TEXT("Hauptfach"),6);
+       for(int i=0;i<P->Inventory.Num()&&i<5;i++)if(P->Inventory[i]!=67||P->Bottle==0)Row(P->Gear[P->Inventory[i]],7+i);
+    }else Row(TEXT("I    absetzen oder öffnen       U    aufsetzen"),8);
+    return;
+  }
+  if(P->Veyra&&P->Panel==4){
+    Title(TEXT("Veyra    /    Bedienung"));
+    Row(TEXT("WASD   gehen    Shift   laufen    + Strg   Sprint    C   vorsichtig    Q   Ansicht"),0);
+    Row(TEXT("Leertaste    springen oder aussteigen      F    Zelt oder Kletterstellung"),1);
+    Row(TEXT("1 / 2    Geräte ziehen     Maustasten    kurzer Schlag oder halten und lösen"),2);
+    Row(TEXT("W / S    klettern     A / D    queren     Alt + Klick    Fuß     G    abstützen"),3);
+    Row(TEXT("Tab an der Wand    Schraube     F halten    setzen     F    einhängen     X    lösen"),4);
+    Row(TEXT("R    Nina anseilen      T    warten      G    sichern oder retten"),5);
+    Row(TEXT("I    absetzen, öffnen, schließen     U    aufsetzen     Tab    Ausrüstung"),6);
+    Row(TEXT("E    Flasche nehmen oder übergeben     J    trinken     X    abstellen"),7);
+    Row(TEXT("M    Karte     B    Wetter     L    Lampe     V    essen     F10    HUD"),8);
+    Row(TEXT("F5    im Stand sichern     F6    laden     Z    im Zelt ruhen"),9);
+    Row(TEXT("P    Pause     Pos1 in Pause    Hauptmenü"),10);
+    Row(TEXT("Fiktives Gelände. Keine Anleitung für reale Touren."),11);
+    return;
+  }
   if(P->Panel==1){
    Title(P->Long?TEXT("Abruzzengrat    /    Übersicht"):TEXT("Gletscher    /    Übungsgebiet"));
    int N=P->Long?FMath::Clamp(P->Near+(P->Feet.X>=P->Stops[P->Near].X?1:0),1,5):1;

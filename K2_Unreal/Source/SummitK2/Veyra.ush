@@ -1,0 +1,97 @@
+// R = bedrock, G = exposed ice, B = concavity light. Texture axes are in metres.
+float3 p=LocationWS*0.01;
+float3 n=normalize(Parameters.TangentToWorld[2]);
+float3 w=pow(abs(n),5.0);
+w/=max(.001,w.x+w.y+w.z);
+
+float3 skew=p+float3(.31*p.y,.15*p.z,.32*p.x-.21*p.y);
+float2 a=skew.yz*.19, b=skew.xz*.19, c=skew.xy*.19;
+float3 crag=Texture2DSample(Granite,GraniteSampler,a).rgb*w.x+Texture2DSample(Granite,GraniteSampler,b).rgb*w.y+Texture2DSample(Granite,GraniteSampler,c).rgb*w.z;
+float2 mUV=p.xy+float2(.47,-.36)*p.z;
+float3 macro=Texture2DSample(Stone,StoneSampler,mUV*.028).rgb;
+float2 grainUV=float2(.79*mUV.x+.52*mUV.y,.79*mUV.y-.52*mUV.x);
+float3 fines=Texture2DSample(Stone,StoneSampler,grainUV*.68).rgb;
+float3 sn=Texture2DSample(Firn,FirnSampler,mUV*.177).rgb;
+float3 grit=Texture2DSample(Firn,FirnSampler,grainUV*.81).rgb;
+float height=dot(crag,float3(.28,.55,.17));
+float var=(height-.19)*1.45+(macro.r-.18)*.92+(fines.g-.16)*.42;
+float2 sheets=float2(.76*p.x+.45*p.y, p.z*.77+.16*p.y-.25*p.x);
+float3 face=Texture2DSample(Granite,GraniteSampler,sheets*.018).rgb;
+float3 faults=Texture2DSample(Stone,StoneSampler,sheets*.0068).rgb;
+float structure=dot(face,float3(.2,.65,.15))-.126;
+float broken=(faults.g-.195)*1.42+structure*2.56;
+float rock=smoothstep(.36,.69,Mask.r+var*.88+broken*.68+(1.-saturate(n.z))*.074);
+float ice=(1-rock)*smoothstep(.22,.81,Mask.g+var*.46);
+float snow=1.-ice-rock;
+float strata=.5+.5*sin(dot(p,float3(.4,-.35,2.6))+macro.r*19.+17.*height+broken*4.8);
+float fissure=1.-smoothstep(.028,.13,abs(height-.105+.075*(fines.r-.21)));
+float3 stoneCol=lerp(float3(.021,.027,.041),float3(.216,.221,.246),saturate(height*1.58+fines.g*.41+broken*.38));
+stoneCol*=.39+macro*.84+crag*1.29+.082*strata+face*.9+fines*.52;
+float3 snowCol=float3(.543,.651,.754)*(.48+.51*sn+.37*grit+.46*(macro-.18)+.29*(fines-.2));
+float3 iceCol=lerp(float3(.037,.156,.248),float3(.50,.704,.784),saturate(.40+var*.98+strata*.076));
+iceCol*=1.-.32*fissure;
+float2 streak=float2(.155*p.x+.097*p.y,.49*p.y-.364*p.x);
+float dune=Texture2DSample(Firn,FirnSampler,streak+macro.r*.65).g;
+float rubble=smoothstep(.18,.45,fines.g+macro.r*.39+.08*broken);
+// Wind-scoured snow. A long lee face and a harder, narrow windward lip.
+float2 along=float2(dot(p.xy,float2(.81,.586)),dot(p.xy,float2(-.586,.81)));
+float2 rippleUV=along*float2(.037,.26)+float2(.036,-.21)*p.z;
+float2 erode=Texture2DSample(Stone,StoneSampler,rippleUV*.182).rg;
+float vein=Texture2DSample(Firn,FirnSampler,rippleUV+erode*.93).g;
+float crest=sin(6.283185*(rippleUV.y*3.17+erode.r*2.7+vein*.44)+.67*sin(4.8*rippleUV.x));
+float lip=pow(saturate(crest*.5+.5),5.);
+float reach=length(LocationWS-ObserverPos)*.01;
+float windMask=snow*smoothstep(.04,.26,erode.g)*saturate(1.-reach*.014);
+snowCol*=1.+windMask*(.30*(vein-.51)+.11*lip-.095*crest);
+float gravel=smoothstep(.185,.39,macro.r*.72+fines.g*.47+erode.g*.46)*smoothstep(.15,.54,Mask.r);
+snowCol=lerp(snowCol,stoneCol*.74,gravel*.85);
+// Intersecting planes of stress in the blue ice. Fade the fine cracks in the distance.
+float2 planes=float2(dot(p,float3(.36,-.17,.062)),dot(p,float3(-.095,.23,.288)));
+float2 stress=abs(frac(planes+face.rg*.68+macro.r*.41+height*.135)-.5);
+float gap=min(stress.x,stress.y);
+float fracture=(1.-smoothstep(.001,.014+min(.04,reach*.00052),gap))*saturate(1.-reach*.009);
+float seam=smoothstep(.009,.019,gap)*(1.-smoothstep(.021,.039,gap));
+iceCol*=1.-fracture*.61;
+iceCol+=float3(.13,.2,.2)*seam*saturate(1.-reach*.014);
+float rust=smoothstep(1210.,1690.,p.y+broken*55.)*(1.-smoothstep(1620.,2150.,p.x))*smoothstep(830.,1270.,p.x);
+stoneCol*=lerp(float3(.96,.99,1.),float3(2.44,.84,.42),rust);
+float blackTooth=saturate(1.-length((p.xy-float2(5250,100))*float2(.002,.0024)));
+stoneCol*=1.-blackTooth*.62;
+float veins=smoothstep(.57,.88,macro.r+crag.g*.62+.1*sin(2.1*p.z));
+stoneCol+=float3(.23,.24,.23)*veins;
+float3 surf=snowCol*snow*(.7+.67*dune+.13*rubble)+stoneCol*rock+iceCol*ice;
+surf*=.78+smoothstep(.045,.249,face.g+.39*macro.g)*.29;
+float2 nx=UnpackNormalMap(Texture2DSample(RidgeNormal,RidgeNormalSampler,a)).xy;
+float2 ny=UnpackNormalMap(Texture2DSample(RidgeNormal,RidgeNormalSampler,b)).xy;
+float2 nz=UnpackNormalMap(Texture2DSample(RidgeNormal,RidgeNormalSampler,c)).xy;
+float2 frost=UnpackNormalMap(Texture2DSample(Grain,GrainSampler,grainUV*.76)).xy;
+float3 bump=float3(0,nx)*w.x+float3(ny.x,0,ny.y)*w.y+float3(nz,0)*w.z;
+float3 slope=bump*(1.32*rock+.68*ice+.185*snow)+float3(frost,.12*frost.x)*(.75*snow+.41*rock+.42*ice);
+slope+=float3(-.586,.81,0.)*windMask*(crest*.14-lip*.29+(vein-.5)*.25);
+OutNormal=normalize(n+slope-n*dot(n,slope));
+OutRough=clamp(.81*snow+.76*rock+.32*ice+height*.15,.27,.97);
+float shade=lerp(.26,1.,Mask.b);
+float cloud=smoothstep(.08,.31,Texture2DSample(Stone,StoneSampler,mUV*.00165-Seconds*float2(.0031,.00071)).g);
+float3 color=surf*shade*(.87+.17*cloud-.11*Squall);
+Scatter=(color*float3(.075,.12,.183)+ice*float3(.011,.063,.10)*shade)*(.12+.88*Sunlight);
+// Dark shallow tarn. Refract the glacial silt at the edges, reflect a
+// simplified two-peak horizon in the centre with view-dependent wavelets.
+if(Mask.b<.025 && Mask.g>.99 && p.x<40. && abs(p.z+.57)<.1){
+ float2 ripple=UnpackNormalMap(Texture2DSample(Grain,GrainSampler,p.xy*float2(.27,.85)+float2(.01,.023)*Seconds)).xy;
+ float3 N=normalize(float3(ripple*.057,1.));
+ float3 ray=normalize(LocationWS-ObserverPos);
+ float3 R=reflect(ray,N);
+ float2 proj=R.yz/max(.001,R.x);
+ float west=.582-abs(proj.x-.019)*.80;
+ float east=.596-abs(proj.x-.174)*.91;
+ float peak=max(west,east)+.013*sin(proj.x*178.)+.007*sin(proj.x*531.);
+ float sky=smoothstep(peak-.018,peak+.004,proj.y);
+ float sun=.23+.77*Sunlight;
+ float3 crest=lerp(float3(.024,.052,.082),float3(.48,.6,.73),smoothstep(.31,.59,proj.y+.05*sin(71.*proj.x)));
+ float3 reflection=lerp(crest,float3(.17,.30,.49),sky);
+ float fr=pow(1.-saturate(-dot(N,ray)),3.);
+ Scatter=lerp(float3(.009,.043,.059),reflection,.22+.64*fr)*sun*(1.-.45*Squall);
+ OutNormal=N;OutRough=.19;
+ return float3(.005,.018,.021);
+}
+return color;

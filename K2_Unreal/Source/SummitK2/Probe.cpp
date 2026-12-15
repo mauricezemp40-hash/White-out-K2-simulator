@@ -16,6 +16,8 @@ void ASpurWalker::Photo(const FString& Label){
 }
 void ASpurWalker::Probe(float Dt){
  TestTime+=Dt;
+ if(FParse::Param(FCommandLine::Get(),TEXT("K2VTest"))){if(!Test){Test++;VeyraTests();FPlatformMisc::RequestExit(false);}return;}
+ if(FParse::Param(FCommandLine::Get(),TEXT("K2Veyra"))){VeyraProbe(Dt);return;}
  if(FParse::Param(FCommandLine::Get(),TEXT("K2Retreat"))){
    if(!Test){Test++;RunCircuit(34);RunCircuit(130);FPlatformMisc::RequestExit(false);}return;
  }

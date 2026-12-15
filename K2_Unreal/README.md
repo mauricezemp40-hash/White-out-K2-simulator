@@ -1,29 +1,25 @@
-# SUMMIT WHITEOUT · K2
-**0.15.0 · Unreal Engine 5.6.1 · Windows x64 · Entwicklungsfassung**
+# SUMMIT WHITEOUT · Veyra
 
-![Im Seil an der Eiswand](Tests/Basislager.png)
+**0.16.0 · Unreal Engine 5.6.1 · Windows x64 · Spielbare Entwicklungsfassung**
 
-## Die blaue Naht
+![Spiegelsee](Tests/Basislager.png)
 
-Drücke **F8** im Hauptmenü. Du stehst mit Blick auf die Eisstufe. Dazwischen liegt eine fast zugeschneite Spalte. Mit **R** holst du Nina ans Seil. Wähle selbst, ob du den kurzen Weg über die Schneedecke ausprobierst oder dem Spaltenrand nach links bis zur Moräne folgst.
+## Vom Spiegelsee zur Veyra
 
-* **An der Brücke** verändert **Y** den Fangweg. Ist die Schneedecke eingebrochen, bleibt ein Loch. Mit **G** holt dich Nina über die Kante. **F9** startet die Passage am Einstieg mit der anderen Spaltentiefe neu.
-* **Am Eis** mit **F** an die Wand gehen. Linke und rechte Maustaste setzen die Geräte. **Alt + Klick** versetzt einen Fuß. Belaste mit **W**, quere mit **A/D** und steige mit **S** ab. Die obere Balkenreihe zeigt die Arme, die untere die Beine.
-* **Am Gurt** mit **Tab** die Schraube auswählen. Lass das linke Gerät halten. Halte **F**, bis die Schraube sitzt. Lass los und drücke **F** zum Einhängen erneut. Mit **X** holst du erreichbares Material zurück. Die Rücktaste löst im Klettermodus einen absichtlichen Sturz aus.
-* **Am oberen Stand** mit **G** die Sicherung übernehmen. Nina folgt deinen Positionen an der Wand und sammelt erreichbare Schrauben ein. Gehe weiter zum Hochzelt und über die seitliche Rampe zurück.
+Du stehst auf 4.120 Metern. Nimm mit **U** den Rucksack mit und schlag mit **M** das Feldbuch auf. Die erste Etappe führt nach Nordosten über die geteilte Platte zum Schmelzbach. Suche dir dort die direkte Linie durchs Glasfeld oder den Umweg über den Kiesbogen. Vier Hochlager liegen zwischen See und Gipfel. Nach dem Gipfel auf 7.486 Metern zählt die Rückkehr.
 
-Die Passage und ihre Werte sind Spielmechaniken. Sie eignen sich nicht zur Planung einer echten Tour.
+Mit **Q** wechselst du zwischen den Augen der Figur und der Schulterkamera. **1** und **2** ziehen die Geräte einzeln. Am Blauen Tor mit **F** in Kletterstellung wechseln, beide Maustasten nacheinander kurz drücken und loslassen. Mit **W** aufsteigen und abwechselnd nachsetzen. Ein weiter Schlag kann unter der Wölbung abprallen.
 
-## Expedition und Training
+![Blaues Tor](Tests/Gipfelblick.png)
 
-**Neue Expedition** führt vom Basislager über vier Hochlager zum Gipfel auf 8.611 Metern und zurück. **M** zeigt Lage und Höhenlinien ohne vorgezeichneten Weg. **H** öffnet die Hilfe. **F7** startet im Zelt von Lager IV vor Tagesanbruch. Das bisherige kurze Training bleibt über **Klettertraining** erreichbar.
+[Bedienung, Tests und Grenzen](START.md) · [Wegpunkte](SourceData/Tour/Veyra.csv) · [Bewegungsprofil](SourceData/Tour/VeyraMovement.csv)
 
-![Aussicht auf dem Gipfel](Tests/Gipfelblick.png)
+## K2 und Training
 
-[Bedienung, Messwerte und Grenzen](START.md) · [Geländedaten](SourceData/Notices/K2_DATEN.md) · [Quellen](SourceData/Notices/Quellen.txt)
+**K2 / Abruzzengrat** öffnet die bisherige Expedition. **F2** führt zum kurzen Klettertraining, **F7** ins Hochlager am K2, **F8** zur blauen Naht mit Schneebrücke und Spaltenbergung. Die LAN-Auswahl gilt für K2 und die blaue Naht. Für die Veyra gibt es die Soloexpedition mit Nina als optionaler Seilpartnerin und eine eigene Übung an der Quarzstufe.
 
 ## Start und Build
 
-Auf dem Entwicklungsrechner öffnet **K2 starten.cmd** den Windows-Build im Nachbarordner **SUMMIT-K2-UE-0.15**. Für einen frischen Checkout **SummitK2.uproject** mit der C++-Werkzeugkette für UE 5.6.1 kompilieren. Die Karte **K2_Transfer** zeigt im Editor den ursprünglichen Import. Über **Play** gelangst du ins Spiel.
+**K2 starten.cmd** öffnet den lokalen Windows-Build im Nachbarordner **SUMMIT-K2-UE-0.16**. Für einen frischen Checkout **SummitK2.uproject** mit der C++-Werkzeugkette für UE 5.6.1 kompilieren. **Tools/BuildWindows.ps1** erstellt das Windows-Paket. Die Startkarte **K2_Transfer** behält den ursprünglichen Import. Im Spiel baut C++ die gewählte Welt aus ihren eigenen Geländedaten.
 
-Quellcode, Unreal-Inhalte und vorbereitete Daten liegen im Repository. Windows-Paket und Spielstände bleiben lokal. Unity und der Windows-Build 0.14 bleiben erhalten.
+Quellcode, Unreal-Inhalte und vorbereitete Spieldaten liegen im Repository. Windows-Pakete, Spielstände und Testfilme bleiben lokal. [K2-Daten](SourceData/Notices/K2_DATEN.md) · [Quellen](SourceData/Notices/Quellen.txt)

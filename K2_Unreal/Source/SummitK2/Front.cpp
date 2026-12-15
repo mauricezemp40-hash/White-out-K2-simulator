@@ -32,14 +32,13 @@ void ASpurWalker::Options(bool Write){
 void ASpurWalker::ShowFront(bool Enable){
  Front=Enable;Page=Selection=0;Intro=0;Description.Empty();Panel=0;Wish=V3::ZeroVector;Running=false;
  if(Front){
-   if(!Long)SetTour(true);
-   for(auto& KV:Tiles)KV.Value->SetVisibility(false);
-   MakeMassif();
+   if(!Veyra||TrainingV||Age>0)SetTour(true,16);
+   for(auto& L:Limbs)L->SetVisibility(false);
    UMountainRecord* D=Record();CanContinue=D!=nullptr;
    if(D)RecordName=FString::Printf(TEXT("Lager %d    /    %02d h %02d min    /    Solo"),int(D->Values[0]),int(D->Values[6])/3600,int(D->Values[6]/60)%60);
    else RecordName=TEXT("Kein Expeditionsstand in dieser Installation");
  }
- if(!Front){Massif->ClearAllMeshSections();}
+
  if(auto* PC=Cast<APlayerController>(GetController())){
    PC->bShowMouseCursor=Enable&&!QA;
    if(Enable)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
@@ -76,8 +75,9 @@ void ASpurWalker::Choose(int Index){
  if(Index==5||Index==4){Page=Index==5?1:2;Selection=0;return;}
  if(Index==1&&!CanContinue){Description=RecordName;return;}
  ShowFront(false);Quiet=false;Sound(6);
- if(Index==3){HighCamp();return;}
- SetTour(Index!=2);
+ if(Index==3){SetTour(true,17);return;}
+ if(Index==2){SetTour(true);return;}
+ SetTour(true,16);
  if(Index==1)Save(true);
 }
 void ASpurWalker::FrontInput(float Dt){
@@ -137,13 +137,13 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  for(int I=0;I<192;++I){
     float T=I/192.f;Box(FMath::RoundToFloat(X*S*T)/S,0,(FMath::RoundToFloat(X*S*(I+1)/192)-FMath::RoundToFloat(X*S*T))/S,Y,FLinearColor(.004,.012,.024,.92*(1-FMath::SmoothStep(.12f,.73f,T))));
  }
- Box(91,81,43,4,SunColor);Font(TEXT("K A R A K O R U M     /     8 6 1 1  M"),151,70,19,Pale);
+ Box(91,81,43,4,SunColor);Font(TEXT("S Ü D W A N D     /     7 4 8 6  M"),151,70,19,Pale);
  Font(TEXT("SUMMIT"),85,106,82,White,true);
  Font(TEXT("WHITEOUT"),85,180,89,White,true);
- Font(TEXT("K2     /     ABRUZZENGRAT"),92,275,22,SunColor,true);
- TArray<FString> Rows={TEXT("Neue Expedition"),TEXT("Fortsetzen"),TEXT("Klettertraining"),TEXT("Lager IV bei Nacht"),TEXT("Seilschaft im LAN"),TEXT("Einstellungen"),TEXT("Die blaue Naht     /     F8"),TEXT("Spiel beenden")};
+ Font(TEXT("VEYRA     /     SPIEGELSEE"),92,275,22,SunColor,true);
+ TArray<FString> Rows={TEXT("Veyra    /    Neue Expedition"),TEXT("Fortsetzen"),TEXT("K2    /    Abruzzengrat"),TEXT("Übung    /    Quarzstufe"),TEXT("Seilschaft im LAN"),TEXT("Einstellungen"),TEXT("Die blaue Naht     /     F8"),TEXT("Spiel beenden")};
  if(Page==1)Rows={FString::Printf(TEXT("Mausgeschwindigkeit     %.1f"),Sensitivity),FString::Printf(TEXT("Lautstärke     %.0f %%"),MixLevel*100),Invert?TEXT("Blickachse    Invertiert"):TEXT("Blickachse    Normal"),NoShake?TEXT("Aufprallkamera    Aus"):TEXT("Aufprallkamera    Ein"),Quality==0?TEXT("Renderauflösung    78 %"):Quality==1?TEXT("Renderauflösung    100 %"):TEXT("Renderauflösung    120 %"),TEXT("Zurück")};
- if(Page==2)Rows={TEXT("LAN-Spiel hosten"),HostAddress.IsEmpty()?TEXT("Beitreten    /    IP eintippen"):TEXT("Beitreten    ")+HostAddress,TEXT("Zurück"),TEXT("Die blaue Naht hosten")};
+ if(Page==2)Rows={TEXT("K2 im LAN hosten"),HostAddress.IsEmpty()?TEXT("Beitreten    /    IP eintippen"):TEXT("Beitreten    ")+HostAddress,TEXT("Zurück"),TEXT("Die blaue Naht hosten")};
  for(int I=0;I<Rows.Num();I++){
     bool Active=I==Selection;float Top=321+48*I;
     if(Active){Box(86,Top,402,44,SunColor);Font(TEXT(">"),452,Top+4,25,Ink,true);}
@@ -151,5 +151,5 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  }
  FString Note=Page==1?TEXT("Links / rechts    Wert ändern"):Page==2?TEXT("Privates Netz    /    Port 7777    /    Testbetrieb"):Selection==1?RecordName:TEXT("W / S    Wählen          Enter    Bestätigen");
  Font(Description.IsEmpty()?Note:Description,91,Y-91,18,Pale);
- Font(TEXT("SUMMIT WHITEOUT     /     0.15"),91,Y-55,15,Aqua);
+ Font(TEXT("SUMMIT WHITEOUT     /     0.16"),91,Y-55,15,Aqua);
 }

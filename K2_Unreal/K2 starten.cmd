@@ -1,8 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if exist "%~dp0..\SUMMIT-K2-UE-0.15\SummitK2.exe" (
-    start "" "%~dp0..\SUMMIT-K2-UE-0.15\SummitK2.exe"
+if exist "%~dp0..\SUMMIT-K2-UE-0.16\SummitK2.exe" (
+    start "" "%~dp0..\SUMMIT-K2-UE-0.16\SummitK2.exe"
     exit /b
 )
 if exist "%~dp0..\work\K2Build\HostWin64" set "UE_SDKS_ROOT=%~dp0..\work\K2Build"

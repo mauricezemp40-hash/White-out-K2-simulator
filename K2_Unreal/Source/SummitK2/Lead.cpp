@@ -15,6 +15,11 @@ int ASpurWalker::ReachPin()const{
 }
 int ASpurWalker::IceType(V3 P)const{
  // Stable material structure in the mountain frame, independent of camera and frame rate.
+ if(Veyra&&FMath::Abs(P.X-229000)<360&&FMath::Abs(P.Y-42000)<870){
+    if(P.Y<41860)return 0;
+    if(P.Y<42145&&P.Z>108888&&P.Z<109010)return 1;
+    return P.Y>42150?2:0;
+ }
  if(Seam&&P.X>4000&&P.X<4490&&FMath::Abs(P.Y)<885){
     if(P.Y<-592)return 3;
     if((P.Z>284&&P.Z<399&&P.Y<150)||P.Y>524)return 1;

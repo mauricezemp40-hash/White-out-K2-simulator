@@ -32,6 +32,10 @@ struct FForm
    Mesh->CreateMeshSection_LinearColor(0,P,Tri,N,UV,C,Tangents,Collision,false);
  }
 };
+// Outer tents on the dry, windward bank. Share positions between cloth and contact.
+inline V3 LakeTent(int Index){
+  return Index==1?V3(840,-930,0):Index==2?V3(1370,-1560,0):V3(1910,-1810,0);
+}
 inline V3 Forward(float Yaw){return FRotator(0,Yaw,0).Vector();}
 inline V3 Up(double Z){return V3(0,0,Z);}
 inline float DistanceXY(V3 A,V3 B){return V3::Dist2D(A,B);}

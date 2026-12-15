@@ -45,8 +45,19 @@ void ASpurWalker::FallMotion(float Dt){
       if(!HasRope()&&Next.Z<-850&&Next.Z<=FloorAt(Next)){Feet=Next;Health=0;Change(EPhase::Knockout);return;}
    }
    float Floor=FloorAt(Next);
+   if(Veyra&&Floor>Feet.Z+FMath::Max(3.,Velocity3D.Z*D+1.)&&Phase!=EPhase::Hang){
+      // Block the horizontal component at a lip. Never snap up onto a cliff.
+      Next.X=Feet.X;Next.Y=Feet.Y;Floor=FloorAt(Next);
+      Velocity3D.X=Velocity3D.Y=0;
+   }
    if(Next.Z<=Floor+.5){
      V3 N=Normal(Next);
+     if(Jumping&&Velocity3D.Z<=0&&Velocity3D.Z>-490&&N.Z>.68){
+        Feet=Next;Feet.Z=Floor;Impact=.29;
+        Speed=Velocity3D.Size2D();Dir=Velocity3D.GetSafeNormal2D();
+        Change(EPhase::Walk);LastJump=.05;Sound(Slick(Feet)?3:12,.47);return;
+     }
+     Jumping=false;
      if(Floor-Z(Next)>1)N=V3::UpVector;
      double Collision=FMath::Max(0.,-(Velocity3D|N));
      Velocity3D+=N*Collision;
@@ -58,6 +69,7 @@ void ASpurWalker::FallMotion(float Dt){
      Next.Z=Floor;
      if(Health<=0){Feet=Next;Change(EPhase::Knockout);return;}
      double Resistance=Arrest>0?2650.:N.Z>.84?795.:N.Z>.62?422.:148.;
+     if(Veyra&&Slick(Next)&&Arrest<=0)Resistance=194.;
      double SpeedNow=Velocity3D.Size();
      Velocity3D*=FMath::Max(0.,1.-Resistance*D/FMath::Max(1.,SpeedNow));
      if(Phase!=EPhase::Hang){
@@ -92,7 +104,10 @@ void ASpurWalker::RegisterCamps(){
  CampBodies.Reset();
  auto Add=[&](V3 Center,float Radius){V3 P=Land(Center);CampBodies.Emplace(P.X,P.Y,P.Z,Radius);};
  // Measured centres and footprints of the tents imported with the original camp.
- for(auto V:TArray<V3>{{3,-6,1.69},{10,-8,1.58},{14,-3,1.6},{-3,8,1.58},{-5,-7,1.59},{16,-17,1.48},{22,-17,1.5},{28,-15,1.49},{16,11,1.4},{22,12,1.51},{28,17,1.6},{9,10,2.8},{-4,-3,1.64}})Add(V3(V.X,V.Y,0)*100,V.Z*100);
+ if(Veyra){
+   Add(V3(-400,-300,0),167);
+   for(int i=1;i<4;i++)Add(LakeTent(i),170);
+ }else for(auto V:TArray<V3>{{3,-6,1.69},{10,-8,1.58},{14,-3,1.6},{-3,8,1.58},{-5,-7,1.59},{16,-17,1.48},{22,-17,1.5},{28,-15,1.49},{16,11,1.4},{22,12,1.51},{28,17,1.6},{9,10,2.8},{-4,-3,1.64}})Add(V3(V.X,V.Y,0)*100,V.Z*100);
  for(int I=1;I<Stops.Num()&&I<5;I++){
    auto P=Stops[I];
    Add(P+V3(165,-418,0),166); Add(P+V3(-350,635,0),166);

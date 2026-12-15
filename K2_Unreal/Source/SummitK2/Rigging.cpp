@@ -25,7 +25,7 @@ void ASpurWalker::RenderGear(FForm& G){
  if(!Inside&&OnWall()){
    for(int i=0;i<2;i++){
      V3 Glove=Limbs[2*(6+7*i)]->GetComponentLocation(),Side=Forward(Heading+90)*(i?1:-1);
-     if(Hands[i].Held){
+     if(!Veyra&&Hands[i].Held){
        V3 Tip=Hands[i].Contact,Top=Tip-Face*15+Up(4);
        V3 Mid=(Top+Glove)*.5-Face*4;
        if(Hands[i].Timer>.075)Top-=Face*FMath::Sin((Hands[i].Timer-.075)*PI/.115)*17.;
@@ -62,7 +62,7 @@ void ASpurWalker::RenderGear(FForm& G){
  if(Seam&&!Broken&&DistanceXY(Feet,V3(1990,0,0))<2300){
     for(int i=0;i<2;i++){
       int n=Stress>0?17:7;
-      V3 Prev;
+      V3 Prev=V3::ZeroVector;
       for(int k=0;k<=n;k++){
         double X=1820+226*i+18*FMath::Sin(1.27*k+4*i)+4*FMath::Sin(k*4.1);
         double Y=(k-8)*20;

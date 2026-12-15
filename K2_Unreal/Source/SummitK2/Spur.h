@@ -37,6 +37,15 @@ class UMountainRecord : public USaveGame
 {
  GENERATED_BODY()
 public:
+ UPROPERTY() FString WorldId;
+ UPROPERTY() FVector BagLocation=FVector::ZeroVector;
+ UPROPERTY() FVector BottleLocation=FVector::ZeroVector;
+ UPROPERTY() FVector WalkerLocation=FVector::ZeroVector;
+ UPROPERTY() int32 BagFlags=0;
+ UPROPERTY() bool RockReleased=false;
+ UPROPERTY() FVector RockPoint=FVector::ZeroVector;
+ UPROPERTY() FVector RockSpeed=FVector::ZeroVector;
+ UPROPERTY() float Bearing=0;
  UPROPERTY() int32 Format=3;
  UPROPERTY() int32 Dressings=2;
  UPROPERTY() TArray<FIcePoint> Screws;
@@ -147,6 +156,33 @@ public:
  TArray<FIcePoint> Pins;
  TArray<V3> Cuts;
  PM* Lid=nullptr;
+ // Veyra is a separate world, never a remapping of K2 saves.
+ bool Veyra=false,TrainingV=false,FirstPerson=false,Careful=false,Jumping=false;
+ TArray<float> VProfile={165,75,350,493,38,22};
+ bool SprintV=false;
+ bool Axes[2]={},BagOn=false,BagOpen=false,RockMoving=false;
+ int Bottle=0,LocalMark=0; // bottle: pack / right hand / ground / Nina
+ float Pull[2]={},Swing[2]={},JumpBuffer=0,Grace=0,LastJump=0,BagBlend=0,RockSpin=0;
+ V3 BagPos=V3::ZeroVector,BottlePos=V3::ZeroVector,Stone=V3::ZeroVector,RollSpeed=V3::ZeroVector;
+ TArray<V3> Marks;
+ TArray<FString> Names;
+ TArray<FIntPoint> Forks;
+ void LoadVeyra();
+ void VeyraRange();
+ void VeyraSurvey();
+ void VeyraGear(struct FForm& G);
+ void VeyraTests();
+ void VeyraProbe(float Dt);
+ void PackAction(int Op);
+ void ToolAction(int Side);
+ void Strike(int Side,float Charge);
+ void JumpRequest();
+ void LooseStone();
+ void ThrowStone(V3 P,V3 Velocity);
+ void VeyraStep(float Dt);
+ bool Slick(V3 Point)const;
+ float MicroHeight(double X,double Y,float Height)const;
+ bool NearBag()const;
  void StartSeam(int Depth=15);
  void BuildSeam();
  void MakeBridge();
