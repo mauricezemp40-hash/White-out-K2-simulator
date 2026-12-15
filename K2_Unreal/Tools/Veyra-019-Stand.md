@@ -13,7 +13,7 @@
 
 ## Was geprüft wurde
 
-Die gepackte Windows-Version wurde in sechs getrennten Prüfläufen gestartet. Alle sechs Prozesse haben sich mit Code 0 beendet. In den Protokollen traten keine fehlgeschlagenen Prüfungen oder als Fehler gemeldeten Materialkompilierungen auf. Die Bildzeitmessung unten ist ein eigener siebter Lauf.
+Die gepackte Windows-Version wurde in sechs getrennten Prüfläufen gestartet. Alle sechs Prozesse haben sich mit Code 0 beendet. In den Protokollen traten keine fehlgeschlagenen Prüfungen oder als Fehler gemeldeten Materialkompilierungen auf. Die Bildzeitmessung unten ist ein eigener siebter Lauf. Eine zusätzliche Aufnahme mit 267 Einzelbildern dient der Sichtkontrolle von drei kurzen Bewegungen. Nach einem seitlichen Blick an der Wand wurde der sichtbare Ärmelabschluss korrigiert und die Prüfserie wiederholt.
 
 | Bereich | Erfolgreiche Prüfungen | Aussage |
 | --- | ---: | --- |
@@ -28,7 +28,7 @@ Die gepackte Windows-Version wurde in sechs getrennten Prüfläufen gestartet. A
 
 Der Testcontroller bewegte die Figur auf dem Hauptweg rund **9,73 km hinauf** und **9,70 km hinab**. Er kann Zielpunkte ansteuern, Pausen vorsehen und gezielt Spielsituationen herstellen. Die Zeiten im Streckenprotokoll sind keine Prognose für einen Menschen. Eine von Hand gespielte, vollständige Expedition steht aus.
 
-Beim automatisierten Eingabetest brachte W die Figur zuerst gut 26 cm nach oben. D bewegte sie anschließend 80,9 cm nach rechts und A um 89,6 cm zurück. Die Messung der festen Bewegungsdauer im Physiktest steht getrennt unter Punkt 02.
+Beim automatisierten Eingabetest brachte W die Figur zuerst gut 26 cm nach oben. D bewegte sie anschließend 80,3 cm nach rechts und A um 89,6 cm zurück. Die Messung der festen Bewegungsdauer im Physiktest steht getrennt unter Punkt 02.
 
 ## Bildzeiten
 
@@ -36,16 +36,16 @@ Unter Windows 11 mit Ryzen 5 7600X und GeForce RTX 5070, Direct3D 12, **2560 × 
 
 | Szene | Bilder | FPS | Mittel | Median | P95 | P99 | Spitze | Über 16,67 ms | Spitze am Anfang |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Spiegelsee, zu Fuß | 707 | 117,72 | 8,494 | 8,480 | 9,402 | 9,775 | 25,529 | 1 | 232,412 |
-| Blaues Tor, seitlich | 939 | 156,26 | 6,399 | 6,407 | 6,961 | 7,241 | 8,395 | 0 | 206,697 |
-| Blaues Tor, Außenansicht | 857 | 142,53 | 7,016 | 6,997 | 7,889 | 8,207 | 8,593 | 0 | 8,668 |
-| Gipfel, Rundblick | 830 | 138,17 | 7,238 | 7,269 | 7,952 | 8,233 | 8,650 | 0 | 295,701 |
-| Hochlager, Sturm | 766 | 127,43 | 7,847 | 7,853 | 8,763 | 9,211 | 9,638 | 0 | 151,087 |
-| Spiegelsee, Sprint | 2415 | 120,68 | 8,286 | 8,314 | 9,089 | 9,359 | 14,325 | 0 | 264,529 |
+| Spiegelsee, zu Fuß | 701 | 116,63 | 8,574 | 8,566 | 9,646 | 9,921 | 10,650 | 0 | 160,931 |
+| Blaues Tor, seitlich | 920 | 153,23 | 6,526 | 6,492 | 7,363 | 7,680 | 11,349 | 0 | 202,681 |
+| Blaues Tor, Außenansicht | 826 | 137,55 | 7,270 | 7,223 | 8,425 | 8,810 | 9,225 | 0 | 8,934 |
+| Gipfel, Rundblick | 829 | 137,88 | 7,253 | 7,170 | 8,315 | 8,750 | 9,695 | 0 | 247,410 |
+| Hochlager, Sturm | 764 | 127,29 | 7,856 | 7,792 | 9,046 | 9,535 | 10,132 | 0 | 143,329 |
+| Spiegelsee, Sprint | 2412 | 120,52 | 8,298 | 8,221 | 9,390 | 9,782 | 10,341 | 0 | 265,524 |
 
-Insgesamt **6.514 Bilder mit rund 130,1 FPS** in den Messfenstern. Ein Bild im Lager dauerte länger als 16,67 ms. P95 bedeutet, dass 95 Prozent der Bilder ungefähr innerhalb dieser Zeit fertig waren. In den ersten fünf Szenen werden jeweils rund sechs Sekunden gemessen, beim Sprint rund zwanzig Sekunden und 73,36 m Ortsveränderung.
+Insgesamt **6.452 Bilder mit rund 128,9 FPS** in den Messfenstern. Bei 0 von 6.452 Messwerten lag die Bildzeit über 16,67 ms. P95 bedeutet, dass 95 Prozent der Bilder ungefähr innerhalb dieser Zeit fertig waren. In den ersten fünf Szenen werden jeweils rund sechs Sekunden gemessen, beim Sprint rund zwanzig Sekunden und 73,36 m Ortsveränderung.
 
-Beim Aufsetzen jeder Szene geht die erste Phase von 1,55 Sekunden Spielzeit getrennt in die letzte Spalte ein. Sie enthält künstliche Ortswechsel, bei denen Gelände erzeugt wird. Diese Spitzen sind spürbar. Beim Wechsel zur Wand sank der längste dieser Schritte im Vergleich zum vorangegangenen Durchlauf von 1.310,45 auf 206,70 ms. Im Sprint selbst sank die Spitze von 44,75 auf 14,33 ms. Die beiden Durchläufe sind Momentaufnahmen. Zwischenspeicher, sichtbarer Fensterbetrieb, Ton, andere Einstellungen und längere Spielzeiten können das Ergebnis verändern. Durchgehend 60 FPS sind nicht garantiert.
+Beim Aufsetzen jeder Szene geht die erste Phase von 1,55 Sekunden Spielzeit getrennt in die letzte Spalte ein. Sie enthält künstliche Ortswechsel, bei denen Gelände erzeugt wird. Diese Spitzen sind spürbar. Vor der Optimierung betrug die längste Bildzeit beim Wechsel zur Wand 1.310,45 ms und während des Sprints 44,75 ms. Im ersten Durchgang mit wiederverwendetem Höhenfeld und schrittweiser Geländeaktualisierung waren es 206,70 und 14,33 ms. In der Tabelle steht der abschließende Durchlauf nach der Ärmelkorrektur. Die Messungen sind Momentaufnahmen. Zwischenspeicher, sichtbarer Fensterbetrieb, Ton, andere Einstellungen und längere Spielzeiten können das Ergebnis verändern. Durchgehend 60 FPS sind nicht garantiert.
 
 ## Stand zu jedem Punkt im Auftrag
 

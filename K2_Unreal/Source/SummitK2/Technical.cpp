@@ -114,10 +114,14 @@ void ASpurWalker::DrawTools(FForm& G){
       V3 B=(W-Elbow).GetSafeNormal(),C,D;B.FindBestAxisVectors(C,D);
       if(FirstPerson&&!Inspect()&&!Portrait){
           Cushion(G,Elbow,B*10,C*9,D*9,Graphite);
-          // The near shoulder is outside the lens. Close its sleeve towards
-          // the side of the body without moving either of the solved joints.
-          V3 T=(Y*.39-X*.77-Up(.42)).GetSafeNormal();
-          V3 Sleeve=Elbow+T*32;
+          // Only close the viewmodel sleeve here. Both solved joint positions
+          // stay in world space. A fixed length cap can enter the frame when
+          // turning towards the loaded hand, so end it behind the lens.
+          const float Tilt=Sat((-Pitch-28)/39.);
+          const V3 Eye=Feet+Up(145-Impact*5)-Face*(36-47*Tilt)+Forward(Heading+90)*ShiftHip*.5;
+          const FRotator LensFrame(Pitch-11-2*Tilt-(NoShake?0:Impact*5),Look,0);
+          const V3 Sleeve=Eye+LensFrame.RotateVector(V3(-13,i?34:-34,-29));
+          const V3 T=(Sleeve-Elbow).GetSafeNormal();
           G.Rod(Elbow,Sleeve,9.53,Graphite,18);
           G.Rod(Elbow+T*5,Sleeve,9.72,Ink(.74,.328,.013),18);
           G.Rod(Elbow+T*12,Elbow+T*12.88,9.94,Rib,18);
