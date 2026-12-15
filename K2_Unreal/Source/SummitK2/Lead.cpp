@@ -67,10 +67,18 @@ void ASpurWalker::ReadBack(){
 }
 void ASpurWalker::RackOp(V3 P,V3 Axis,int Op){
  if(GetNetMode()!=NM_Standalone){ServerRack(P,Axis,Op);return;}
- if(Op==0){FIcePoint Pin;Pin.Position=P;Pin.Axis=Axis;Pins.Add(Pin);}
+ if(Op==0){
+   FIcePoint Pin;Pin.Position=P;Pin.Axis=Axis;
+   if(Veyra){
+      Pin.Rock=IceType(P)==3;int& N=Pin.Rock?RockRack:IceRack;
+      if(N<1)return;N--;
+      Pin.Integrity=IceType(P)==1?.58f:IceType(P)==2?.82f:1.f;
+   }
+   Pins.Add(Pin);
+ }
  else if(int n=ReachPin();n>=0){
    if(Op==1)Pins[n].Clipped=true;
-   if(Op==2)Pins.RemoveAt(n);
+   if(Op==2)CollectPin(n);
  }
 }
 void ASpurWalker::AnchorAction(){
@@ -81,7 +89,7 @@ void ASpurWalker::AnchorAction(){
    RackOp(Pins[i].Position,Pins[i].Axis,1);
    Drill=false;Bore=0;Sound(4);Say(TEXT("Seil eingehängt"));return;
  }
- if(Pins.Num()>=6){Say(TEXT("Alle Schrauben gesetzt"));return;}
+ if(!Veyra&&Pins.Num()>=6){Say(TEXT("Alle Schrauben gesetzt"));return;}
  if(!Hands[0].Held){Say(TEXT("Erst das linke Gerät setzen   /   LMT"));return;}
  V3 Spot;
  if(SurfaceClimb){
@@ -89,6 +97,9 @@ void ASpurWalker::AnchorAction(){
     if(V3::Dist(Spot,Feet+Up(123))>124){Say(TEXT("Näher an die Wand steigen"));return;}
  }else if(!TraceIce(Feet+Forward(Heading+90)*16,Feet.Z+123,Spot)||V3::Dist(Spot,Feet+Up(123))>85){
     Say(TEXT("Wand außer Reichweite"));return;
+ }
+ if(Veyra&&(IceType(Spot)==3?RockRack:IceRack)<=0){
+   Say(IceType(Spot)==3?TEXT("Felshaken leer    /    am Lager nachpacken"):TEXT("Eisschrauben leer    /    am Lager nachpacken"));return;
  }
  if(!Veyra&&IceType(Spot)==3){Say(TEXT("Fels    /    hier greift keine Schraube"));Sound(2);return;}
  for(auto& Pin:Pins)if(V3::Dist(Spot,Pin.Position)<32){Say(TEXT("Bereits belegt"));return;}
@@ -168,7 +179,7 @@ void ASpurWalker::FollowLead(float Dt){
  }else Nina+=Delta*(D/L);
  for(int i=Pins.Num()-1;i>=0;i--){
     if(V3::Dist(Pins[i].Position,Nina+Up(121))<103){
-       Chip(Pins[i].Position);Pins.RemoveAt(i);Sound(10,.34);
+       Chip(Pins[i].Position);CollectPin(i);Sound(10,.34);
     }
  }
  if(Trail.IsEmpty()){

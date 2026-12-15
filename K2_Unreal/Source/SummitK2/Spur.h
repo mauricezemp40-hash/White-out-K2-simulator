@@ -31,6 +31,8 @@ struct FIcePoint {
  UPROPERTY() FVector Position=FVector::ZeroVector;
  UPROPERTY() FVector Axis=FVector::ForwardVector;
  UPROPERTY() bool Clipped=false;
+ UPROPERTY() bool Rock=false;
+ UPROPERTY() float Integrity=1;
 };
 UCLASS()
 class UMountainRecord : public USaveGame
@@ -38,6 +40,11 @@ class UMountainRecord : public USaveGame
  GENERATED_BODY()
 public:
  UPROPERTY() FString WorldId;
+ UPROPERTY() TArray<int32> Stock;
+ UPROPERTY() TArray<FString> Witnessed;
+ UPROPERTY() float ArmPain=0;
+ UPROPERTY() float KneePain=0;
+ UPROPERTY() bool SummitBook=false;
  UPROPERTY() FVector BagLocation=FVector::ZeroVector;
  UPROPERTY() FVector BottleLocation=FVector::ZeroVector;
  UPROPERTY() FVector WalkerLocation=FVector::ZeroVector;
@@ -109,7 +116,19 @@ public:
  UPROPERTY(Replicated) bool PeerWall=false;
  UPROPERTY(Replicated) TObjectPtr<ASpurWalker> RopeMate;
  UPROPERTY(Replicated) TObjectPtr<ASpurWalker> Invitation;
+ UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Textile;
  UPROPERTY() TObjectPtr<UMaterialInterface> Paint;
+ V3 Joint[8]{},JointVelocity[8]{};
+ bool FreeLimbs=false;
+ void LooseBody(float Dt,FTransform* Pose);
+ PM* CoverSheet=nullptr;
+ TArray<PM*> Party;
+ V3 CampVisitor=V3::ZeroVector;
+ bool Visitors=false,GuideLines=false;
+ bool CanHelp()const;
+ void GiveAid();
+ void Crew(struct FForm& Mesh);
+ bool ShowCrust=false;
  UPROPERTY() TObjectPtr<UMaterialInterface> Snow;
  UPROPERTY() TObjectPtr<USpotLightComponent> Lamp;
  UPROPERTY() TObjectPtr<UPointLightComponent> Beacon;
@@ -177,6 +196,26 @@ public:
  void AdvanceFace(float Dt);
  void TurnPin(float D);
  void GateStart();
+ int IceRack=6,RockRack=4,Bottles=1;
+ TArray<int32> Depot;
+ float KneePain=0,ArmPain=0,Powder=0,Rime=0,Shock=0,RollPhase=0;
+ float BreathTimer=0,PulseTimer=0,CrackTimer=0,LastReport=0;
+ bool Rappel=false,SummitBook=false,Fragile=false;
+ V3 FallVector=V3::ZeroVector;
+ FString StoreNote;
+ int StockCount(int Index)const;
+ void MoveStock(int Index,int Delta);
+ void CollectPin(int Index);
+ bool RipPin(float Outward);
+ void Reconnect();
+ void WeatherLife(float Dt);
+ float Deck(V3 P)const;
+ void RenderLife(struct FForm& Mesh);
+ UPROPERTY() TObjectPtr<class USoundAttenuation> MountainAttenuation;
+ void Spatial(int Group,V3 Point,float Amp);
+ float SnowDepth(V3 P)const;
+ int FootSurface(V3 P)const;
+ void WhiteTests();
  void LoadVeyra();
  void VeyraRange();
  void VeyraSurvey();

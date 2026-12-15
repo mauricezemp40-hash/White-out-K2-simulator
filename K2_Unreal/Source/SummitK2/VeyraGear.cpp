@@ -111,11 +111,18 @@ void ASpurWalker::VeyraGear(FForm& G){
    }
    V3 Axis=(Top-Glove).GetSafeNormal();
    V3 Mid=FMath::Lerp(Glove,Top,.54)-F*3;
-   G.Rod(Glove-Axis*11,Mid,1.92,Web,10);
+   V3 Shaft=(Top-Mid).GetSafeNormal();
+   Axis=(Mid-Glove).GetSafeNormal();
+   G.Rod(Glove-Axis*11,Mid,1.92,Web,12);
    G.Rod(Glove-Axis*11,Glove-Axis*10,3,Trim,10);
    G.Rod(Mid,Top,1.75,i?Fire:FLinearColor(.97,.32,.018),12);
    if(FirstPerson){
-     for(int j=-7;j<=9;j++){
+     V3 L=Glove-Axis*10+S*1.4,U=Glove-F*8-Up(7)+S*3;
+     for(int t=0;t<12;t++){
+        auto Loop=[&](double p){return FMath::Lerp(L,U,p)-Up((9.+1.6*FMath::Sin(Clock*3.6))*4*p*(1-p))+S*(4.7*FMath::Sin(PI*p));};
+        G.Rod(Loop(t/12.),Loop((t+1)/12.),.45,t==10?Fire:Trim,6);
+     }
+     for(int j=-7;j<=11;j++){
        V3 A=Glove+Axis*(1.38*j);G.Rod(A,A+Axis*.52,2.2,j%5==0?Trim:Shell,12);
      }
      for(int k:{-1,1}){
@@ -126,10 +133,25 @@ void ASpurWalker::VeyraGear(FForm& G){
      G.Rod(Top-Axis*7,Top-Axis*6,1.96,Stitch,12);
      G.Rod(Glove-Axis*11,Glove-Axis*11+F*6,1.79,Fire,10);
    }
-   for(int j=0;j<2-i;j++)G.Rod(Mid+Axis*(j*3),Mid+Axis*(j*3+2),1.95,Fire,10);
+   for(int j=0;j<2-i;j++)G.Rod(Mid+Shaft*(j*3),Mid+Shaft*(j*3+2),1.95,Fire,10);
    G.Rod(Top-F*6,Top+F*4,2.53,Trim,9);
    G.Rod(Top-S*3,Top+S*3,1.18,Steel,8);
-   G.Rod(Top-F*6,Top-F*6+Axis*1.8,2.26,Web,9);
+   if(FirstPerson){
+      V3 Rear=Top-F*6.8;
+      G.Rod(Top-F*4,Rear,2.78,Web,14);
+      auto Rim=[&](int k){return S*FMath::Cos(k*PI/7.)+Up(FMath::Sin(k*PI/7.));};
+      for(int k=0;k<14;k++){
+        V3 A=Rim(k),B=Rim(k+1);
+        G.Panel(Rear+A*2.78,Rear+B*2.78,Rear+B*2.37-F*.56,Rear+A*2.37-F*.56,Steel*.59);
+        G.Panel(Rear+A*2.37-F*.56,Rear+B*2.37-F*.56,Rear+B*.67-F*.66,Rear+A*.67-F*.66,Trim);
+        G.Panel(Rear+A*.67-F*.66,Rear+B*.67-F*.66,Rear-F*.68,Rear-F*.68,Web);
+      }
+      for(int j:{-1,1}){
+         V3 A=Mid+S*j*.85-F*1.52;
+         G.Rod(A,A+Shaft*10,.16,Stitch,5);
+         G.Rod(Mid-F*1.73+S*j*.24,Mid-F*1.73+S*j*.24+Shaft*8,.18,Web,6);
+      }
+   }
    for(int j=0;j<9;j++){
       auto Point=[&](double t){return FMath::Lerp(Top,Tip,t)+Up(1.86*FMath::Sin(t*PI));};
       V3 A=Point(j/9.),B=Point((j+1)/9.);
@@ -137,8 +159,9 @@ void ASpurWalker::VeyraGear(FForm& G){
       if(FirstPerson){
         for(int k:{-1,1}){
           V3 M=S*(k*.65);
-          G.Panel(A+M,B+M,B+M+Up(3.9-.38*j),A+M+Up(4.28-.38*j),Steel*(.58+.22*(j%2)));
-          G.Rod(A+M+Up(4.28-.38*j),B+M+Up(3.9-.38*j),.28,Stitch);
+          G.Panel(A+M,B+M,B+M+Up(3.9-.38*j),A+M+Up(4.28-.38*j),Steel*(.32+.047*j));
+          G.Panel(A+M,B+M,B+M+Up(.87),A+M+Up(1.04),Steel*1.16);
+          G.Rod(A+M+Up(4.28-.38*j),B+M+Up(3.9-.38*j),.21,Steel*.94);
         }
       }
       G.Rod(B,B-Up(1.58)-F*.72,.42,Steel,5);

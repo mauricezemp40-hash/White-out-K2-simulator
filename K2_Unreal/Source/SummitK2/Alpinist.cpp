@@ -59,19 +59,35 @@ void ASpurWalker::Animate(float Dt,bool Second){
  if(Tumble){
    bool Out=Phase==EPhase::Knockout;
    float T=Sat(PhaseTime*(Out?1.66:2.25));
-   Root=FRotator(Out?-86*T:-(22+44*Sat(FallSpeed/1100))*T,H,Out?T*26:42*FMath::Sin(FallAge*7.3)).Quaternion();
-   Base+=Up(Out?25*T:18*T);
+   if(Own){
+      const float Turn=Out?Sat((PhaseTime+.05)*1.62):Sat(FallAge*2.64);
+      float RollNow=Out?23.f+13*FMath::Sin(RollPhase):Phase==EPhase::Slide?87*FMath::Sin(RollPhase):32*FMath::Sin(RollPhase);
+      float Downhill=FallVector.IsNearlyZero()?H:FallVector.Rotation().Yaw;
+      Root=FRotator(-Turn*(Out?89:Phase==EPhase::Slide?68:42),H+FMath::FindDeltaAngleDegrees(H,Downhill)*Turn,Turn*RollNow).Quaternion();
+      Base+=Up(91.-64*Turn)-Root.RotateVector(Up(91));
+   }else Root=FRotator(Out?-86*T:-(22+44*Sat(FallSpeed/1100))*T,H,Out?T*26:42*FMath::Sin(FallAge*7.3)).Quaternion();
+   if(!Own)Base+=Up(Out?25*T:18*T);
  }else if(Ground){
    Base+=Up(Blend*(-5-2.9*FMath::Cos(Theta*2))+Run*2.5-Impact*12)+Forward(H+90)*FMath::Sin(Theta)*Blend*2.6;
    Root=FRotator(BendAngle,H+Blend*5*FMath::Cos(Theta),Roll).Quaternion();
    Base+=Up(90)-Root.RotateVector(Up(90));
  }else Base+=Forward(H+90)*(Remote?0:ShiftHip);
- if(Own&&Careful&&Ground)Base-=Up(22);
+ if(Own&&Ground){
+    float Fatigue=Sat(1.-Reserve/42.);
+    if(Careful)Base-=Up(19);
+    Base-=Up(Powder*.82+Fatigue*3.5+KneePain*5*Sat(FMath::Sin(Theta)));
+    Base+=Forward(H+90)*KneePain*3;
+    Root=Root*FRotator(-Fatigue*11-Powder*.23,0,KneePain*5).Quaternion();
+ }
  FTransform Pose[18];
  for(int I=0;I<18;I++){
    Pose[I].Blend(Motion[Id+I],Motion[Id+I+18],Frame-int(Frame));
    Pose[I].SetTranslation(Base+Root.RotateVector(Pose[I].GetTranslation()));
    Pose[I].SetRotation(Root*Pose[I].GetRotation());
+ }
+ if(Own&&Ground){
+    Pose[3].AddToTranslation(Forward(H+90)*FMath::Sin(Theta-.45)*(.8+Run)*Blend+Up(.92*FMath::Sin(2*Theta-.38)*Blend));
+    Pose[1].AddToTranslation(Up(.67*FMath::Sin(Clock*(2.9+Run*2.6))));
  }
  if(Wall&&!Remote&&!Second){
     Pose[3].AddToTranslation(Forward(H+90)*(PackSwing-ShiftHip)*.68);
@@ -102,18 +118,22 @@ void ASpurWalker::Animate(float Dt,bool Second){
     float Progress=T<Stance?T/Stance:1-U*U*(3-2*U);
     float X=(.5-Progress)*Stance*(150+80*Run);
     float Lift=U>0?FMath::Sin(U*PI)*(1.28f-.56f*U)*(12+Run*18+FMath::Max(0.f,Lean)*14):0;
-    if(Own&&Careful)Lift*=.68;
+    if(Own){
+       if(Careful)Lift*=.68;
+       Lift+=Powder*.69*FMath::Sin(U*PI);
+       if(!I)Lift*=1.-.61*KneePain;
+    }
     auto Origin=Second?Nina:Feet;
     V3 Travel=Forward(H),Side=Forward(H+90)*Sign;
     V3 Plant=Origin+Travel*FMath::Lerp(float(-Sign*8),X,Blend)+Side*(13-3*Blend);
     float Floor=Remote?float(Origin.Z):FloorAt(Plant);
-    Plant.Z=Origin.Z+FMath::Clamp(Floor-float(Origin.Z),-35.f,36.f)+11.5+Lift*Blend;
+    Plant.Z=Origin.Z+FMath::Clamp(Floor-float(Origin.Z),-35.f,36.f)+11.5+Lift*Blend-(Own?Powder:0);
     if(Own&&Jumping)Plant=Origin+Travel*(I?21:-13)+Side*13+Up(21+Sat((Feet.Z-StartDrop.Z)/38.)*(I?13:8));
     Solve(J+3,Plant,Travel+Side*.09,41,41);
     V3 Surface=Remote||Floor-Z(Plant)>8?V3::UpVector:Normal(Plant);
     FQuat ShoeQ=FQuat::FindBetweenNormals(V3::UpVector,(Surface+Up(.29)).GetSafeNormal())*FRotator(Blend*Lift*(-.71+.84*U),H+Sign*4,0).Quaternion();
     Pose[J+5].SetRotation(ShoeQ);
-    float Arm=FMath::Cos(2*PI*T-.21);
+    float Arm=FMath::Cos(2*PI*T-.21)*(1.-(Own?ArmPain*.64:0));
     V3 Glove=Pose[J].GetLocation()+Side*(6+Run*3+Arm*2)+Travel*(9-Arm*(19+8*Run)+Run*14)-Up(54-Run*13-(1-Arm)*(4+Run*6));
     Solve(J,FMath::Lerp(Pose[J+2].GetLocation(),Glove,double(Blend)),-Travel+Side*.35,34,31);
     if(Own&&((Axes[I]&&Swing[I]>0)||(I==1&&Bottle==1))){
@@ -129,6 +149,9 @@ void ASpurWalker::Animate(float Dt,bool Second){
     Solve(J,Pose[J].GetLocation()+Arm,Root.RotateVector(V3(-1,Sign,.1)),34,31);
     Solve(J+3,Pose[J+3].GetLocation()+Root.RotateVector(V3(-15*Flail,Sign*12,-62+12*Flail)),Root.RotateVector(V3(1,Sign*.13,0)),41,41);
   }
+ }
+ if(Own){
+    if(Tumble)LooseBody(Dt,Pose);else FreeLimbs=false;
  }
  for(int I=0;I<18;I++){
    PM* L=Limbs[Remote?I:2*I+int(Second)];
@@ -156,7 +179,7 @@ void ASpurWalker::Sound(int Type,float Volume){
 }
 void ASpurWalker::Effects(float Dt){
  FForm Rope;
- if(Veyra&&!Front)VeyraGear(Rope);
+ if(Veyra&&!Front){VeyraGear(Rope);RenderLife(Rope);}
  RenderGear(Rope);PathLength=0;
  if(HasRope()){
    TArray<V3> Path;RopeNodes(Path);
@@ -186,14 +209,29 @@ void ASpurWalker::Effects(float Dt){
        V3 T=X*(-.95+.32*J),W=Y*(J<2?.8:1.);
        Tread.Panel(Pt(T-W),Pt(T+X*.205-W),Pt(T+X*.205+W),Pt(T+W),FLinearColor(.155,.239,.308));
      }
+      if(Veyra&&SnowDepth(Tracks[I])>2){
+         for(int J:{-1,1})for(int K=0;K<5;K++){
+            V3 O=X*(-.98+K*.38),D=X*.38;
+            V3 A=Pt(O+Y*J),B=Pt(O+D+Y*J);
+            V3 CrestLine=Y*J*.39+Up(1.3+FMath::Sin(K*.87));
+            Tread.Panel(A,B,B+CrestLine,A+CrestLine,FLinearColor(.59,.72,.87));
+            Tread.Panel(A+CrestLine,B+CrestLine,B+Y*J*.89,A+Y*J*.89,FLinearColor(.78,.85,.93));
+         }
+       }
    }
-   Tread.Finish(Prints);Sound(Veyra?(Slick(Feet)?28:IceType(Feet)==3?26:25):Normal(Feet).Z<.88?12:(Long&&Feet.Y>0?3:0),Running?.52:.33);
+   Tread.Finish(Prints);
+   if(Veyra){
+      int Layer=FootSurface(Feet);
+      Spatial(Layer,Feet,Running?.63:.42);
+      if(Layer==28||Layer==26||Layer==31)Spatial(25,Feet,.16);
+      if(BagOn&&StepCount%3==1)Sound(33,Running?.21:.12);
+   }else Sound(Normal(Feet).Z<.88?12:(Long&&Feet.Y>0?3:0),Running?.52:.33);
  }
  Lamp->SetVisibility(Light); Lamp->SetIntensity(Inside?785:28500);Lamp->SetWorldLocationAndRotation(Inside?Feet+Up(92):Feet+Up(166)+Forward(Heading)*34,FRotator(Pitch-(Inside?5:14),Look,0));
  Beacon->SetWorldLocation(Inside?Feet+V3(-132,79,89):Stops[Near]+(Near==0?V3(-370,-305,90):V3(165,-418,90)));
  Beacon->SetIntensity(Inside?1100.f+50.f*FMath::Sin(Clock*2):460.f);
  Bounce->SetWorldLocation(Inside?Feet+V3(-47,-26,96):Feet+Up(234)-Forward(Look+26)*173);
- Bounce->SetIntensity(Inside?450.f:((Hour>5&&Hour<19)?29300.f:8200.f));
+ Bounce->SetIntensity(Inside?450.f:((Hour>5&&Hour<19)?(Veyra?14800.f:29300.f):8200.f));
  if(SoundTimer<=0){Sound(22,(Inside?.35:1)*(.045+Wind/430));SoundTimer=2.15;}
  SoundTimer-=Dt;
  if((FootTime-=Dt)>0)return;
@@ -227,10 +265,11 @@ void ASpurWalker::WeatherTick(float Dt){
    M->SetScalarParameterValue(TEXT("Sunlight"),Day);
    M->SetScalarParameterValue(TEXT("Squall"),Storm);
  }
+ if(Textile)Textile->SetScalarParameterValue(TEXT("Rime"),Rime);
  if(Overcast)Overcast->SetScalarParameterValue(TEXT("HourAngle"),Hour);
  if(Sun){
   auto* L=Sun->GetComponentByClass<UDirectionalLightComponent>();
-  Sun->SetActorRotation(FRotator(Front?-32:-19-Day*27,Veyra?104+(Hour-8)*6:Front?154:-76+(Hour-7)*8,0));
+  Sun->SetActorRotation(FRotator(Veyra?7-Day*48:Front?-32:-19-Day*27,Veyra?104+(Hour-8)*6:Front?154:-76+(Hour-7)*8,0));
   L->SetIntensity((.67+Day*6.22)*(1-.66*Storm));
   L->SetLightColor(FMath::Lerp(FLinearColor(.47,.66,1),FLinearColor(1,.885,.756),Day));
  }

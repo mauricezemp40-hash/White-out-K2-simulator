@@ -1,0 +1,25 @@
+// Gear, tent cloth and player: object-locked ripstop, a broad textile sheen,
+// specular edges on hardware and wind-driven rime on exposed upper surfaces.
+float3 n=normalize(Parameters.TangentToWorld[2]);
+float3 q=LocalPoint*.01;
+float3 V=normalize(Eye);
+float2 uv=float2(q.x+.48*q.z,q.y+.74*q.z);
+float2 stitches=abs(frac(uv*101.)-.5);
+float fade=1.-smoothstep(.14,.88,length(fwidth(uv)*101.));
+float seam=(1.-smoothstep(.018,.076,min(stitches.x,stitches.y)))*fade;
+float fibre=Texture2DSample(Thread,ThreadSampler,uv*5.9).g;
+float speck=Texture2DSample(Thread,ThreadSampler,uv*.64).g;
+float luma=dot(Pigment,float3(.25,.61,.14));
+float metal=smoothstep(.075,.28,luma)*(1.-smoothstep(.08,.23,abs(Pigment.r-Pigment.b)))*(1.-smoothstep(.53,.73,luma));
+float rim=pow(1.-saturate(abs(dot(V,n))),3.);
+float wear=saturate((speck-.51)*2.+fibre*.4+rim*.44);
+float ice=smoothstep(.54,1.,Rime*(.54+.63*n.z+.35*n.y)+speck*.23+fibre*.24)*saturate(Rime*4.);
+float3 fabric=Pigment*(.77+.21*fibre+.11*speck-.18*seam);
+fabric+=rim*float3(.043,.062,.079)*(.55+.45*wear);
+fabric=lerp(fabric,lerp(Pigment*.69,float3(.52,.62,.69),wear*.57),metal);
+Gloss=lerp(.67+.16*seam,.30+.13*fibre,metal);
+Metalness=metal*.78*(1.-ice);
+float2 bump=UnpackNormalMap(Texture2DSample(SeamN,SeamNSampler,uv*6.)).xy;
+float3 b=float3(bump,bump.x*.41)*(.16+.2*ice);
+FabricNormal=normalize(n+b-n*dot(n,b));
+return lerp(fabric,float3(.59,.74,.89)*(.7+.46*fibre),ice*.89);

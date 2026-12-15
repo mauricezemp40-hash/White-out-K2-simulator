@@ -71,7 +71,7 @@ void ASpurHUD::DrawHUD(){
  Txt(TEXT("M   Karte      I   Gepäck      H   Hilfe"),X-325,Y-54,15,Frost);
  if((P->Seam||P->OnWall()||P->Phase==EPhase::Hang)&&!P->Panel){
    Box(32,111,326,57,Ink);
-   Txt(FString::Printf(TEXT("%d / 6   Anker      %s"),6-P->Pins.Num(),P->LastClip()<0?TEXT("kein Clip"):TEXT("eingehängt")),50,116,15,Sky);
+   Txt(P->Veyra?FString::Printf(TEXT("Eis %d    Fels %d    /    %s"),P->IceRack,P->RockRack,P->LastClip()<0?TEXT("frei"):TEXT("gesichert")):FString::Printf(TEXT("%d / 6   Anker      %s"),6-P->Pins.Num(),P->LastClip()<0?TEXT("kein Clip"):TEXT("eingehängt")),50,116,15,Sky);
    FString Info=P->Seam?FString::Printf(TEXT("Spalte   %d m     /     %s"),P->PitDepth,P->LateCatch?TEXT("später Fang"):TEXT("früher Fang")):P->Veyra?TEXT("K   setzen     F   Clip     X   lösen"):TEXT("Tab   Material      X   entnehmen");
    if(P->HasRope())Info+=FString::Printf(TEXT("     %.1f m"),P->PathLength*.01);
    Txt(Info,50,140,15,Frost);
@@ -103,6 +103,7 @@ void ASpurHUD::DrawHUD(){
  }
  if(P->Toast>0&&!P->Panel)Banner(P->Message.Left(92),Y-184,17,White);
  if(!P->Hint.IsEmpty()&&!P->Panel)Banner(P->Hint,Y-73,16,White);
+ if(P->Veyra&&P->Phase==EPhase::Knockout&&P->PhaseTime<2.6)return;
  if(P->Phase==EPhase::Knockout||P->Phase==EPhase::Finish||P->Panel){
   Box(0,0,X,Y,FLinearColor(.005,.013,.027,.51));
   float A=X*.5-430,B=Y*.5-300; Box(A,B,860,600,Ink);Box(A,B,860,4,Orange);
@@ -114,6 +115,7 @@ void ASpurHUD::DrawHUD(){
    Title(Alive?(P->DidTurn?TEXT("Zurück im Basislager"):TEXT("Sichere Umkehr")):TEXT("Expedition unterbrochen"));
    Row(TEXT("Zeit unterwegs      ")+Timer(P->Age),1);Row(TEXT("Hinweg     ")+P->Way,3);Row(TEXT("Rückweg    ")+P->Back,4);
    Row(FString::Printf(TEXT("Rutscher    %d       Proviant    %d"),P->Slips,P->Snacks),6);
+   if(P->Veyra&&P->SummitBook)Row(TEXT("Gipfelbuch der Veyra   /   Eintrag auf 7.486 m"),8);
    if(P->Seam)Row(FString::Printf(TEXT("Tiefster Gurt   %.2f m    /    Brücke %s"),P->RecordedDepth*.01,P->Broken?TEXT("offen"):TEXT("intakt")),7);
    Row(Alive?TEXT("Enter    Neue Runde"):TEXT("Enter    Letzter Stand"),10);return;
   }
@@ -125,6 +127,7 @@ void ASpurHUD::DrawHUD(){
    DrawTexture(P->Sheet,U*S,V*S,776*S,357*S,0,0,1,1);
    auto XY=[&](V3 Q){return FVector2D(U+776*Sat((Q.X+17000)/601000.),V+357*Sat((Q.Y+65000)/276460.));};
    auto Route=[&](int a,int b,bool AltPath){
+      if(!P->GuideLines)return;
       FVector2D Start=XY(P->Marks[a]),End=XY(P->Marks[b]);
       int N=AltPath?FMath::Max(2,int((End-Start).Size()/9.)):1;
       for(int i=0;i<N;i++){
@@ -148,28 +151,51 @@ void ASpurHUD::DrawHUD(){
    }
    auto Pos=XY(P->Feet);
    V3 D=Forward(P->Look)*23;
+   for(int i:{3,4,8,12,18,23}){
+      V3 Danger=i==3?V3(87600,85000,0):P->Marks[i];
+      auto M=XY(Danger);Txt(TEXT("!"),M.X+6,M.Y-16,19,Orange);
+   }
    if(!P->BagOn){auto Q=XY(P->BagPos);Box(Q.X-6,Q.Y-6,12,12,FLinearColor(1,.14,.12));}
    Line(Pos.X,Pos.Y,Pos.X+D.X,Pos.Y+D.Y,Ink,6);Line(Pos.X,Pos.Y,Pos.X+D.X,Pos.Y+D.Y,Sky,3);
    Box(Pos.X-7,Pos.Y-7,14,14,Ink);Box(Pos.X-4,Pos.Y-4,8,8,Sky);
    Txt(TEXT("NORD    >      /      100 m Höhenlinien"),A+540,B+48,16,Frost);
-   Txt(TEXT("Hauptweg     /     gestrichelt    Varianten     /     Türkis    Standort     /     Rot    Gepäck"),U,B+483,16,Frost);
+   Txt(P->GuideLines?TEXT("Tab   Linien aus     /     gestrichelt   Varianten     /     !   Gefahr     /     Rot   Gepäck"):TEXT("Tab   Weglinien ein     /     !   Gefahr     /     Rot   Gepäck     /     Türkis   Standort"),U,B+483,16,Frost);
    int closest=26;for(int i=27;i<36;i++)if(V3::Dist(P->Feet,P->Marks[i])<V3::Dist(P->Feet,P->Marks[closest]))closest=i;
    Txt(FString::Printf(TEXT("Nahe Variante    %d   %s     ·     %.0f m     /     Blick   %03d°"),closest-25,*P->Names[closest],V3::Dist(P->Feet,P->Marks[closest])/100,int(FRotator::ClampAxis(P->Look))),U,B+510,17,Sky);
    return;
   }
   if(P->Veyra&&P->Panel==2){
-    Title(FString::Printf(TEXT("Ausrüstung    /    %d Lastpunkte"),P->Weight()));
-    Row(P->BagOn?TEXT("Rucksack auf dem Rücken"):FString::Printf(TEXT("Rucksack   %s    /    %.1f m entfernt"),P->BagOpen?TEXT("offen"):TEXT("geschlossen"),V3::Dist(P->Feet,P->BagPos)/100),0);
-    Row(P->Axes[0]?TEXT("Links    Eisgerät"):TEXT("Links    frei"),2);
-    Row(P->Axes[1]?TEXT("Rechts    Eisgerät"):P->Bottle==1?TEXT("Rechts    Flasche"):TEXT("Rechts    frei"),3);
-    Row(FString::Printf(TEXT("Gurt    %d Schrauben     /     Jacke    %d Portionen"),6-P->Pins.Num(),P->Snacks),4);
-    if(P->NearBag()&&P->BagOpen){
-       Row(TEXT("Hauptfach"),6);
-       for(int i=0;i<P->Inventory.Num()&&i<5;i++)if(P->Inventory[i]!=67||P->Bottle==0)Row(P->Gear[P->Inventory[i]],7+i);
-    }else Row(TEXT("I    absetzen oder öffnen       U    aufsetzen"),8);
+    Title(TEXT("Expeditionsrucksack"));
+    const bool Camp=P->Near<5&&P->NearDist<540&&(P->BagOn||P->NearBag());
+    Txt(Camp?FString::Printf(TEXT("DEPOT    /    %s"),*P->Names[P->Near]):TEXT("UNTERWEGS"),A+545,B+47,16,Sky);
+    const TCHAR* Labels[]={TEXT("Eisschrauben"),TEXT("Felshaken"),TEXT("Proviant"),TEXT("Verbände"),TEXT("Sauerstoff"),TEXT("Fernglas")};
+    const TCHAR* Notes[]={TEXT("K an der Eiswand   ·   8 Drehungen"),TEXT("K am Fels   ·   5 Drehungen"),TEXT("V   Kraft zurückgewinnen"),TEXT("K im Stand   ·   Verletzung versorgen"),TEXT("O   Atemreserve öffnen"),TEXT("N halten   ·   Gelände prüfen")};
+    Txt(TEXT("AUSRÜSTUNG"),A+52,B+113,14,Frost);
+    Txt(TEXT("DABEI"),A+310,B+113,14,Frost);
+    Txt(TEXT("DEPOT"),A+410,B+113,14,Frost);
+    for(int i=0;i<6;i++){
+       float H0=B+143+i*45;bool Sel=P->Pick==i;
+       if(Sel){Box(A+40,H0,461,39,Dim);Box(A+40,H0,4,39,Orange);}
+       Txt(Labels[i],A+55,H0+8,19,Sel?White:Frost);
+       Txt(FString::FromInt(P->StockCount(i)),A+322,H0+8,20,P->StockCount(i)?Sky:Orange);
+       Txt(Camp?FString::FromInt(P->Depot[P->Near*6+i]):TEXT("–"),A+425,H0+8,20,Frost);
+    }
+    Box(A+523,B+110,1,300,Dim);
+    Txt(TEXT("AM KÖRPER"),A+554,B+113,14,Frost);
+    Txt(P->BagOn?TEXT("Rucksack angelegt"):P->NearBag()?TEXT("U   Rucksack schultern"):TEXT("Rucksack abgelegt"),A+554,B+150,19,White);
+    Txt(FString::Printf(TEXT("%d   Lastpunkte"),P->Weight()),A+554,B+187,21,Orange);
+    Box(A+554,B+222,240,5,Dim);Box(A+554,B+222,240*Sat(P->Weight()/24.),5,Orange);
+    Txt(TEXT("2 Eisgeräte    /    Seil   ∞"),A+554,B+250,17,White);
+    Txt(FString::Printf(TEXT("Wasser   %.0f %%     O₂   %.0f %%"),P->Drink,P->Bottles?P->Oxygen:0.f),A+554,B+281,17,White);
+    Txt(FString::Printf(TEXT("%d Anker in der Wand"),P->Pins.Num()),A+554,B+312,17,Frost);
+    Txt(P->ArmPain>0?TEXT("Arm verletzt"):P->KneePain>0?TEXT("Knie verletzt"):TEXT("Keine Verletzung"),A+554,B+353,17,P->ArmPain+P->KneePain>0?Orange:Sky);
+    Box(A+41,B+427,775,1,Dim);
+    Txt(Notes[P->Pick],A+43,B+442,17,Sky);
+    Txt(P->StoreNote,A+435,B+442,14,Orange);
+    Txt(Camp?TEXT("W / S   wählen       D   einpacken       A   zurücklegen       I   schließen"):TEXT("Umpacken am Lager      ·      Y   Sack abstellen      ·      I   schließen"),A+43,B+490,18,White);
     return;
   }
-  if(P->Veyra&&P->Panel==4){
+    if(P->Veyra&&P->Panel==4){
     Title(TEXT("Veyra    /    Bedienung"));
     Row(TEXT("WASD   gehen    Shift   laufen    + Strg   Sprint    C   vorsichtig    Q   Schulter"),0);
     Row(TEXT("Leertaste    springen oder aussteigen      F    Zelt oder Kletterstellung"),1);
@@ -177,7 +203,7 @@ void ASpurHUD::DrawHUD(){
     Row(TEXT("W / S    klettern     A / D    queren     Alt + Klick    Fuß     G    abstützen"),3);
     Row(TEXT("K    Anker     Mausrad ↑    setzen     F    einhängen     G    bergen     X    lösen"),4);
     Row(TEXT("R    Nina anseilen      T    warten      G    sichern oder retten"),5);
-    Row(TEXT("I    absetzen, öffnen, schließen     U    aufsetzen     Tab    Ausrüstung"),6);
+    Row(TEXT("I    Rucksack     A / D    umpacken     Y    absetzen oder öffnen     U    aufsetzen"),6);
     Row(TEXT("E    Flasche nehmen oder übergeben     J    trinken     X    abstellen"),7);
     Row(TEXT("M    Karte     B    Wetter     L    Lampe     V    essen     F10    HUD"),8);
     Row(TEXT("F5    im Stand sichern     F6    laden     Z    im Zelt ruhen"),9);

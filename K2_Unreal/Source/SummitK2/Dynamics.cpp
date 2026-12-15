@@ -11,6 +11,12 @@ void ASpurWalker::FallMotion(float Dt){
     Snag=Line[Line.Num()-2]-Up(99);
     Tether=FMath::Max(52.f,float(PayOut-Used));
  }
+ if(Veyra&&Phase==EPhase::Hang){
+   V3 Control=Forward(Look)*Wish.X+Forward(Look+90)*Wish.Y;
+   Velocity3D+=V3::VectorPlaneProject(Control,(Feet-Snag).GetSafeNormal())*Dt*475;
+   if(Rappel){Tether+=Dt*122;Velocity3D.Z=FMath::Max(-169.,Velocity3D.Z);}
+ }
+ if(Veyra)RollPhase+=Dt*FMath::Clamp(float(Velocity3D.Size()*.008),.48f,10.f);
  FallAge+=Dt;Arrest=FMath::Max(0.f,Arrest-Dt);
  int Iter=FMath::Clamp(FMath::CeilToInt(Velocity3D.Size()*Dt/9.),1,10);
  double D=Dt/Iter;
@@ -26,11 +32,15 @@ void ASpurWalker::FallMotion(float Dt){
      if(Span>Tether){
        V3 N=Radius/Span;
        double Out=FMath::Max(0.,Velocity3D|N);
-       double Load=FMath::Clamp((Span-Tether)*81.+Out*13.,0.,7800.);
+       if(Veyra&&Phase!=EPhase::Hang&&StartDrop.Z-Next.Z>52&&RipPin(Out))continue;
+       double Kinetic=Veyra?FMath::Clamp(82.-Tether*.019,34.,82.):81.;
+       double Load=FMath::Clamp((Span-Tether)*Kinetic+Out*13.,0.,7800.);
        Velocity3D-=N*(Load*D);
-       if(Span>Tether+45.){Next=Snag+N*(Tether+45.);Velocity3D-=N*FMath::Max(0.,Velocity3D|N);}
+       double Stretch=Veyra?FMath::Clamp(32.+.097*Tether,42.,201.):45.;
+       if(Span>Tether+Stretch){Next=Snag+N*(Tether+Stretch);Velocity3D-=N*FMath::Max(0.,Velocity3D|N);}
        if(Phase!=EPhase::Hang&&StartDrop.Z-Next.Z>52){
-         Change(EPhase::Hang);Say(TEXT("Seil hält    /    G   hochziehen"),5);Sound(4);
+         Change(EPhase::Hang);Shock=1;
+         Say(Veyra&&LastClip()>=0?TEXT("Seil hält    /    F   zurück zur Wand"):TEXT("Seil hält    /    G   hochziehen"),2);Sound(4);
        }
      }
    }
@@ -52,6 +62,9 @@ void ASpurWalker::FallMotion(float Dt){
    }
    if(Next.Z<=Floor+.5){
      V3 N=Normal(Next);
+     if(Veyra&&Phase==EPhase::Hang&&N.Z>.81&&Velocity3D.Z<0){
+        Feet=Safe=Land(Next);Speed=0;Change(EPhase::Walk);Sound(25);return;
+     }
      if(Jumping&&(!Veyra||!TooSteep(Next))&&Velocity3D.Z<=0&&Velocity3D.Z>-490&&N.Z>.68){
         Feet=Next;Feet.Z=Floor;Impact=.29;
         Speed=Velocity3D.Size2D();Dir=Velocity3D.GetSafeNormal2D();
@@ -63,13 +76,19 @@ void ASpurWalker::FallMotion(float Dt){
      Velocity3D+=N*Collision;
      if(Collision>380){
         Impact=Sat(Collision/940.);
-        Health-=FMath::Max(0.,Collision-568.)*.154;
+        float Cushion=Veyra?SnowDepth(Next)*4.6f:0;
+        Health-=FMath::Max(0.,Collision-568.-Cushion)*.154;
+        if(Veyra&&Collision>625+Cushion){
+           Shock=1;float Injury=Sat((Collision-560.-Cushion)/440.);
+           if(N.Z>.7)KneePain=FMath::Max(KneePain,Injury);else ArmPain=FMath::Max(ArmPain,Injury);
+           Say(N.Z>.7?TEXT("Knie verletzt   /   K im Stand"):TEXT("Arm verletzt   /   K im Stand"));
+        }
         Sound(5,.36f+.48f*Impact);
      }
      Next.Z=Floor;
      if(Health<=0){Feet=Next;Change(EPhase::Knockout);return;}
      double Resistance=Arrest>0?2650.:N.Z>.84?795.:N.Z>.62?422.:148.;
-     if(Veyra&&Slick(Next)&&Arrest<=0)Resistance=194.;
+     if(Veyra&&Slick(Next)&&Arrest<=0)Resistance=194.;else if(Veyra)Resistance+=SnowDepth(Next)*21;
      double SpeedNow=Velocity3D.Size();
      Velocity3D*=FMath::Max(0.,1.-Resistance*D/FMath::Max(1.,SpeedNow));
      if(Phase!=EPhase::Hang){

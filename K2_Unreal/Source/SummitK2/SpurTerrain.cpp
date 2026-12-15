@@ -49,6 +49,10 @@ void ASpurWalker::LoadWorld(){
    FString Name=FString::Printf(TEXT("/Game/K2/Audio/Contact_%02d"),I);
    Audio.Add(LoadObject<USoundWave>(nullptr,*Name));
  }
+ for(int i=0;i<21;i++){
+    const FString Path=FString::Printf(TEXT("/Game/K2/Audio/Alpine_%02d"),i);
+    Audio.Add(LoadObject<USoundWave>(nullptr,*Path));
+ }
  Bounce=NewObject<UPointLightComponent>(Stage);Bounce->SetMobility(EComponentMobility::Movable);Bounce->SetLightColor({.88f,.94f,1});Bounce->SetCastShadows(false);Bounce->SetAttenuationRadius(560);Bounce->RegisterComponent();
  FString Json;FFileHelper::LoadFileToString(Json,*(TourDir()/TEXT("Atlas.json")));
  TSharedPtr<FJsonObject> Data;if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),Data)){UE_LOG(LogTemp,Fatal,TEXT("Missing Atlas.json"));return;}
@@ -62,15 +66,17 @@ void ASpurWalker::LoadWorld(){
  for(auto S:Data->GetArrayField(TEXT("gear")))GearUse.Add(S->AsObject()->GetStringField(TEXT("Task")));
  Ridge=UMaterialInstanceDynamic::Create(Snow,this); Snow=Ridge;
  CreateSky();Massif=Piece(true);Massif->SetCastShadow(false);
- Lid=Piece(true);Cord=Piece();Prints=Piece();Flakes=Piece();Flakes->SetCastShadow(false);Scenery=Piece();Drift=Piece(true);
+ Lid=Piece(true);CoverSheet=Piece(true);Cord=Piece();Prints=Piece();Flakes=Piece();Flakes->SetCastShadow(false);Scenery=Piece();Drift=Piece(true);
 }
 void ASpurWalker::SetTour(bool Full,int32 Start){
+ for(auto* Item:Party)Item->DestroyComponent();
+ Party.Reset();Visitors=false;FreeLimbs=false;
  for(auto& Entry:Tiles)Entry.Value->DestroyComponent();
  Tiles.Reset();
  Seam=!Full&&Start<0;if(HasAuthority())SharedSeam=Seam;PitDepth=Start==-30?30:15;
  LineUsed=0;Belaying=SecondClimbs=false;Trail.Reset();
  Broken=Drill=UsingF=OnLip=Rescuing=Assist=LateCatch=false;Bore=Stress=Haul=PackSwing=ShiftHip=RecordedDepth=0;ShardAge=8;
- Pins.Reset();Cuts.Reset();Lid->ClearAllMeshSections();SheetIndex=-1;
+ Pins.Reset();Cuts.Reset();Lid->ClearAllMeshSections();CoverSheet->ClearAllMeshSections();ShowCrust=false;SheetIndex=-1;
  bool PreviousWorld=Veyra;GatePractice=false;Gust=0;SurfaceClimb=false;
  for(int i=0;i<2;i++)Blow[i]=Stroke[i]=0;
  Veyra=Full&&(Start==16||Start==17);TrainingV=Veyra&&Start==17;
@@ -78,9 +84,16 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  Bottle=0;LastJump=RockSpin=JumpBuffer=Grace=BagBlend=0;Wish=Dir=V3::ZeroVector;TargetFov=Veyra?92:78;
  for(int i=0;i<2;i++){Axes[i]=false;Swing[i]=Pull[i]=0;}
  if(PreviousWorld!=Veyra){
+    auto* Cloth=Veyra?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/K2/Materials/M_StormShell")):nullptr;
+    Textile=Cloth?UMaterialInstanceDynamic::Create(Cloth,this):nullptr;
+    auto* Surface=Textile?static_cast<UMaterialInterface*>(Textile.Get()):Paint.Get();
+    for(auto* Item:{Scenery,Cord})Item->SetMaterial(0,Surface);
+    for(auto& Item:Limbs)Item->SetMaterial(0,Surface);
+    auto* SkyMat=LoadObject<UMaterialInterface>(nullptr,Veyra?TEXT("/Game/K2/Materials/M_VeyraSky"):TEXT("/Game/K2/Materials/M_AnvilSky"));
+    Overcast=UMaterialInstanceDynamic::Create(SkyMat,this);SkyShell->SetMaterial(0,Overcast);
     Snow=LoadObject<UMaterialInterface>(nullptr,Veyra?TEXT("/Game/K2/Materials/M_Veyra"):TEXT("/Game/K2/Materials/M_Ridge"));
     Ridge=UMaterialInstanceDynamic::Create(Snow,this);Snow=Ridge;
-    for(auto* M:{Lid,Massif,Drift})M->SetMaterial(0,Snow);
+    for(auto* M:{Lid,Massif,Drift,CoverSheet})M->SetMaterial(0,Snow);
  }
  if(Veyra)Start=TrainingV?2:0;
  for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It){
@@ -116,9 +129,16 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  Age=Clock=Speed=FallSpeed=Stride=Wind=Storm=Warn=Recovery=0;Heading=Look=0;Pitch=Long?9:7;Hour=7.45;Slips=Weather=Panel=0;LastLight=-1;
  Heat=Breath=Health=Reserve=100;Snacks=4;Way.Empty();Back.Empty();Story.Empty();Code.Empty();
  Drink=Oxygen=100;Dressings=2;Entrapped=ClearSnow=0;Digging=Scope=false;Breathing=false;Brace=0;Crossed.Empty();Drift->ClearAllMeshSections();
- Inventory={3,17,30,41,67};Tracks.Reset();Trail.Reset();LastPrint=Feet;Change(EPhase::Walk);
+ Inventory={3,17,30,41,67};
  if(Veyra){
-   Look=Heading=35;Pitch=-7;Hour=7.9;
+    IceRack=6;RockRack=4;Bottles=1;Depot.Reset();Pick=0;
+    for(int c=0;c<5;c++)Depot.Append({c?3:6,c?2:4,c?2:4,1,1,1});
+    KneePain=ArmPain=Powder=Rime=Shock=RollPhase=BreathTimer=PulseTimer=CrackTimer=LastReport=0;
+    Rappel=SummitBook=Fragile=GuideLines=false;StoreNote.Empty();
+    Inventory.AddUnique(75);Inventory.AddUnique(93);
+ }Tracks.Reset();Trail.Reset();LastPrint=Feet;Change(EPhase::Walk);
+ if(Veyra){
+   Look=Heading=12;Pitch=6;Hour=7.18;
    if(TrainingV){Feet=Safe=Land(Marks[14]);Nina=Land(Feet+V3(-210,40,0));Clock=134;Look=Heading=54;}
    if(Refresh)VeyraRange();
  }else if(Refresh)MakeMassif();
@@ -170,6 +190,11 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
     if(DistanceXY(A,V3(138000,165000,0))<1280)Cliff=Sat(.74+Smoke*1.3);
     Rock=Sat((Basin*.81+Cliff*.99+Smoke*.44+.07)*(1-.94*Flow));
     Ice=Sat(Flow*(.58+.58*Smoke+.57*Cliff)+.12*Smoke);
+    if(SnowDepth(A)>10){Ice*=.33;Rock*=.22;}
+    if(DistanceXY(A,V3(87600,85000,0))<1190&&A.Z<24225){Rock=.01;Ice=.98;AO*=.22+.78*Sat((A.Z-23000)/1290.);}
+    if(FMath::Abs(A.X-86526)<1720&&FMath::Abs(A.Y-86351)<1560){
+       Ice=Sat(.81+.19*Smoke-.32*Sat((A.Z-24800)/290.));Rock=.01;
+    }
     if(DistanceXY(A,V3(600,700,0))<225){Rock=.0;Ice=.94;}
     if(Norm.Z<.79&&(!Far||Gate>.5)){
        if(IceType(A)==3){Rock=.98;Ice=.03;}
@@ -187,7 +212,15 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
     if(FMath::Abs(A.X-111200)<1900&&FMath::Abs(A.Y-123000)<1900)AO*=.15+.85*Sat((A.Z-36000)/2750.);
   }
   FLinearColor Tint(Rock,Ice,AO);
-  if(Far)A.Z-=Veyra?130.:Long?550.:250.;
+  if(Far){
+     // Keep the coarse 8 m triangles under the fine ice and the deep slots.
+     A.Z-=Veyra?130.:Long?550.:250.;
+     if(Veyra){
+       double gap=FMath::Min(DistanceXY(A,V3(86526,86351,0)),DistanceXY(A,V3(87600,85000,0)));
+       A.Z-=1600*Sat((4900-gap)/1760.);
+       A.Z-=3100*Sat((4700-DistanceXY(A,V3(111200,123000,0)))/1580.);
+     }
+  }
   int K=Shape.Vertex(A,Norm,Tint);
   Shape.UV[K]-=FVector2D(FMath::FloorToDouble((X0+I*N*Skip*Cell)/320.),FMath::FloorToDouble((Y0+J*N*Skip*Cell)/320.));if(X&&Y){
     bool DetailPatch=Veyra&&!Far&&((FMath::Abs(A.X-229050)<400&&FMath::Abs(A.Y-42050)<900)||(FMath::Abs(A.X-23550)<900&&FMath::Abs(A.Y-19050)<900));
@@ -217,7 +250,7 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
    for(int i=0;i<(Long?168:46);i++){
     V3 A(X0+(I+RNG.FRand())*N*Cell,Y0+(J+RNG.FRand())*N*Cell,0);A=Land(A);
     float Pattern=FMath::PerlinNoise2D(FVector2D(A.X*.00052,A.Y*.00052));
-    if(Veyra&&((A.Z<0&&A.Size2D()<3700)||DistanceXY(A,V3(229000,42000,0))<1000||DistanceXY(A,V3(23500,19000,0))<950))continue;
+    if(Veyra&&((DistanceXY(A,V3(86526,86351,0))<1740&&Normal(A).Z<.81)||(A.Z<0&&A.Size2D()<3700)||DistanceXY(A,V3(229000,42000,0))<1000||DistanceXY(A,V3(23500,19000,0))<950))continue;
     if(Normal(A).Z<.79||A.Size2D()<400||Pattern<-.28||(Long&&A.X>589000&&Pattern<.26))continue;
     // A talus fan leaves slabs and a tail of chips downhill, with open snow between fans.
     if(Pattern>.035&&RNG.FRand()<.31f&&A.X<590000){
@@ -279,7 +312,7 @@ void ASpurWalker::Dress(){
  FForm G; FLinearColor Dark(.022,.032,.046),Gold(.91,.25,.026),Red(.67,.043,.009),Steel(.31,.36,.44);
  for(int I=0;I<Stops.Num();I++){
    V3 O=Stops[I];
-   if(Long&&I==5){if(Veyra)O=Land(O+V3(0,172,0));G.Rod(O,O+Up(193),2,Steel);G.Panel(O+Up(190),O+Up(150),O+V3(-56,12,152),O+V3(-62,0,187),Red);continue;}
+   if(Long&&I==5){if(Veyra&&!SummitBook)continue;if(Veyra)O=Land(O+V3(0,172,0));G.Rod(O,O+Up(193),2,Steel);G.Panel(O+Up(190),O+Up(150),O+V3(-56,12,152),O+V3(-62,0,187),Red);continue;}
    for(int J=0;J<(I==0?(Veyra?4:1):2);J++){
      V3 B=Land(O+V3(J?((J-1)/2)*680-350:165,J?((J%2?1:-1)*(530+105*J)):-418,0));
      if(I==0&&J==0)B=Land(O+V3(-400,-300,0));
@@ -422,7 +455,38 @@ void ASpurWalker::Dress(){
    }
    auto* Shore=Tiles.FindRef(FIntPoint(-110,-110));
    if(!Shore){Shore=Piece(true);Tiles.Add(FIntPoint(-110,-110),Shore);}
+   // A fractured roof between two collision-heightfield buttresses. Keep
+   // the central passage above the full jump and over-shoulder camera height.
+   V3 Bridge(86526,86351,24170),L(.526,.851,0),W(-.851,.526,0);
+   auto Vault=[&](double t,double k){
+      double x=t*48.-816.;
+      double phase=k*PI/7.;
+      double sag=284*x*x/666000.;
+      double a=FMath::Cos(phase),b=FMath::Sin(phase);
+      double slab=(a>0?1.1:.87)*(223+93*x*x/659000.+24*FMath::Cos(.017*x+phase*4.));
+      double split=FMath::Abs(FMath::Sin(.012*x+.51*phase))*(31.+28*FMath::Cos(.014*x+phase));
+      return Bridge+W*x+L*(a*slab+.17*x)+Up(849.-sag+slab*b+split+41*FMath::Sin(x*.009)+x*.074);
+   };
+   for(int i=0;i<=102;i++)for(int j=0;j<=42;j++){
+      double t=i/3.,k=j/3.;
+      V3 A=Vault(t,k);
+      V3 Nt=((Vault(t+.48,k)-Vault(t-.48,k))^(Vault(t,k+.49)-Vault(t,k-.49))).GetSafeNormal();
+      double powder=Sat((Nt.Z-.29)*1.56);
+      int Node=Bank.Vertex(A,Nt,FLinearColor(.004,.994-.65*powder,.58+.32*Sat(.51+.67*Nt.Z)));
+      if(i&&j)Bank.Quad(Node-44,Node-1,Node,Node-43);
+   }
+   for(int t=0;t<34;t++)for(int k=0;k<14;k++){
+      FLinearColor Tint(.009,k<7?.76:.996,k<7?.94:.58);
+      if(k==9&&t%4!=0){
+         V3 A=Vault(t,k),B=Vault(t+1,k);
+         V3 Icicle=A+W*19-Up(28+83*FMath::Square(FMath::Sin(t*1.08)));
+         Bank.Panel(A,B,Icicle,Icicle,Tint);
+         Bank.Panel(A,Icicle,Icicle,A+L*36,Tint);
+      }
+   }
    Bank.Finish(Shore);
  }
  G.Finish(Scenery);
 }
+
+

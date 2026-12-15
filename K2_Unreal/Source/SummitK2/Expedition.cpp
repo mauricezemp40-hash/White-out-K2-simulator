@@ -42,10 +42,27 @@ void ASpurWalker::Input(float Dt){
  auto Toggle=[&](int Id){Panel=Panel==Id?0:Id;};
  if(Tap(EKeys::Escape)||Tap(EKeys::P)||Tap(EKeys::Gamepad_Special_Right)){Panel=Panel?0:5;return;}
  if(Tap(EKeys::F10))Quiet=!Quiet;
+ if(Veyra&&Tap(EKeys::I)&&!OnWall()&&Phase==EPhase::Walk){
+   StoreNote.Empty();Pick=0;Toggle(2);Wish=V3::ZeroVector;return;
+ }
+ if(Veyra&&Panel==2){
+   if(Tap(EKeys::Tab)){Panel=0;return;}
+   if(Tap(EKeys::S)||Tap(EKeys::Down)||Tap(EKeys::MouseScrollDown))Pick=(Pick+1)%6;
+   if(Tap(EKeys::W)||Tap(EKeys::Up)||Tap(EKeys::MouseScrollUp))Pick=(Pick+5)%6;
+   if(Tap(EKeys::A)||Tap(EKeys::Left))MoveStock(Pick,-1);
+   if(Tap(EKeys::D)||Tap(EKeys::Right)||Tap(EKeys::Enter))MoveStock(Pick,1);
+   if(Tap(EKeys::U)&&!Inside){Panel=0;PackAction(1);}
+   return;
+ }
  if(Tap(EKeys::M))Toggle(1);
+ if(Veyra&&Panel==1&&Tap(EKeys::Tab)){GuideLines=!GuideLines;return;}
  if(!Veyra&&!Panel&&Tap(EKeys::Tab)&&OnWall()){Drill=!Drill;Bore=0;Sound(6);return;}
  if(Veyra&&!Panel){
-   if(Tap(EKeys::I)){PackAction(0);return;}
+   if(Tap(EKeys::Y)&&!OnWall()&&!Inside&&Phase==EPhase::Walk){PackAction(0);return;}
+   if(Tap(EKeys::E)&&CanHelp()){GiveAid();return;}
+   if(Tap(EKeys::E)&&DidTurn&&Near==5&&NearDist<460&&Phase==EPhase::Walk){
+     SummitBook=true;Dress();Sound(15);Say(TEXT("Gipfelbuch signiert    /    F10   freie Sicht     ·     Rückweg zum See"),5);return;
+   }
    if(Tap(EKeys::U)){PackAction(1);return;}
    if(Tap(EKeys::E)&&!Inside){PackAction(2);return;}
    if(Tap(EKeys::X)&&!OnWall()){PackAction(3);return;}
@@ -102,6 +119,14 @@ void ASpurWalker::Input(float Dt){
  if(Tap(EKeys::K)){Treat();return;}
  if(Tap(EKeys::L))Light=!Light;
  Careful=Veyra&&Held(EKeys::C);
+ if(Veyra&&LastClip()>=0&&Careful&&Phase==EPhase::Climb&&!Drill){
+    int K=LastClip();Snag=Pins[K].Position-Up(99);
+    if(Snag.Z>=Feet.Z-20){
+       Tether=V3::Dist(Snag,Feet);Tension=1;Rappel=true;Velocity3D=V3::ZeroVector;
+       Change(EPhase::Hang);Say(TEXT("Abseilen   /   C halten    F   greifen"));return;
+    }
+ }
+ Rappel=Veyra&&Phase==EPhase::Hang&&Careful&&LastClip()>=0;
  if(Tap(Veyra?EKeys::Zero:EKeys::C))Glasses=!Glasses;
  if(Tap(EKeys::Q)&&!OnWall())Shoulder=!Shoulder;
  SprintV=Veyra&&Held(EKeys::LeftControl);
@@ -114,7 +139,7 @@ void ASpurWalker::Input(float Dt){
  Pitch=FMath::Clamp(Pitch+DY*.124f*Sensitivity*(Invert?-1:1)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY)*80*Dt,-72.f,65.f);
  if(Scope)return;
  UsingF=Held(EKeys::F)||Held(EKeys::Gamepad_FaceButton_Right);
- if(Tap(EKeys::Y)&&Phase!=EPhase::Hang&&Phase!=EPhase::Drop){LateCatch=!LateCatch;Say(LateCatch?TEXT("Mehr Seil    /    späterer Fang"):TEXT("Weniger Seil    /    früherer Fang"));}
+ if((!Veyra||OnWall())&&Tap(EKeys::Y)&&Phase!=EPhase::Hang&&Phase!=EPhase::Drop){LateCatch=!LateCatch;Say(LateCatch?TEXT("Mehr Seil    /    späterer Fang"):TEXT("Weniger Seil    /    früherer Fang"));}
  if(Tap(EKeys::X)&&OnWall()&&Bore==0){
     int k=ReachPin();if(k>=0){auto Point=Pins[k];RackOp(Point.Position,Point.Axis,2);Chip(Point.Position);Sound(4);Say(TEXT("Schraube zurück am Gurt"));}
     else Say(TEXT("Keine Schraube in Reichweite"));return;
@@ -130,7 +155,7 @@ void ASpurWalker::Input(float Dt){
  if(Tap(EKeys::T)&&Linked&&!Belaying){PartnerWait=!PartnerWait;Say(PartnerWait?TEXT("Nina wartet"):TEXT("Nina folgt"));}
  if(Tap(EKeys::G)||Tap(EKeys::Gamepad_FaceButton_Top))Help();
  if(Tap(EKeys::O)){
-   if(Inventory.Contains(75)&&Oxygen>0){Breathing=!Breathing;Sound(10);Say(Breathing?TEXT("Atemreserve geöffnet"):TEXT("Atemreserve geschlossen"));}
+   if(Inventory.Contains(75)&&Oxygen>0&&(!Veyra||BagOn)){Breathing=!Breathing;Sound(10);Say(Breathing?TEXT("Atemreserve geöffnet"):TEXT("Atemreserve geschlossen"));}
    else Say(TEXT("Kein gefüllter Zusatzvorrat im Rucksack"));
  }
  if(Tap(EKeys::J)){
@@ -257,6 +282,13 @@ void ASpurWalker::CalcCamera(float Dt,FMinimalViewInfo& Info){
     Eye.Z=FMath::Max(double(FloorAt(Eye)+25),Eye.Z);
     Rot=(Focus-Eye).Rotation();
  }
+ if(Veyra&&Phase==EPhase::Knockout){
+   float End=Sat(PhaseTime*.34);
+   V3 Focus=Feet+Up(34);
+   Eye=Feet-Forward(Look)*256+Up(127+End*190);
+   Eye.Z=FMath::Max(Eye.Z,double(Z(Eye)+26));
+   Rot=(Focus-Eye).Rotation();
+ }
  if(FirstPerson&&!Inside&&Phase!=EPhase::Knockout){
     Eye=Feet+Up((Careful?138:165)-Impact*10+(NoShake?0:1.45*GaitBlend*FMath::Sin(Stride*4*PI)))+Forward(Look)*(OnWall()?3:11);
     if(Veyra&&OnWall()){
@@ -270,5 +302,5 @@ void ASpurWalker::CalcCamera(float Dt,FMinimalViewInfo& Info){
  Info.Location=Eye;Info.Rotation=Rot;TargetFov=FMath::FInterpTo(TargetFov,Scope?16.f:FirstPerson&&!Inside?(OnWall()?89.f:Axes[0]||Axes[1]?87.f:76.f):Entrapped>0?56.f:Detail?59.f:Running?85.f:78.f,Dt,5.f);Info.FOV=TargetFov;
  Info.PostProcessBlendWeight=1;Info.PostProcessSettings.bOverride_VignetteIntensity=true;
  Info.PostProcessSettings.VignetteIntensity=Entrapped>0||Scope?.92f:Glasses?.67f:.33f;
- Info.PostProcessSettings.bOverride_AutoExposureBias=true;Info.PostProcessSettings.AutoExposureBias=Glasses?-.85f:0;
+ Info.PostProcessSettings.bOverride_AutoExposureBias=true;Info.PostProcessSettings.AutoExposureBias=Veyra&&Phase==EPhase::Knockout?-4.f*Sat(PhaseTime*.32):Glasses?-.85f:Veyra?-.15f:0;
 }

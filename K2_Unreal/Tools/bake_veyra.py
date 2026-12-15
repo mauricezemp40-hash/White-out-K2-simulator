@@ -30,32 +30,40 @@ def field():
             s=ease(u-a.astype('f'));t=ease(v-b.astype('f'))
             return (tab[b,a]*(1-s)+tab[b,a+1]*s)*(1-t)+(tab[b+1,a]*(1-s)+tab[b+1,a+1]*s)*t
         n=noise(307,2);m=noise(123,3);f=noise(39,11);g=noise(13,24)
-        u=x+65*n+19*m+7*f
-        v=y+43*m+14*f+6*g
+        u=x+41*n+11*m+2.6*f
+        v=y+23*m+5*f+1.8*g
         bowl=np.maximum(-95+x*.10,0)+.32*np.maximum(abs(v-560)-1350,0)
         # Single bent apex, secondary broken western tooth, staggered buttresses
         h=bowl
         for cx,cy,top,sx,sy in [
-            (5620,980,3366,.96,1.35),(5250,100,3080,.94,1.48),(5160,-20,2990,.95,1.43),
-            (5300,208,2990,.82,1.37),(4830,-760,2400,.93,1.04),
+            (5620,980,3366,.96,1.35),(5070,-425,2620,1.33,1.44),(5120,-241,2520,1.08,1.56),
+            (5390,1730,2730,1.08,1.47),(4830,-760,2400,.93,1.04),
             (4100,300,1960,.94,1.18),(3910,791,1870,1.02,1.24),(3890,1350,1820,.97,1.4),
             (2620,-370,1240,.91,1.02),(2680,1350,1190,.98,1.62),
             (1850,1910,930,.91,1.45),(1850,-1180,990,1,1.32),
+            (2510,-1110,1630,1.24,1.88),(2250,-1040,1520,1.25,1.84),
+            (3520,2240,2130,1.17,1.71),(3650,2370,2070,1.26,1.67),
+            (4390,-990,2510,1.12,1.81),(1800,2400,1430,1.24,1.51),
             (3700,2540,1950,.86,1.03),(5270,2520,2300,.86,1.25),
             (430,-1210,860,.92,1.23),(-600,2210,1130,1,1)]:
             a=(u-cx)*sx;b=(v-cy+.17*(u-cx))*sy
             dist=np.maximum(abs(a),abs(b))+.38*np.minimum(abs(a),abs(b))
             h=np.maximum(h,top-dist)
+        # Corrugated spurs. Converging ridges connect the cirques to the summit.
+        jct=v-980+.18*(u-5620)
+        fan=jct/(.8+abs(u-5620)/2200)
+        rib=abs(np.sin(fan*.011+.87*n+.34*m))+.36*abs(np.sin(.032*fan+.66*m))
+        h+=ease((h-220)/890)*(45-94*rib+7*f-3*abs(g))
         lines=v+.32*u+53*n
         ridges=abs(np.sin(.016*lines+.49*m))+.4*abs(np.sin(.042*lines+.64*f))
-        h+=(38*n+24*m+12*f+4*g+1.15*noise(5,18)-23*ridges)*(.12+.88*ease(h/430))
+        h+=(26*n+12*m+5*f+1.9*g+.64*noise(5,18)-18*ridges)*(.12+.88*ease(h/430))
         # Serac terraces flow to the moraine, crevasses parallel to tension lines.
         ice=ease((x-95)/220)*ease((1790-x)/620)*ease((1500-v)/430)*ease((v+620)/420)
         stress=(x-.24*v+39*n+13*m+4*f+g)*.057
-        h+=ice*(11+8*f+7*m+1.6*g+4*abs(np.sin(.6*stress))-12*sat((np.cos(stress)-.77)*4)**2)
+        h+=ice*(9+3*f+5*m+.8*g+4*abs(np.sin(.6*stress))-8*sat((np.cos(stress)-.77)*4)**2)
         h+=ease((x-4150)/320)*ease((4960-x)/180)*ease((1300-v)/500)*ease((v+120)/300)*(
             60*np.tanh((u-4490-.00048*(v-510)**2)/27)+11*g)
-        h=np.maximum(h,(x-410)*.43-35+25*m+19*f+6*g)
+        h=np.maximum(h,(x-410)*.34-36+13*m+3*f+1.2*g)
         h=np.minimum(h,3366-.83*np.hypot((x-5620)*.49,(y-980)*.61))
         out[j:j+128]=h
     return out
@@ -81,9 +89,9 @@ def stamp(h):
         side=(x*dy-y*dx)/length
         d2=(d-core*(.8+.2*np.cos(phase+t*12)))/(pad-core)
         dst[:]=np.minimum(dst,d2)
-        influence=(1+np.maximum(0,d-core*.6)**2/25)**-2.5 * (1-ease((d-300)/69))
+        influence=(1+np.maximum(0,d-core*.6)**2/25)**-2.5 * (1-ease((d-355)/32))
         ripple=.09*np.sin(x*.29+y*.33)+.11*np.sin(x*.41-y*.15)+.037*np.sin(x*1.2+y*.91)
-        slope=az+t*(bz-az)+w*((1.4*np.sin(t*17)+.37*np.sin(t*43))*sat((length-80)/300)+ripple+.072*side*np.sin(phase+t*11))
+        slope=az+t*(bz-az)-ease((az-2770)/390)*np.maximum(0,d-core)*.73+w*((1.4*np.sin(t*17)+.37*np.sin(t*43))*sat((length-80)/300)+ripple+.072*side*np.sin(phase+t*11))
         # Compressive steps with a low shoulder on either side. Take height
         # from the approach so both ends and branch connections stay fixed.
         steps={1:(.42,3.6),2:(.55,5.2),4:(.72,7.4),7:(.39,4.1),
@@ -123,9 +131,31 @@ def stamp(h):
         q=np.arange(len(temp))
         result=(strip[np.minimum(len(temp)-1,q+r)]-strip[np.maximum(0,q-r)])/(2*r)
         return (result if axis==0 else result.T).astype('f')
+    # Raise the apron under the high traverses, smoothly enough that it
+    # joins the ridge away from the traverse instead of forming a shear wall.
+    for j in range(0,ny+1,128):
+        y=np.arange(j,min(ny+1,j+128),dtype='f')[:,None]+y0
+        x=np.arange(nx+1,dtype='f')[None,:]+x0
+        skirt=np.full_like(h[j:j+128],-2000)
+        for name,(cx,cy,z) in points.items():
+            if z<300:continue
+            dx=x-cx;dy=y-cy
+            if np.min(abs(dy))>1240:continue
+            r=np.hypot(dx,dy)
+            apron=z-1.02*r-29-71*ease((r-720)/410)
+            skirt=np.maximum(skirt,apron)
+        channel=y-.21*x+74*np.sin(x*.0029)+21*np.sin(.0064*y-.0089*x)
+        noise=4.3*np.cos(.042*channel)+2.4*np.sin(.073*channel+.017*x)+1.5*np.sin(.11*channel+.12*x)
+        # Resample the underlying rock relief rather than stamping identical waves.
+        base=h[j:j+128]
+        block=np.minimum(70,np.maximum(-70,base-(.41*x-180)))
+        gullies=9*np.sin(.004*x+.006*y)+3.4*np.sin(.023*x-.016*y)
+        channel+=gullies+block*.08
+        noise+=.36*block+6*np.sin(.033*channel+.32*gullies+.004*x)+2.3*np.cos(.11*channel-.11*gullies)
+        h[j:j+128]=np.maximum(h[j:j+128],skirt+noise-13*np.abs(np.sin(.016*channel)))
     macro=boxblur(boxblur(h,49,0),49,1)
-    blend=ease(best)
-    h[:]=route+(macro-route)*blend+(h-macro)*ease(best*5.8)
+    blend=ease(best*(1.19+.07*np.cos(route*.017)))
+    h[:]=route+(macro-route)*blend+(h-macro)*ease(best*4.4)
     # Leave broken, irregular boundaries instead of smooth road cuts.
     for j in range(0,ny+1,256):
         y=np.arange(j,min(ny+1,j+256),dtype='f')[:,None]+y0
@@ -138,15 +168,20 @@ def stamp(h):
         v=y+.27*x+35*np.sin(.009*x+.013*y)
         fold=np.abs(np.sin(v*.014+.54*np.sin(v*.029)+.2*np.sin(.037*x)))
         grain=np.abs(np.sin(v*.052+1.14*np.sin(.014*x)))
-        h[j:j+256]+=ease(d*4)*ease((x-390)/1300)*(24-43*fold-12*grain)
+        h[j:j+256]+=ease(d*4)*ease((x-390)/1300)*(9-17*fold-4*grain)
         h[j:j+256]=np.minimum(h[j:j+256],3366-.245*np.hypot(x-5620,y-980))
+        # Offset bedrock seams and wind lips preserve the main line and alter the flanks.
+        transverse=y-.44*x+6.4*np.sin(.058*x)+1.3*np.sin(.17*x+.21*y)
+        frac=np.abs(np.sin(transverse*.053+.34*np.sin(.027*y)))
+        ribs=np.sin(.021*x-.014*y)+.68*np.cos(y*.041+x*.051)
+        h[j:j+256]+=ease(d*27)*ease((x-500)/1410)*(1-ease(d*2))*(7-10*frac+4*ribs)
         # Broken parallel ribs and calving terraces flank the lower glacier.
         a=x*.71+y*.66+4*np.sin(.041*y)+1.65*np.sin(.182*x+.067*y)
         b=y*.71-x*.66+1.1*np.sin(a*.29)
-        slab=np.sin(a*.22+.7*np.sin(.14*b))+.48*np.sin(.53*b+.11*a)
+        slab=np.sin(a*.22+.7*np.sin(.14*b)+1.2*np.sin(.079*a-.033*b))+.48*np.sin(.53*b+.11*a)
         lip=np.tanh(3.5*slab)
-        mask=ease((x-53)/144)*ease((1400-x)/290)*ease((1510-y)/260)*ease(d*28)
-        h[j:j+256]+=mask*(1.6*lip+1.15*slab+2.1*np.cos(.047*b+.014*a)-3*ease((-slab-.93)*5))
+        mask=ease((x-53)/144)*ease((1400-x)/290)*ease((1510-y)/260)*ease(d*28)*(.72+.28*np.sin(.028*x+.017*y))
+        h[j:j+256]+=mask*(1.3*lip+.85*slab+1.2*np.cos(.047*b+.014*a)-3*ease((-slab-.93)*5))
     def patch(cx,cy,r,fn):
         box=np.s_[cy-y0-r:cy-y0+r+1,cx-x0-r:cx-x0+r+1]
         y,x=np.ogrid[-r:r+1,-r:r+1]
@@ -155,6 +190,16 @@ def stamp(h):
     for k in (0,5,10,15,20,25):
         x,y,z=points[rows[k]['Name']]
         patch(int(x),int(y),42 if not k else 22 if k<25 else 8,lambda a,b:z+.054*ease((np.hypot(a,b)-8)/3)*np.sin(a+b*.41))
+    # The NW shoulder rises across the end of the V04 traverse. Roll the
+    # landing out across 50 m so that the side approach meets the camp terrace.
+    row,col=1514,3842
+    area=h[row-62:row+63,col-62:col+63]
+    dy,dx=np.ogrid[-62:63,-62:63]
+    along=.769*dy-.64*dx
+    across=.64*dy+.769*dx
+    ramp=1420-.726*np.maximum(0,along-7.7)
+    mix=ease((10-abs(across))/5)*ease((along-5)/4)*ease((53-along)/18)
+    area+=(ramp-area)*mix
     # Sheltered basin east bank, shore at -0.57 m.
     patch(22,-6,23,lambda a,b:np.minimum(.08*np.sin(a+b),-2.1+2.5*((a/14)**2+(b/9)**2)+.21*np.sin(a*.63+b*.7)))
     # Ice block beside the gear terrace and a tilted landing rock.
@@ -164,6 +209,27 @@ def stamp(h):
     patch(470,515,21,lambda a,b:110+.05*a+.08*b-.28*sat(1-abs(abs(.77*a+.64*b+.48*np.sin(b*.56))-3)*.59))
     patch(2290,420,19,lambda a,b:1086+8*sat(a+.5))
     patch(1112,1230,24,lambda a,b:390+.1*a-30*sat((3.8-abs(b-.31*a-.91*np.sin(.22*a)))*.86)*ease((17-abs(a))/4))
+    # Ice funnels bordering the route. A snow lid at the first funnel
+    # is a separate runtime patch, so opening it reveals the true floor.
+    patch(876,850,13,lambda a,b:243+.13*a+.09*b-13*ease((2.9-abs(b-.22*a))/2.15)*ease((10-abs(a))/4))
+    for i in (11,14,17,21,23):
+        cx,cy,z=points[rows[i]['Name']]
+        dx,dy,_=points[rows[i+1]['Name']]
+        bearing=math.atan2(dy-cy,dx-cx)
+        for sign in (-1,1):
+            x=int(cx-sign*math.sin(bearing)*21)
+            y=int(cy+sign*math.cos(bearing)*21)
+            def pillar(a,b):
+                s=a*math.cos(bearing)+b*math.sin(bearing)
+                t=b*math.cos(bearing)-a*math.sin(bearing)
+                cut=abs(t+.29*s+.43*np.sin(s*1.14))
+                face=(1.4+.35*sign)*np.maximum(0,10-cut-.31*abs(s))
+                if i==17:face*=-.91
+                return z+s*.36+face+1.3*np.sin(.41*s+.3*t)
+            patch(x,y,13,pillar)
+    # Preserve the summit as the sole high point after local relief edits.
+    yy,xx=np.ogrid[y0:y0+ny+1,x0:x0+nx+1]
+    np.minimum(h,3366-.18*np.maximum(0,np.hypot(xx-5620,yy-980)-8),out=h)
     for name,(x,y,z) in points.items():
         assert abs(h[int(y-y0),int(x-x0)]-z)<.1,(name,h[int(y-y0),int(x-x0)],z)
     # Delta coding compresses very smooth parts losslessly without a large PAK.

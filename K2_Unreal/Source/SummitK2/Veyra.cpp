@@ -38,6 +38,17 @@ void ASpurWalker::VeyraRange(){
     double Crest=Sat((D-65000)/221000.)*(1-.46*Sat((D-910000.)/410000.));
     double Far=-80000+Crest*(133000+98000*FMath::Sin(.0000029*P.X+.0000032*P.Y)+83100*FMath::Cos(.000005*P.Y)
              +128000*N(.0000026)+108000*N(.000006)-53300*N(.000019)-14700*N(.000049));
+    // Angular, intersecting ridges in the remote range.
+    double Skyline=-130000;
+    for(int p=0;p<21;p++){
+      double angle=6.2831853*p/21.+.078*FMath::Sin(p*11.2);
+      double r=903000+212000*FMath::Sin(p*4.17);
+      double dx=P.X-290000-r*FMath::Cos(angle),dy=P.Y-49000-r*FMath::Sin(angle);
+      double u=FMath::Abs(.94*dx+.37*dy),v=FMath::Abs(.43*dx-.97*dy);
+      double top=267000+91000*FMath::Sin(p*2.4)+47000*FMath::Cos(p*5.1);
+      Skyline=FMath::Max(Skyline,top-1.29*FMath::Max(u,v)-.41*FMath::Min(u,v));
+    }
+    Far=FMath::Max(Far*.78,Skyline+43000*N(.000009)-19600*N(.000027)-5900*N(.000064));
     P.Z=FMath::Lerp(double(Z(P)-290),Far,double(Sat((D+4200)/123000.)));
     return P;
  };
@@ -85,6 +96,17 @@ float ASpurWalker::MicroHeight(double X,double Y,float H)const{
     Tower+=Sat(z*6)*Sat((1-z)*5)*Sat((u-55)/77)*13*FMath::Sin(y*.084+z*6);
     return FMath::Lerp(double(H),Wall+Tower,double(Sat((793-FMath::Abs(y))/92)*Sat((345-FMath::Abs(x))/95)));
  }
+ if(FMath::Abs(X-86526)<1720&&FMath::Abs(Y-86351)<1560){
+    const double a=(X-86526)*.526+(Y-86351)*.851,b=(Y-86351)*.526-(X-86526)*.851;
+    double r=FMath::Abs(FMath::Abs(b)-844+.17*a+41*FMath::Sin(.024*a+.009*b));
+    double lip=Sat((477.-r-.2*FMath::Abs(a))/251.)*Sat((581.-FMath::Abs(a))/342.);
+    H+=lip*(1010+56*FMath::Sin(.017*a+.008*b)+36*FMath::Cos(.048*b-.022*a)+b*.126);
+ }
+ if(DidTurn&&FMath::Abs(X-307620)<1200&&FMath::Abs(Y-28300)<1200){
+    const double a=(X-307620),b=(Y-28300);
+    H+=Sat(1.-(a*a+b*b)/960000.)*Sat(1.-(a*a+b*b)/960000.)*
+       (67+14*FMath::Cos(.008*a+.009*b)+6*FMath::Sin(.013*b));
+ }
  return H;
 }
 void ASpurWalker::VeyraSurvey(){
@@ -130,6 +152,13 @@ void ASpurWalker::VeyraSurvey(){
    FString& History=DidTurn?Back:Way;
    if(LocalMark>=26&&!History.Contains(Code))History+=Code+TEXT(" ");
    if(LocalMark==6&&!Crossed.Contains(Code)){LooseStone();}
+   if(LocalMark==17&&!Crossed.Contains(TEXT("help-seen"))&&!Crossed.Contains(TEXT("aid-17"))){
+      Crossed.Add(TEXT("help-seen"));Sound(35,.47);Say(TEXT("Scherbengrund    /    Seilschaft braucht einen Verband"),4);
+   }
+   if(LocalMark==12&&DidTurn&&!Crossed.Contains(TEXT("debris-12"))){
+      Crossed.Add(TEXT("debris-12"));Spatial(34,Marks[12],.99);
+      Say(TEXT("Glockenschacht    /    Frischer Schutt am oberen Rand"),4);
+   }
  }
 }
 bool ASpurWalker::Slick(V3 P)const{

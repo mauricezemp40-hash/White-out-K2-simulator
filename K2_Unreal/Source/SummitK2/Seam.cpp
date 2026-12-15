@@ -102,9 +102,10 @@ void ASpurWalker::BeginArrest(){
     Tether=LateCatch?612:286;
     Velocity3D.X=FMath::Clamp(Velocity3D.X,-60.,60.);return;
  }
- if(K>=0&&V3::Dist(Pins[K].Position,Feet+Up(99))<1440){
+ if(K>=0&&(Veyra||V3::Dist(Pins[K].Position,Feet+Up(99))<1440)){
    Snag=Pins[K].Position-Up(99);
    Tether=FMath::Max(84.f,float(V3::Dist(Feet,Snag))+(LateCatch?155:43));
+   if(Veyra){PayOut=0;return;}
    TArray<V3> Line;RopeNodes(Line);
    PayOut=Tether;
    for(int j=1;j+1<Line.Num();j++)PayOut+=V3::Dist(Line[j-1],Line[j]);

@@ -110,7 +110,7 @@ void ASpurWalker::VeyraTests(){
  Check(Drill&&Pins.Num()==1&&IceType(Pins[0].Position)==3,TEXT("rock-anchor"));
  AnchorAction();Check(HasRope()&&LastClip()==0,TEXT("rock-clip"));
  SetTour(true,16);
- bool ReadyMedia=Audio.Num()>=93;
+ bool ReadyMedia=Audio.Num()>=114;
  for(int i=75;i<Audio.Num();i++)ReadyMedia&=Audio[i]!=nullptr;
  Check(ReadyMedia,TEXT("contact-clips"));
  SetTour(true,16);
@@ -118,6 +118,7 @@ void ASpurWalker::VeyraTests(){
  SetTour(true,17);Save(false);Check(TrainingV&&Slot()!=Slot1&&Record()&&Feet.Equals(Land(Marks[14]),1),TEXT("training-independent"));
  SetTour(true,16);Save(true);Check(!TrainingV&&Feet.IsNearlyZero(.1)&&BagOpen&&Bottle==2,TEXT("return-lake-save"));
  Feet=Land(Marks[6]-V3(480,460,0));LooseStone();Run(525);Check(!RockMoving&&RockSpin>0,TEXT("stone-rest"));
+ WhiteTests();
  // Directional acceptance test. Move the player with the same step kernel as input.
  // Report blocked segments individually instead of silently warping past them.
  auto Leg=[&](int a,int b,bool Reset){
@@ -239,9 +240,9 @@ void ASpurWalker::VeyraProbe(float Dt){
  case 0:Photo(TEXT("VeyraSee"));break;
  case 1:Panel=1;break;
  case 2:Photo(TEXT("VeyraKarte"));break;
- case 3:Panel=0;PackAction(0);break;
+ case 3:Panel=2;Pick=0;break;
  case 4:Photo(TEXT("VeyraPack"));break;
- case 5:PackAction(0);PackAction(1);Look=10;Pitch=6;ToolAction(0);ToolAction(1);break;
+ case 5:Panel=0;PackAction(1);Look=10;Pitch=6;ToolAction(0);ToolAction(1);break;
  case 6:Photo(TEXT("VeyraTools"));break;
  case 7:Feet=Land(V3(228360,42000,0));Look=Heading=0;Pitch=17;break;
  case 8:Photo(TEXT("VeyraTor"));break;
@@ -265,6 +266,19 @@ void ASpurWalker::VeyraProbe(float Dt){
  case 26:Photo(TEXT("Ausholen"));break;
  case 27:SetTour(true,16);Look=Heading=39;Feet=Land(Marks[1]*.42-Forward(39)*620);Pitch=6;Quiet=true;break;
  case 28:Photo(TEXT("Felsstufe"));break;
+ case 29:Feet=Land(Marks[15]);Look=Heading=-105;Pitch=2;Hour=6.15;LastLight=-1;break;
+ case 30:Photo(TEXT("Windhafen"));break;
+ case 31:Feet=Land(V3(86300,84300,0));Look=Heading=29;Pitch=-10;Hour=9;LastLight=-1;break;
+ case 32:Photo(TEXT("Eisbruch"));break;
+ case 33:Feet=Land(Marks[3]-Forward(58)*561);Look=Heading=58;Pitch=15;Hour=8.1;LastLight=-1;break;
+ case 34:Photo(TEXT("Eisbogen"));break;
+ case 35:Feet=Land(Marks[17]-V3(455,41,0));Look=Heading=20;Pitch=-6;break;
+ case 36:Photo(TEXT("Seilschaft"));break;
+ case 37:Feet=Land(Marks[18]);Look=Heading=51;Pitch=-2;Hour=17.9;LastLight=-1;break;
+ case 38:Photo(TEXT("Abend"));break;
+ case 39:Feet=Land(Marks[3]-Forward(58)*561);Look=Heading=58;Pitch=9;Hour=10;LastLight=-1;Feet+=Up(2060);Change(EPhase::Drop);break;
+ case 40:Photo(TEXT("Sturz"));break;
+ case 41:Photo(TEXT("Aufprall"));break;
  default:FPlatformMisc::RequestExit(false);
  }
 }

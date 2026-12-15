@@ -152,5 +152,5 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  }
  FString Note=Page==1?TEXT("Links / rechts    Wert ändern"):Page==2?TEXT("Privates Netz    /    Port 7777    /    Testbetrieb"):Selection==1?RecordName:TEXT("W / S    Wählen          Enter    Bestätigen");
  Font(Description.IsEmpty()?Note:Description,91,Y-91,18,Pale);
- Font(TEXT("SUMMIT WHITEOUT     /     0.17"),91,Y-55,15,Aqua);
+ Font(TEXT("SUMMIT WHITEOUT     /     0.18"),91,Y-55,15,Aqua);
 }

@@ -1,0 +1,47 @@
+struct Cloud {
+  float hash(float2 q){float3 s=frac(q.xyx*float3(.1031,.103,.0973));s+=dot(s,s.yzx+33.33);return frac((s.x+s.y)*s.z);}
+  float noise(float2 q){
+    float2 i=floor(q),r=frac(q);r=r*r*(3.-2.*r);
+    return lerp(lerp(hash(i),hash(i+float2(1,0)),r.x),lerp(hash(i+float2(0,1)),hash(i+1.),r.x),r.y);
+  }
+  float fb(float2 q){float h=0.,a=.52;[unroll]for(int j=0;j<6;j++){h+=noise(q)*a;q=mul(float2x2(1.64,1.29,-1.29,1.64),q)+17.7;a*=.51;}return h;}
+};
+Cloud cl;
+float3 v=normalize(-Eye);
+float el=saturate(v.z);
+float2 uv=v.xy*2.28/max(.56,el+.56);
+
+// Match directional light in WeatherTick. The sun travels behind the eastern rim.
+float yaw=radians(-76.+6.*(HourAngle-8.));
+float alt=radians(-7.+48.*Sunlight);
+float3 light=float3(cos(yaw)*cos(alt),sin(yaw)*cos(alt),sin(alt));
+float mu=saturate(dot(light,v));
+float gold=1.-smoothstep(.22,.79,Sunlight);
+float3 dawn=lerp(float3(.60,.74,.86),float3(1.07,.57,.29),gold*(.32+mu*.64));
+float3 sky=lerp(dawn,float3(.008,.044,.116),pow(saturate(el*1.36),.51));
+sky+=float3(.92,.69,.45)*pow(mu,13.)*.4;
+// Layered density field sampled at three heights, with a separate sunward sample.
+float2 drift=float2(Seconds*.0037,-Seconds*.00154);
+float2 cir=uv*float2(.62,2.6)+drift;
+float high=cl.fb(cir+cl.noise(cir*.68));
+sky=lerp(sky,dawn,.36*smoothstep(.55,.84,high));
+float2 xy=v.xy/max(.19,el+.05);
+float coverage=.64-.32*Squall;
+float opacity=0.;
+float3 colour=0.;
+[unroll]for(int layer=0;layer<3;layer++){
+ float2 w=xy*(.76+.056*layer)+drift*2.6;
+ float m=cl.fb(w+4.7);
+ float d=smoothstep(coverage-.13,coverage+.14,m);
+ float lit=saturate(.58+4.7*(m-cl.fb(w+4.7+light.xy*.093))-.48*d);
+ float3 shadow=lerp(float3(.135,.204,.32),float3(.23,.23,.32),gold);
+ float3 scatter=lerp(shadow,lerp(float3(1.05,1.09,1.15),float3(1.4,.71,.39),gold),lit);
+ float portion=(1.-opacity)*d*.83;
+ colour+=scatter*portion;opacity+=portion;
+}
+float3 veil=sky*(1.-opacity)+colour;
+sky=lerp(sky,veil,smoothstep(.015,.15,el));
+sky+=float3(1.,.77,.49)*(.77*pow(mu,52.)+2.9*smoothstep(.99972,.99995,mu))*(1.-opacity);
+float stars=smoothstep(.998,.9999,cl.hash(floor(uv*264.)))*smoothstep(.14,.64,el)*(1.-opacity);
+sky=lerp(sky,float3(.27,.37,.49),.79*Squall);
+return lerp(float3(.003,.008,.023)+stars*.47,sky,Sunlight);
