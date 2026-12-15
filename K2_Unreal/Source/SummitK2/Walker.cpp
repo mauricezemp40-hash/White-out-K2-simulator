@@ -64,6 +64,9 @@ void ASpurWalker::BeginPlay(){
 void ASpurWalker::Change(EPhase P){
  auto OldPhase=Phase;
  if(Veyra&&P!=EPhase::Hang)Rappel=false;
+ if(P!=EPhase::Climb&&P!=EPhase::Ready){
+   Observe=false;OrbitBlend=0;for(int t=0;t<2;t++)StepBlend[t]=Retreat[t]=0;
+ }
  if(Veyra&&(P==EPhase::Drop||P==EPhase::Slide)){
     FallVector=OnWall()?-Face+Forward(Heading+90)*(Hands[0].Held?.48:-.48):Dir;
     RollPhase=0;
@@ -106,7 +109,7 @@ void ASpurWalker::Respawn(){
  if(Veyra&&Bottle==3){Bottle=2;BottlePos=Land(Nina);}
  if(Veyra){
     for(int i=Pins.Num()-1;i>=0;--i)CollectPin(i);
-    Pins.Reset();RockMoving=false;Gust=KneePain=ArmPain=Shock=Powder=0;
+    Pins.Reset();RockMoving=false;BreakMask=0;HurtSide=-1;Gust=KneePain=ArmPain=Shock=Powder=0;
     Rappel=false;
  }
  Feet=Safe=GatePractice?Land(V3(228870,42000,0)):TrainingV&&Home==2?Land(Marks[14]):Land(Stops[Home]);Nina=Land(Feet+V3(-163,174,0));Heat=Breath=Health=Reserve=100;Inside=false;PartnerWait=false;
@@ -122,6 +125,9 @@ UMountainRecord* ASpurWalker::Record()const{
  if(!UGameplayStatics::DoesSaveGameExist(Slot(),0))return nullptr;
  auto* D=Cast<UMountainRecord>(UGameplayStatics::LoadGameFromSlot(Slot(),0));
  if(!D||D->Format!=3||D->Values.Num()!=18)return nullptr;
+ if(Veyra&&(D->BreakMask<0||D->BreakMask>3||D->HurtSide<-1||D->HurtSide>1
+     ||!FMath::IsFinite(D->KneePain)||!FMath::IsFinite(D->ArmPain)
+     ||D->KneePain<0||D->KneePain>1||D->ArmPain<0||D->ArmPain>1))return nullptr;
  for(float X:D->Values)if(!FMath::IsFinite(X))return nullptr;
  if(Veyra){
    if(D->WorldId!=(TrainingV?TEXT("Veyra.Quartz"):TEXT("Veyra.South"))||!FMath::IsFinite(D->Bearing)||D->BagFlags<0||D->BagFlags>63||(D->BagFlags&3)==3)return nullptr;
@@ -160,6 +166,7 @@ void ASpurWalker::Save(bool Read){
         Depot=D->Stock;Depot.RemoveAt(0,3);
         for(auto& Key:D->Witnessed)Crossed.Add(Key);
         Fragile=Crossed.Contains(TEXT("lid-failed"));
+        BreakMask=D->BreakMask&3;HurtSide=FMath::Clamp(D->HurtSide,-1,1);
         SummitBook=D->SummitBook;KneePain=D->KneePain;ArmPain=D->ArmPain;Dressings=FMath::Clamp(D->Dressings,0,3);
      }
      if(D->RockReleased&&!D->RockPoint.ContainsNaN()&&!D->RockSpeed.ContainsNaN()){
@@ -179,7 +186,7 @@ void ASpurWalker::Save(bool Read){
  if(Veyra){
    D->WorldId=TrainingV?TEXT("Veyra.Quartz"):TEXT("Veyra.South");
    D->Stock={IceRack,RockRack,Bottles};D->Stock.Append(Depot);
-   D->Witnessed=Crossed.Array();D->KneePain=KneePain;D->ArmPain=ArmPain;D->SummitBook=SummitBook;
+   D->Witnessed=Crossed.Array();D->HurtSide=HurtSide;D->BreakMask=BreakMask;D->KneePain=KneePain;D->ArmPain=ArmPain;D->SummitBook=SummitBook;
    D->RockReleased=Crossed.Contains(TEXT("M06"));D->RockPoint=Stone;D->RockSpeed=RollSpeed;
    D->BagLocation=BagPos;D->BottleLocation=Bottle==3?Nina:BottlePos;
    D->WalkerLocation=Inside?Stops[Home]:Feet;D->Bearing=Look;
@@ -272,7 +279,7 @@ void ASpurWalker::Grip(int I,bool Foot){
     }
     double L=Foot?(Down?-29:32):FMath::Clamp((Down?99.:153.)-ArmPain*21+.43*Pitch+Stroke[I]*18,83.,175.);
     V3 A=AlongFace(WallBase,L<0?-Face:Face,FMath::Abs(L));
-    V3 B=S*((I?1:-1)*(Foot?14:24)+Aim*.42);
+    V3 B=S*((I?1:-1)*(Foot?15:24)+FMath::Clamp(Aim*.42+FootBias*(Foot?19.:28.),-34.,34.));
     // Follow the cross slope of the same contour. Keep the tip on the wall.
     V3 P=Land(A+B);
     if(FMath::Abs(P.Z-A.Z)>13){
@@ -280,8 +287,16 @@ void ASpurWalker::Grip(int I,bool Foot){
        if(TraceIce(A+B,A.Z,Q)&&DistanceXY(Q,A)<69)P=Q;
        else P=AlongFace(A,B.GetSafeNormal(),B.Size());
     }
+    if(!Foot&&L>0&&P.Z-WallBase.Z<L*.87){
+       V3 Point;
+       if(TraceIce(A+B,WallBase.Z+L*.95,Point)&&DistanceXY(Point,WallBase)<77)P=Point;
+    }
+    if(Foot){
+       AnkleStart[I]=H.Held?H.Contact:Feet+Face*21+S*(I?16:-16)+Up(4);
+       StepBlend[I]=.245f;
+    }
     H.Contact=P;H.Held=true;H.Axis=Normal(P);H.Used=0;
-    H.Crust=IceType(P);H.Timer=Foot?.14:.19;
+    H.Crust=IceType(P);H.Timer=Foot?.14+.13*LegHurt(I):.19;
     H.Endurance=FMath::Min(100.f,H.Endurance+(Foot?4:6));
     if(!Foot){
        Chip(P);Change(EPhase::Climb);HitIce=true;Impact=.12;
@@ -320,8 +335,9 @@ void ASpurWalker::Treat(){
  if(!Inventory.Contains(93)){Say(TEXT("G94   /   Erste-Hilfe-Tasche fehlt"));return;}
  if(Dressings<=0){Say(TEXT("Tasche aufgebraucht"));return;}
  if(Phase!=EPhase::Walk||Speed>14||Entrapped>0){Say(TEXT("Dafür erst sicher stehen bleiben"));return;}
- if(Health>=99.99&&KneePain<=0&&ArmPain<=0){Say(TEXT("Keine Verletzung"));return;}
- Dressings--;if(Veyra){KneePain=ArmPain=0;}Health=FMath::Min(100.f,Health+32);
+ if(BreakMask&&Health>=99.99&&KneePain<=.39f&&ArmPain<=0){Say(TEXT("Fuß geschient    /    im Lager ausruhen"));return;}
+ if(Health>=99.99&&KneePain<=(BreakMask?.39f:0.f)&&ArmPain<=0){Say(TEXT("Keine Verletzung"));return;}
+ Dressings--;if(Veyra){KneePain=BreakMask?.39f:0.f;ArmPain=0;}Health=FMath::Min(100.f,Health+32);
  Say(FString::Printf(TEXT("Versorgt   /   Vitalität %.0f   /   Vorrat %d"),Health,Dressings));Sound(8);
 }
 void ASpurWalker::Help(){
@@ -432,7 +448,10 @@ void ASpurWalker::Step(float Dt){
    float L=Wish.Size();
    float Target=(Running&&Reserve>3&&Breath>4?555:297)*FMath::Clamp(1.03f-.009f*Load-.16f*Alt,.51f,1.f);
    if(Veyra)Target=VProfile[Careful?1:Running&&Reserve>3&&Breath>4?(SprintV?3:2):0]*FMath::Clamp(1.f-.006f*Load-.12f*Alt,.55f,1.f)*FMath::Clamp(L,.18f,1.f);
-   if(Veyra)Target*=FMath::Max(.43f,1.f-.012f*Powder-.38f*KneePain);
+   if(Veyra){
+      if(BreakMask)Target=FMath::Min(Target,192.f);
+      Target*=FMath::Max(.37f,1.f-.009f*Powder-.38f*KneePain);
+   }
    V3 Intent=Forward(Look)*Wish.X+Forward(Look+90)*Wish.Y;
    if(L>0){
      V3 Wanted=Intent.GetSafeNormal();
@@ -547,6 +566,10 @@ void ASpurWalker::Survey(){
 }
 void ASpurWalker::HintText(){
  Hint.Empty();
+ if(Veyra&&BreakMask&&Phase==EPhase::Walk&&!Inside&&!Belaying){
+   if(NearDist<390&&Near<5){Hint=TEXT("F   Zelt betreten     Z   ausruhen und Fuß erholen");return;}
+   if(KneePain>.4&&Dressings>0){Hint=TEXT("K   Verletzung versorgen     M   Rückweg zum Lager");return;}
+ }
  if(Veyra&&!Inside&&Phase==EPhase::Walk&&!Belaying&&!PartnerWait){
    if(!BagOn&&NearBag()){
      Hint=BagOpen?TEXT("E   Flasche     I   schließen     X   ablegen"):TEXT("I   packen     U   schultern");return;
@@ -559,7 +582,8 @@ void ASpurWalker::HintText(){
  if(Phase==EPhase::Hang){Hint=Veyra&&LastClip()>=0?TEXT("F   wieder greifen     WASD   pendeln     C   abseilen     G   bergen"):TEXT("G   Bergung einleiten");return;}
  if(Veyra&&OnWall()){
    if(Drill){Hint=Bore>0?TEXT("Mausrad ↑   setzen     ↓   lösen     K   abbrechen"):TEXT("F   Seil einhängen     X   entnehmen");return;}
-   Hint=TEXT("LMT / RMT   schlagen    Alt + Klick   treten    W / S   steigen    K   sichern");return;
+   if(!Observe&&Z(Feet+Face*135)-Feet.Z<123&&Phase==EPhase::Climb){Hint=TEXT("Leertaste   über die Kante    Q halten   Überblick");return;}
+   Hint=Observe?TEXT("Q loslassen    /    zurück zum Griff"):TEXT("A/D   queren    Alt + Klick   Tritt    K   sichern    Q halten   Überblick");return;
  }
  if(CanHelp()){Hint=TEXT("E   Gestürzter Seilpartner    /    Verband abgeben");return;}
  if(Veyra&&DidTurn&&Near==5&&NearDist<460&&!SummitBook){Hint=TEXT("E   Gipfelbuch signieren und Fahne setzen");return;}
@@ -581,5 +605,3 @@ void ASpurWalker::HintText(){
  if(Long&&!Veyra&&!Ladder&&DistanceXY(Feet,V3(39900,-8420,0))<1050)Hint=TEXT("F    Leiter auslegen");
  if(FMath::Abs(Z(Feet+Forward(Heading)*98)-Feet.Z)>93)Hint=TEXT("F    Kletterstellung");
 }
-
-

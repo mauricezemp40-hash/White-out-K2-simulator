@@ -182,6 +182,25 @@ def stamp(h):
         lip=np.tanh(3.5*slab)
         mask=ease((x-53)/144)*ease((1400-x)/290)*ease((1510-y)/260)*ease(d*28)*(.72+.28*np.sin(.028*x+.017*y))
         h[j:j+256]+=mask*(1.3*lip+.85*slab+1.2*np.cos(.047*b+.014*a)-3*ease((-slab-.93)*5))
+        # Transverse crevasse fields break across the flow, with their own
+        # pressure ridges. Keep both the main route and alternatives unchanged.
+        river=y-135-.54*x-134*np.sin(.004*x-.62)
+        side=river/(.64+.39*ease(x/900))
+        tongue=ease((x-74)/160)*ease((1580-x)/320)*ease((970-abs(side))/328)*ease((d-.025)*7)
+        fracture=x+.20*river+.00073*river**2+11*np.sin(.013*y)+3*np.sin(.044*y+.032*x)
+        blocks=fracture*.148+.62*np.sin(.064*fracture+.052*y)+.51*np.sin(.083*x-.105*y)
+        joint=side*.13+.63*np.sin(.069*fracture)+.34*np.sin(.137*side)
+        fin=np.tanh(2.2*(.18+np.cos(blocks)+.47*np.sin(joint)))
+        rift=ease((np.cos(.42*blocks+.34*np.cos(joint))-.79)*6)
+        shear=ease(.28+np.sin(.016*river+.006*x)+.3*np.sin(.041*river))
+        moraine=ease((32-abs(side-252-25*np.sin(.014*x)))/32)
+        h[j:j+256]+=tongue*(shear*(6.5*fin+2.35*np.cos(joint)-9.7*rift+1.8*np.cos(.117*side))+5*moraine)
+        # Cut the long apron below each rock buttress into branching gullies.
+        flank=ease((d-.13)*1.65)*ease((x-1250)/800)*ease((5400-x)/550)
+        chute=y+.21*x+44*np.sin(x*.0052+y*.001)+13*np.sin(x*.021+y*.006)
+        vein=np.abs(np.sin(.023*chute+.71*np.sin(.047*chute)))
+        fork=np.abs(np.sin(.076*chute-.014*x+.54*np.sin(.053*y)))
+        h[j:j+256]+=flank*(25-49*vein-9*fork+6*np.sin(.013*chute))
     def patch(cx,cy,r,fn):
         box=np.s_[cy-y0-r:cy-y0+r+1,cx-x0-r:cx-x0+r+1]
         y,x=np.ogrid[-r:r+1,-r:r+1]
@@ -227,6 +246,19 @@ def stamp(h):
                 if i==17:face*=-.91
                 return z+s*.36+face+1.3*np.sin(.41*s+.3*t)
             patch(x,y,13,pillar)
+    # Wind-packed banks flank the high tents. Bake the arcs directly into
+    # the same triangulated surface sampled for walking, footprints and falls.
+    for idx in (10,15,20):
+        cx,cy,z=points[rows[idx]['Name']]
+        for ox,oy in ((1.65,-4.18),(-3.5,6.35),(7.3,-6.93),(-7.99,-2.90)):
+            i=int(cx-x0+ox);j=int(cy-y0+oy)
+            box=np.s_[j-6:j+7,i-6:i+7]
+            y,x=np.ogrid[-6:7,-6:7]
+            x=x+i+x0-cx-ox;y=y+j+y0-cy-oy
+            length=np.hypot(x*.88,y)
+            crest=ease(1-abs(length-2.76)/1.52)
+            opening=ease((x+2.14)/2.36)*ease((abs(y+oy)-1.19)/1.5)
+            h[box]+=crest*opening*(.61+.16*np.sin(y+.3*x)+.25*(idx/20))
     # Preserve the summit as the sole high point after local relief edits.
     yy,xx=np.ogrid[y0:y0+ny+1,x0:x0+nx+1]
     np.minimum(h,3366-.18*np.maximum(0,np.hypot(xx-5620,yy-980)-8),out=h)

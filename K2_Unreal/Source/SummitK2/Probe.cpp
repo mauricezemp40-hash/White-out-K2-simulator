@@ -16,7 +16,90 @@ void ASpurWalker::Photo(const FString& Label){
 }
 void ASpurWalker::Probe(float Dt){
  TestTime+=Dt;
+ if(FParse::Param(FCommandLine::Get(),TEXT("VKeys"))){
+    auto* PC=Cast<APlayerController>(GetController());
+    if(!PC)return;
+    Input(Dt);
+    if(TestTime<1.f+Test*.23f)return;
+    auto Send=[&](FKey Key,bool Press){
+       PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+          Key,Press?IE_Pressed:IE_Released,Press?1.f:0.f,false,FPlatformTime::Cycles64()));
+    };
+    auto Check=[&](bool OK,const TCHAR* Name){
+       UE_LOG(LogTemp,Display,TEXT("VKEY %s %s phase=%d x=%.0f y=%.1f z=%.1f"),Name,OK?TEXT("PASS"):TEXT("FAIL"),int(Phase),Feet.X,Feet.Y,Feet.Z);
+    };
+    static V3 Hold,Base;
+    static float OldHour;
+    switch(Test++){
+    case 0:Check(Front,TEXT("menu"));Send(EKeys::F3,true);break;
+    case 1:Send(EKeys::F3,false);Check(GatePractice&&!OnWall()&&!FirstPerson,TEXT("open-gate"));Send(EKeys::F,true);break;
+    case 2:Send(EKeys::F,false);Check(FirstPerson&&OnWall()&&Axes[0]&&Axes[1],TEXT("enter"));Send(EKeys::LeftMouseButton,true);break;
+    case 3:Send(EKeys::LeftMouseButton,false);Send(EKeys::RightMouseButton,true);break;
+    case 4:Send(EKeys::RightMouseButton,false);break;
+    case 5:Check(Hands[0].Held&&Hands[1].Held,TEXT("both-tools"));Send(EKeys::LeftAlt,true);break;
+    case 6:Send(EKeys::LeftMouseButton,true);break;
+    case 7:Send(EKeys::LeftMouseButton,false);Send(EKeys::RightMouseButton,true);break;
+    case 8:Send(EKeys::RightMouseButton,false);Send(EKeys::LeftAlt,false);Check(Shoes[0].Held&&Shoes[1].Held,TEXT("both-feet"));Base=Feet;Send(EKeys::W,true);break;
+    case 11:Send(EKeys::W,false);Check(Feet.Z>Base.Z+10&&OnWall(),TEXT("rise"));break;
+    case 12:Base=Feet;Send(EKeys::D,true);break;
+    case 19:Send(EKeys::D,false);Check(Feet.Y>Base.Y+56&&OnWall(),TEXT("cross-right"));break;
+    case 20:Hold=Feet;Send(EKeys::Q,true);break;
+    case 23:Check(Observe&&OrbitBlend>.99&&Hold.Equals(Feet,1),TEXT("hold-q"));Send(EKeys::Q,false);break;
+    case 26:Check(!Observe&&OrbitBlend<=.01&&FirstPerson,TEXT("release-q"));Send(EKeys::A,true);break;
+    case 33:Send(EKeys::A,false);Check(Feet.Y<Hold.Y-56&&OnWall(),TEXT("cross-left"));break;
+    case 35:OldHour=Hour;Hold=Feet;Send(EKeys::F9,true);break;
+    case 36:Send(EKeys::F9,false);Check(Portrait,TEXT("photo"));Send(EKeys::T,true);break;
+    case 37:Send(EKeys::T,false);Check(Portrait&&Hour>OldHour+1,TEXT("preview"));Send(EKeys::Escape,true);break;
+    case 38:Send(EKeys::Escape,false);Check(!Portrait&&Panel==0&&FMath::Abs(Hour-OldHour)<.1&&Feet.Equals(Hold,1),TEXT("restore"));break;
+    case 40:Send(EKeys::K,true);break;
+    case 41:Send(EKeys::K,false);Check(Drill,TEXT("anchor-mode"));break;
+    case 42:Send(EKeys::K,true);break;
+    case 43:Send(EKeys::K,false);Check(!Drill,TEXT("cancel-drill"));break;
+    case 44:FPlatformMisc::RequestExit(false);break;
+    }
+    return;
+ }
  if(FParse::Param(FCommandLine::Get(),TEXT("K2VTest"))){if(!Test){Test++;VeyraTests();FPlatformMisc::RequestExit(false);}return;}
+ if(FParse::Param(FCommandLine::Get(),TEXT("K2Veyra"))&&FParse::Param(FCommandLine::Get(),TEXT("VPerf"))){
+   // Wall clock includes game, render and present waits. Collect only after
+   // the forced location change, with the first frame of each scene separate.
+   static double VPerfPrevious=0,SlowestLoad=0;
+   static int Outliers=0;
+   static V3 First;
+   const double Now=FPlatformTime::Seconds();
+   if(Test==0){
+      Test=1;TestTime=0;VPerfPrevious=Now;Quiet=true;Weather=1;
+      PackAction(1);Look=Heading=39;Pitch=7;First=Feet;return;
+   }
+   const double Delta=(Now-VPerfPrevious)*1000.;
+   VPerfPrevious=Now;
+   if(TestTime<=1.55)SlowestLoad=FMath::Max(SlowestLoad,Delta);
+   else{FrameTimes.Add(Delta);Outliers+=Delta>1000./60.?1:0;}
+   if(Test==1)Wish=V3(1,0,0);
+   if(Test==2)Wish=V3(0,(TestTime<2.5||TestTime>=6.5)?1:-1,0);
+   if(Test==3){Observe=true;Orbit=69*FMath::Sin(TestTime*1.36);OrbitPitch=-18;}
+   if(Test==4)Look=-127+TestTime*32;
+   if(Test==5)Look=160+TestTime*37;
+   if(Test==6){Wish=V3(1,0,0);Running=SprintV=true;}
+   if(TestTime>(Test==6?21.55:7.55)){
+      int N=FrameTimes.Num();FrameTimes.Sort();
+      double Duration=0;for(double M:FrameTimes)Duration+=M;
+      auto Size=GetWorld()->GetGameViewport()->Viewport->GetSizeXY();
+      if(N>0)UE_LOG(LogTemp,Display,TEXT("VPERF scene=%d %dx%d n=%d mean=%.3f fps=%.2f p50=%.3f p95=%.3f p99=%.3f max=%.3f slow=%d loadMax=%.3f travel=%.2f phase=%d"),
+            Test,Size.X,Size.Y,N,Duration/N,1000*N/Duration,FrameTimes[N/2],FrameTimes[N*95/100],FrameTimes[N*99/100],FrameTimes.Last(),Outliers,SlowestLoad,V3::Dist(Feet,First)/100.,int(Phase));
+      FrameTimes.Reset();Outliers=0;SlowestLoad=0;TestTime=0;Test++;Wish=V3::ZeroVector;
+      if(Test==2){
+        GateStart();Interact();WallBase=AlongFace(WallBase,Face,425);Feet=WallBase-Face*25;
+        Strike(0,.1);Strike(1,.11);Grip(0,true);Grip(1,true);Weather=1;
+      }
+      if(Test==4){SetTour(true,16);Feet=Land(Marks[25]);Look=Heading=-127;Pitch=-12;Hour=10;Weather=1;BagOn=true;}
+      if(Test==5){Feet=Land(Marks[15]);Look=Heading=160;Pitch=-5;Weather=2;Rime=.71;}
+      if(Test==6){SetTour(true,16);PackAction(1);Look=Heading=39;Pitch=5;Weather=1;}
+      if(Test>6)FPlatformMisc::RequestExit(false);
+      First=Feet;LastLight=-1;Quiet=true;
+   }
+   return;
+ }
  if(FParse::Param(FCommandLine::Get(),TEXT("K2Veyra"))){VeyraProbe(Dt);return;}
  if(FParse::Param(FCommandLine::Get(),TEXT("K2Retreat"))){
    if(!Test){Test++;RunCircuit(34);RunCircuit(130);FPlatformMisc::RequestExit(false);}return;

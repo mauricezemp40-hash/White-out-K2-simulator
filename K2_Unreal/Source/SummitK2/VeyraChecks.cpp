@@ -194,6 +194,7 @@ void ASpurWalker::VeyraTests(){
  }
 }
 void ASpurWalker::VeyraProbe(float Dt){
+ if(FParse::Param(FCommandLine::Get(),TEXT("VDetail"))){DetailProbe();return;}
  if(FParse::Param(FCommandLine::Get(),TEXT("VFilm"))){
    // One viewport frame for each simulated 50 ms. The live movement, strike,
    // object and animation systems run between requests, with no interpolation in post.

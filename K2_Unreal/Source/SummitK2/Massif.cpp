@@ -90,3 +90,77 @@ void ASpurWalker::MakeMassif(){
  RidgeMesh.Finish(Massif);
  UE_LOG(LogTemp,Display,TEXT("K2CHECK relief %dx%d summit=%.0f"),Width,Height,Local.Sample(177,109));
 }
+
+void ASpurWalker::VeyraRange(){
+ // Extend the perimeter with progressively wider strips down to remote valleys.
+ FForm G;
+ FHeightPage Range,Crags;
+ if(!Range.Read(TEXT("K2Range.bytes"),true)||!Crags.Read(TEXT("K2.bytes"),false)){
+    UE_LOG(LogTemp,Error,TEXT("Veyra panorama DEM missing"));return;
+ }
+ // The outer massif is visual scenery. The playable south face always
+ // uses Veyra.bytes. See SourceData/Notices/K2_DATEN.md for attribution.
+ constexpr int Side=416,Cols=Side*4,Rows=232;
+ auto Position=[&](int i,double D){
+    double t=(i%Side)/double(Side);
+    int b=i/Side;
+    // Walk all four edges once with identical winding at the seams.
+    const FVector2D Corners[]={{0,0},{1,0},{1,1},{0,1},{0,0}};
+    const FVector2D XY=FMath::Lerp(Corners[b],Corners[b+1],t);
+    double x=XY.X,y=XY.Y;
+    V3 P(X0+x*NX*Cell+(2*x-1)*D,Y0+y*NY*Cell+(2*y-1)*D,0);
+    auto N=[&](double s){return double(FMath::PerlinNoise2D(FVector2D(P.X*s,P.Y*s)));};
+    double wx=(P.X-331000)*.0114,wy=(P.Y-55000)*.0114;
+    // Flanks of the western group resolve to the finer 30 m crop. Match
+    // both data sets at the sampled summit, not at the centre of the file.
+    double North=.96891*wx+.24740*wy,East=-.24740*wx+.96891*wy;
+    double U=236+East/75.261,V=185-North/92.463;
+    double H=Range.Sample(U,V);
+    double xh=177+(U-240)*3.,yh=109+(V-243)*3.;
+    double margin=FMath::Min(FMath::Min(xh,Crags.W-1.-xh),FMath::Min(yh,Crags.H-1.-yh));
+    if(margin>0)H=FMath::Lerp(H,double(Crags.Sample(xh,yh)),double(Smooth(margin/30.)));
+    double Folds=N(.000023),Broken=N(.000061);
+    double Ridge=(H-4250.)*1.06;
+    double Rock=Sat((H-5030.)/1670.);
+    double Relief=Ridge+Rock*(88*Folds-94*FMath::Abs(Broken)-36*FMath::Abs(N(.000144)));
+    // Use a different cut of the same relief on the horizon. A bend in
+    // this strip prevents the telltale square silhouette of a raster edge.
+    double Radius=FMath::Sqrt(North*North+East*East);
+    if(Radius>11200){
+       double Rim=FMath::Clamp(17000.-.97*(Radius-11200.),4800.,12420.)/Radius;
+       double U2=227+(-.84*East+.54*North)*Rim/75.261;
+       double V2=184+(.54*East+.84*North)*Rim/92.463;
+       double Back=(Range.Sample(U2,V2)-4130.)*1.14+105+110*Folds+63*Broken;
+       Relief=FMath::Lerp(Relief,Back,double(Smooth((Radius-11200.)/5350.)));
+    }
+    double Ground=Z(P)-365;
+    double Edge=Smooth((D+1560)/226000.);
+    P.Z=FMath::Lerp(Ground,Relief*100.,Edge);
+    return P;
+ };
+ TArray<V3> Grid;Grid.Reserve((Rows+1)*Cols);
+ for(int j=0;j<=Rows;j++){
+    double d=j==0?-3300:1700.+j*j*38.;
+    for(int i=0;i<Cols;i++)Grid.Add(Position(i,d));
+ }
+ for(int j=0;j<=Rows;j++){
+    for(int i=0;i<=Cols;i++){
+       int c=i%Cols;
+       V3 P=Grid[j*Cols+c];
+       V3 T=Grid[j*Cols+(c+1)%Cols]-Grid[j*Cols+(c+Cols-1)%Cols];
+       V3 R=Grid[FMath::Min(Rows,j+1)*Cols+c]-Grid[FMath::Max(0,j-1)*Cols+c];
+       V3 N=(R^T).GetSafeNormal();
+       float Rib=Sat((.78-N.Z)*3.55+.26*N.Y-.11*N.X);
+       float SnowLine=Sat((P.Z-103000)/191000.);
+       float Shelter=0;
+       for(int s:{3,11}){
+          V3 L=Grid[j*Cols+(c+Cols-s)%Cols],H=Grid[j*Cols+(c+s)%Cols];
+          V3 A=Grid[FMath::Max(0,j-s)*Cols+c],B=Grid[FMath::Min(Rows,j+s)*Cols+c];
+          Shelter+=Sat(((L.Z+H.Z+A.Z+B.Z)*.25-P.Z)/(15500.*s*.36))*.53;
+       }
+       int k=G.Vertex(P,N,FLinearColor(Rib*(1-.41*SnowLine),.065,.73+.25*Sat(N.Z)-.48*Shelter));
+       if(i&&j)G.Quad(k-Cols-2,k-1,k,k-Cols-1);
+    }
+ }
+ G.Finish(Massif);
+}

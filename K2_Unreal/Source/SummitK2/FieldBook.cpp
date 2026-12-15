@@ -188,7 +188,7 @@ void ASpurHUD::DrawHUD(){
     Txt(TEXT("2 Eisgeräte    /    Seil   ∞"),A+554,B+250,17,White);
     Txt(FString::Printf(TEXT("Wasser   %.0f %%     O₂   %.0f %%"),P->Drink,P->Bottles?P->Oxygen:0.f),A+554,B+281,17,White);
     Txt(FString::Printf(TEXT("%d Anker in der Wand"),P->Pins.Num()),A+554,B+312,17,Frost);
-    Txt(P->ArmPain>0?TEXT("Arm verletzt"):P->KneePain>0?TEXT("Knie verletzt"):TEXT("Keine Verletzung"),A+554,B+353,17,P->ArmPain+P->KneePain>0?Orange:Sky);
+    Txt(P->BreakMask==3?TEXT("Beide Füße verletzt"):P->BreakMask==1?TEXT("Linker Fuß gebrochen"):P->BreakMask==2?TEXT("Rechter Fuß gebrochen"):P->ArmPain>0?TEXT("Arm verletzt"):P->KneePain>0?TEXT("Knie verletzt"):TEXT("Keine Verletzung"),A+554,B+353,17,P->ArmPain+P->KneePain>0?Orange:Sky);
     Box(A+41,B+427,775,1,Dim);
     Txt(Notes[P->Pick],A+43,B+442,17,Sky);
     Txt(P->StoreNote,A+435,B+442,14,Orange);
@@ -200,14 +200,14 @@ void ASpurHUD::DrawHUD(){
     Row(TEXT("WASD   gehen    Shift   laufen    + Strg   Sprint    C   vorsichtig    Q   Schulter"),0);
     Row(TEXT("Leertaste    springen oder aussteigen      F    Zelt oder Kletterstellung"),1);
     Row(TEXT("1 / 2    Geräte ziehen     Maustasten    kurzer Schlag oder halten und lösen"),2);
-    Row(TEXT("W / S    klettern     A / D    queren     Alt + Klick    Fuß     G    abstützen"),3);
+    Row(TEXT("W / S    klettern     A / D    queren     Alt + Klick    Fuß     Q halten   Rundblick"),3);
     Row(TEXT("K    Anker     Mausrad ↑    setzen     F    einhängen     G    bergen     X    lösen"),4);
     Row(TEXT("R    Nina anseilen      T    warten      G    sichern oder retten"),5);
     Row(TEXT("I    Rucksack     A / D    umpacken     Y    absetzen oder öffnen     U    aufsetzen"),6);
     Row(TEXT("E    Flasche nehmen oder übergeben     J    trinken     X    abstellen"),7);
     Row(TEXT("M    Karte     B    Wetter     L    Lampe     V    essen     F10    HUD"),8);
     Row(TEXT("F5    im Stand sichern     F6    laden     Z    im Zelt ruhen"),9);
-    Row(TEXT("P    Pause     Pos1 in Pause    Hauptmenü"),10);
+    Row(TEXT("F9   Foto    ·   T   Licht    Rad   Zoom    Enter   Bild     P   Pause    Pos1   Menü"),10);
     Row(TEXT("Fiktives Gelände. Keine Anleitung für reale Touren."),11);
     return;
   }

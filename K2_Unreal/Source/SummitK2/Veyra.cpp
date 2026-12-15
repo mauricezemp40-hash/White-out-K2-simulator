@@ -25,46 +25,6 @@ void ASpurWalker::LoadVeyra(){
  for(int i=5;i<=25;i+=5)Stops.Add(Marks[i]);
  BagPos=Land(V3(78,55,0));BottlePos=BagPos;
 }
-void ASpurWalker::VeyraRange(){
- // Extend the perimeter with progressively wider strips down to remote valleys.
- FForm G;
- auto Position=[&](int i,double D){
-    double sx=NX*Cell,sy=NY*Cell;
-    int a=i%256,b=i/256;
-    double t=a/256.;
-    double x=b==0?t:b==1?1:b==2?1-t:0,y=b==0?0:b==1?t:b==2?1:1-t;
-    V3 P(X0+x*sx+(2*x-1)*D,Y0+y*sy+(2*y-1)*D,0);
-    auto N=[&](double s){return FMath::Abs(FMath::PerlinNoise2D(FVector2D(P.X*s,P.Y*s)));};
-    double Crest=Sat((D-65000)/221000.)*(1-.46*Sat((D-910000.)/410000.));
-    double Far=-80000+Crest*(133000+98000*FMath::Sin(.0000029*P.X+.0000032*P.Y)+83100*FMath::Cos(.000005*P.Y)
-             +128000*N(.0000026)+108000*N(.000006)-53300*N(.000019)-14700*N(.000049));
-    // Angular, intersecting ridges in the remote range.
-    double Skyline=-130000;
-    for(int p=0;p<21;p++){
-      double angle=6.2831853*p/21.+.078*FMath::Sin(p*11.2);
-      double r=903000+212000*FMath::Sin(p*4.17);
-      double dx=P.X-290000-r*FMath::Cos(angle),dy=P.Y-49000-r*FMath::Sin(angle);
-      double u=FMath::Abs(.94*dx+.37*dy),v=FMath::Abs(.43*dx-.97*dy);
-      double top=267000+91000*FMath::Sin(p*2.4)+47000*FMath::Cos(p*5.1);
-      Skyline=FMath::Max(Skyline,top-1.29*FMath::Max(u,v)-.41*FMath::Min(u,v));
-    }
-    Far=FMath::Max(Far*.78,Skyline+43000*N(.000009)-19600*N(.000027)-5900*N(.000064));
-    P.Z=FMath::Lerp(double(Z(P)-290),Far,double(Sat((D+4200)/123000.)));
-    return P;
- };
- for(int j=0;j<=154;j++){
-   double d=j<1?-3300:1700.+j*j*68.;
-   for(int i=0;i<=1024;i++){
-     V3 P=Position(i%1024,d);
-     V3 T=Position((i+1)%1024,d)-Position((i+1023)%1024,d);
-     V3 N=((Position(i%1024,d+1700)-P)^T).GetSafeNormal();
-     int k=G.Vertex(P,N,FLinearColor(Sat((.76-N.Z)*3.6),.08,.83));
-     if(i&&j)G.Quad(k-1026,k-1,k,k-1025);
-   }
- }
- G.Finish(Massif);
-}
-
 float ASpurWalker::MicroHeight(double X,double Y,float H)const{
  double x=X-23500,y=Y-19000;
  if(FMath::Abs(x)<800&&FMath::Abs(y)<800){
@@ -85,7 +45,9 @@ float ASpurWalker::MicroHeight(double X,double Y,float H)const{
     double Right=z+.136*FMath::Exp(-FMath::Square((z-.72)/.152));
     Middle-=(.12*FMath::Exp(-FMath::Square(.11/.127))-.039*FMath::Square(FMath::Sin(5.5)))*4*z*(1-z);
     double Step=FMath::Lerp(FMath::Lerp(LeftFace,Middle,double(Sat((y+236)/95))),Right,double(Sat((y-153)/113)));
-    double Wall=108600+800*Sat(z+(Step-z)*Sat(z*10)*Sat((1-z)*9));
+    double Ripple=FMath::Sin(y*.089+.71*FMath::Sin(.027*y)+z*.94);
+    double Channel=.015*Ripple+.009*FMath::Sin(y*.192+z*3.6)+.006*FMath::Sin(y*.307-z*4.);
+    double Wall=108600+800*Sat(z+(Step-z+Channel)*Sat(z*10)*Sat((1-z)*9));
     double u=FMath::Abs(y);
     // Fractured shoulders, an asymmetric cornice and an ablation notch.
     double Tower=(205+114*FMath::Sin(y*.024)+69*FMath::Cos(.038*x+.018*y)
@@ -193,8 +155,16 @@ void ASpurWalker::VeyraStep(float Dt){
  LastJump=FMath::Max(0.f,LastJump-Dt);
  Grace=FMath::Max(0.f,Grace-Dt);
  for(int i=0;i<2;i++){
+   StepBlend[i]=FMath::Max(0.f,StepBlend[i]-Dt);
+   if(Retreat[i]>0){
+      Retreat[i]=FMath::Max(0.f,Retreat[i]-Dt);
+      if(Retreat[i]<.14&&Hands[i].Held){
+         Hands[i].Held=false;
+         Spatial(28,Hands[i].Contact,.19);
+      }
+   }
    Swing[i]=FMath::Max(0.f,Swing[i]-Dt);
-   if(Blow[i]>0&&(Blow[i]-=Dt)<=0){Strike(i,Stroke[i]);Swing[i]=.135f;}
+   if(Blow[i]>0&&(Blow[i]-=Dt)<=0){Blow[i]=0;Strike(i,Stroke[i]);Swing[i]=.135f;}
  }
  Gust=FMath::Max(0.f,Gust-Dt);
  BagBlend=FMath::FInterpConstantTo(BagBlend,BagOpen?1.f:0.f,Dt,2.7f);

@@ -17,6 +17,7 @@ void ASpurWalker::FallMotion(float Dt){
    if(Rappel){Tether+=Dt*122;Velocity3D.Z=FMath::Max(-169.,Velocity3D.Z);}
  }
  if(Veyra)RollPhase+=Dt*FMath::Clamp(float(Velocity3D.Size()*.008),.48f,10.f);
+ HitDelay=FMath::Max(0.f,HitDelay-Dt);
  FallAge+=Dt;Arrest=FMath::Max(0.f,Arrest-Dt);
  int Iter=FMath::Clamp(FMath::CeilToInt(Velocity3D.Size()*Dt/9.),1,10);
  double D=Dt/Iter;
@@ -54,8 +55,33 @@ void ASpurWalker::FallMotion(float Dt){
       RecordedDepth=FMath::Max(RecordedDepth,float(-Next.Z-99));
       if(!HasRope()&&Next.Z<-850&&Next.Z<=FloorAt(Next)){Feet=Next;Health=0;Change(EPhase::Knockout);return;}
    }
+   // Treat the torso as a swept column when drifting into a cliff.
+   // A glancing blow retains its tangential speed, even under rope tension.
+   if(Veyra&&Velocity3D.SizeSquared2D()>4){
+      const V3 Move=Velocity3D.GetSafeNormal2D();
+      for(double Height:{65.,122.}){
+         V3 Probe=Next+Move*(Height>100?22.:16.);
+         if(Z(Probe)<Next.Z+Height)continue;
+         V3 Outward=Normal(Probe).GetSafeNormal2D();
+         if((Outward|Move)>-.2)Outward=-Move;
+         double Hit=-(Velocity3D|Outward);
+         Next.X=Feet.X;Next.Y=Feet.Y;
+         Velocity3D+=Outward*(1.19*Hit);
+         if(Hit>205&&HitDelay<=0){
+           HitDelay=.32;Impact=Sat(Hit/740.);Shock=FMath::Max(Shock,Impact*.64f);
+           Spatial(5,Feet+Up(Height),.32+.5*Impact);
+           if(Hit>470){
+              ArmPain=FMath::Max(ArmPain,Sat((Hit-378)/615.));
+              Health-=FMath::Min(33.,(Hit-470.)*.054);
+              Say(TEXT("Wandaufprall    /    Arm verletzt"));
+              if(Health<=0){Change(EPhase::Knockout);return;}
+           }
+         }
+         break;
+      }
+   }
    float Floor=FloorAt(Next);
-   if(Veyra&&Floor>Feet.Z+FMath::Max(3.,Velocity3D.Z*D+1.)&&Phase!=EPhase::Hang){
+   if(Veyra&&Floor>Feet.Z+FMath::Max(3.,Velocity3D.Z*D+1.)){
       // Block the horizontal component at a lip. Never snap up onto a cliff.
       Next.X=Feet.X;Next.Y=Feet.Y;Floor=FloorAt(Next);
       Velocity3D.X=Velocity3D.Y=0;
@@ -73,6 +99,7 @@ void ASpurWalker::FallMotion(float Dt){
      Jumping=false;
      if(Floor-Z(Next)>1)N=V3::UpVector;
      double Collision=FMath::Max(0.,-(Velocity3D|N));
+     double Across=Velocity3D|Forward(Heading+90);
      Velocity3D+=N*Collision;
      if(Collision>380){
         Impact=Sat(Collision/940.);
@@ -80,8 +107,17 @@ void ASpurWalker::FallMotion(float Dt){
         Health-=FMath::Max(0.,Collision-568.-Cushion)*.154;
         if(Veyra&&Collision>625+Cushion){
            Shock=1;float Injury=Sat((Collision-560.-Cushion)/440.);
-           if(N.Z>.7)KneePain=FMath::Max(KneePain,Injury);else ArmPain=FMath::Max(ArmPain,Injury);
-           Say(N.Z>.7?TEXT("Knie verletzt   /   K im Stand"):TEXT("Arm verletzt   /   K im Stand"));
+           if(N.Z>.7){
+              HurtSide=FMath::Abs(Across)>9?int(Across>0):StepCount%2;
+              KneePain=FMath::Max(KneePain,Injury);
+              if(Collision>945+Cushion){
+                 BreakMask|=1<<HurtSide;
+                 Say(HurtSide?TEXT("Rechter Fuß gebrochen    /    K   schienen"):TEXT("Linker Fuß gebrochen    /    K   schienen"),3);
+              }else Say(TEXT("Knie verletzt   /   K im Stand"));
+           }else{
+              ArmPain=FMath::Max(ArmPain,Injury);
+              Say(TEXT("Arm verletzt   /   K im Stand"));
+           }
         }
         Sound(5,.36f+.48f*Impact);
      }
@@ -124,6 +160,8 @@ void ASpurWalker::RegisterCamps(){
  auto Add=[&](V3 Center,float Radius){V3 P=Land(Center);CampBodies.Emplace(P.X,P.Y,P.Z,Radius);};
  // Measured centres and footprints of the tents imported with the original camp.
  if(Veyra){
+   for(int i=0;i<5&&i<Stops.Num();i++)for(int k=0;k<DomeCount(i);k++)
+     Add(Stops[i]+DomeOffset(i,k),158);
    Add(V3(-400,-300,0),167);
    for(int i=1;i<4;i++)Add(LakeTent(i),170);
  }else for(auto V:TArray<V3>{{3,-6,1.69},{10,-8,1.58},{14,-3,1.6},{-3,8,1.58},{-5,-7,1.59},{16,-17,1.48},{22,-17,1.5},{28,-15,1.49},{16,11,1.4},{22,12,1.51},{28,17,1.6},{9,10,2.8},{-4,-3,1.64}})Add(V3(V.X,V.Y,0)*100,V.Z*100);

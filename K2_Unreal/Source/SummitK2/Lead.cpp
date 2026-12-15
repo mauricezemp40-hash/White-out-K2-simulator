@@ -127,7 +127,8 @@ void ASpurWalker::TickDrill(float Dt){
 }
 void ASpurWalker::ContactForces(float Dt){
  if(!OnWall())return;
- ShiftHip=FMath::FInterpTo(ShiftHip,FootBias*11+(Shoes[0].Held==Shoes[1].Held?0.f:Shoes[0].Held?-6.f:6.f),Dt,6.f);
+ float Transfer=Veyra?(LegHurt(0)-LegHurt(1))*4.8f+(StepBlend[0]-StepBlend[1])*21.f:0.f;
+ ShiftHip=FMath::FInterpTo(ShiftHip,Transfer+FootBias*11+(Shoes[0].Held==Shoes[1].Held?0.f:Shoes[0].Held?-6.f:6.f),Dt,6.f);
  PackSwing=FMath::FInterpTo(PackSwing,ShiftHip,Dt,3.7f);
  int Boots=int(Shoes[0].Held)+int(Shoes[1].Held);
  for(int i=0;i<2;i++){
@@ -138,6 +139,10 @@ void ASpurWalker::ContactForces(float Dt){
    B.Endurance=FMath::Clamp(B.Endurance+Dt*(B.Held?(B.Load<.31f?6.f:-B.Load*(B.Crust==1?9:3)):15),0.f,100.f);
    if(B.Held&&(B.Endurance<.5f||(B.Crust==1&&B.Load>.83&&B.Endurance<82))){
       B.Held=false;B.Timer=.49;Impact=.45;Chip(B.Contact);Sound(2);Say(TEXT("Tritt weg    /    Alt + Klick"),.95);
+   }
+   if(Veyra&&B.Held&&LegHurt(i)>0){
+      B.Endurance=FMath::Max(0.f,B.Endurance-Dt*B.Load*LegHurt(i)*3.75f);
+      A.Load+=.22f*LegHurt(i);
    }
    if(Bore>0&&i==1)A.Load=0;
    if(A.Held){

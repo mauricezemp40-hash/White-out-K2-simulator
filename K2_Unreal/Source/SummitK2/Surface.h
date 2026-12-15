@@ -36,6 +36,14 @@ struct FForm
 inline V3 LakeTent(int Index){
   return Index==1?V3(840,-930,0):Index==2?V3(1370,-1560,0):V3(1910,-1810,0);
 }
+// Closed domes share positions with the obstacle list.
+inline V3 DomeOffset(int Camp,int Index){
+  static const V3 Lake[]={V3(836,875,0),V3(1654,400,0),V3(2010,1086,0),
+     V3(2230,-671,0),V3(1270,1735,0),V3(59,1495,0),V3(-640,1100,0),V3(-1360,-980,0)};
+  static const V3 High[]={V3(730,-693,0),V3(-799,-290,0),V3(257,833,0)};
+  return Camp?High[Index]:Lake[Index];
+}
+inline int DomeCount(int Camp){return Camp?(Camp>=3?2:3):8;}
 inline V3 Forward(float Yaw){return FRotator(0,Yaw,0).Vector();}
 inline V3 Up(double Z){return V3(0,0,Z);}
 inline float DistanceXY(V3 A,V3 B){return V3::Dist2D(A,B);}

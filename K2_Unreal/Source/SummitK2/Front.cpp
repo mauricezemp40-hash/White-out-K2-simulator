@@ -143,7 +143,7 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  Font(TEXT("WHITEOUT"),85,180,89,White,true);
  Font(TEXT("VEYRA     /     SPIEGELSEE"),92,275,22,SunColor,true);
  TArray<FString> Rows={TEXT("Veyra    /    Neue Expedition"),TEXT("Fortsetzen"),TEXT("K2    /    Abruzzengrat"),TEXT("Übung    /    Quarzstufe    ·    F3 Eiswand"),TEXT("Seilschaft im LAN"),TEXT("Einstellungen"),TEXT("Die blaue Naht     /     F8"),TEXT("Spiel beenden")};
- if(Page==1)Rows={FString::Printf(TEXT("Mausgeschwindigkeit     %.1f"),Sensitivity),FString::Printf(TEXT("Lautstärke     %.0f %%"),MixLevel*100),Invert?TEXT("Blickachse    Invertiert"):TEXT("Blickachse    Normal"),NoShake?TEXT("Aufprallkamera    Aus"):TEXT("Aufprallkamera    Ein"),Quality==0?TEXT("Renderauflösung    78 %"):Quality==1?TEXT("Renderauflösung    100 %"):TEXT("Renderauflösung    120 %"),TEXT("Zurück")};
+ if(Page==1)Rows={FString::Printf(TEXT("Mausgeschwindigkeit     %.1f"),Sensitivity),FString::Printf(TEXT("Lautstärke     %.0f %%"),MixLevel*100),Invert?TEXT("Blickachse    Invertiert"):TEXT("Blickachse    Normal"),NoShake?TEXT("Aufprallkamera    Aus"):TEXT("Aufprallkamera    Ein"),Quality==0?TEXT("Leistung   78 %   ·   weniger Pixel"):Quality==1?TEXT("Nativ   100 %   ·   volle Auflösung"):TEXT("Feindetail    120 %   ·   hohe Last"),TEXT("Zurück")};
  if(Page==2)Rows={TEXT("K2 im LAN hosten"),HostAddress.IsEmpty()?TEXT("Beitreten    /    IP eintippen"):TEXT("Beitreten    ")+HostAddress,TEXT("Zurück"),TEXT("Die blaue Naht hosten")};
  for(int I=0;I<Rows.Num();I++){
     bool Active=I==Selection;float Top=321+48*I;
@@ -152,5 +152,5 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  }
  FString Note=Page==1?TEXT("Links / rechts    Wert ändern"):Page==2?TEXT("Privates Netz    /    Port 7777    /    Testbetrieb"):Selection==1?RecordName:TEXT("W / S    Wählen          Enter    Bestätigen");
  Font(Description.IsEmpty()?Note:Description,91,Y-91,18,Pale);
- Font(TEXT("SUMMIT WHITEOUT     /     0.18"),91,Y-55,15,Aqua);
+ Font(TEXT("SUMMIT WHITEOUT     /     0.19"),91,Y-55,15,Aqua);
 }

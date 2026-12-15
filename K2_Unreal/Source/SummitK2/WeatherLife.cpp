@@ -28,7 +28,11 @@ float ASpurWalker::SnowDepth(V3 P)const{
  float Veil=FMath::PerlinNoise2D(FVector2D(P.X*.00073,P.Y*.00094));
  float DriftDepth=Sat((Lee+.39*Veil+.08)*2.2);
  float Band=Sat((P.X-27000)/39000.)*(1.-.55*Sat((P.Z-260000)/30000.));
- return Band*FMath::Square(DriftDepth)*(16.+12.*Sat((P.Z-42000.)/83000.));
+ float Pocket=Sat((.5*Veil+Lee-.06)*3.4);
+ float Bed=Sat((Normal(P).Z-.87)*13.);
+ float Hollow=Sat(1.-DistanceXY(P,V3(404600,149075,0))/715.);
+ float Depth=Band*FMath::Square(DriftDepth)*(16.+12.*Sat((P.Z-42000.)/83000.)+26*Pocket);
+ return Bed*FMath::Max(Depth,52*Hollow*Hollow*(3-2*Hollow));
 }
 int ASpurWalker::FootSurface(V3 P)const{
  if(SnowDepth(P)>7)return 31;
@@ -40,7 +44,10 @@ int ASpurWalker::FootSurface(V3 P)const{
 void ASpurWalker::WeatherLife(float Dt){
  Powder=FMath::FInterpTo(Powder,Phase==EPhase::Walk&&!Inside?SnowDepth(Feet):0.f,Dt,8.f);
  Shock=FMath::Max(0.f,Shock-Dt*.092f);
- Rime=Sat(Rime+Dt*(Inside?-.069f:Storm>.46?.0085f:-.00094f));
+ float Accumulation=Inside?-.085f:Storm>.46?.011f+.021f*Storm:-.012f;
+ Rime=Sat(Rime+Dt*Accumulation);
+ float SnowOnFoot=Inside?0.f:FMath::Max(Rime,Sat(Powder/31.f));
+ IceOnBoots=FMath::FInterpConstantTo(IceOnBoots,SnowOnFoot,Dt,SnowOnFoot>IceOnBoots?.61f:Inside?.35f:.064f);
  BreathTimer-=Dt;PulseTimer-=Dt;CrackTimer-=Dt;
  if(Phase==EPhase::Knockout||Phase==EPhase::Finish||Inside)return;
  if(BreathTimer<=0){

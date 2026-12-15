@@ -34,6 +34,12 @@ float snowPocket=smoothstep(.13,.69,n.z+broken*.51+geology.g*.62);
 float bed=dot(p,float3(.0027,-.0019,.0052))+faults.g*.6+structure*.41;
 float ledge=abs(frac(bed)-.5);
 float band=smoothstep(.28,.48,ledge);
+// At long range use exposed faces and avalanche gullies. Repeating the
+// near bedding contrast up a kilometre-high spur creates artificial steps.
+float ridgeFar=smoothstep(230.,1020.,reliefRange);
+float2 valleyUV=float2((p.x*.78+p.y*.41)*.0021+geology.r*.24,p.z*.00077+p.y*.00046);
+float gully=Texture2DSample(Granite,GraniteSampler,valleyUV).g;
+band=lerp(band,smoothstep(.073,.27,gully+.16*faults.g),ridgeFar);
 float flute=Texture2DSample(Stone,StoneSampler,float2(.006*p.x+.009*p.y,.002*p.z)+faults.rg*.28).g;
 float lee=saturate(.53+dot(n.xy,float2(-.47,.32))+.6*(flute-.24));
 float canopy=saturate((n.z-.32)*1.52+lee*.51+.3*(macro.g-.19)-band*.32);
@@ -46,6 +52,26 @@ rock=lerp(rock,saturate(rock*.56+exposed*.56+steep*.23),distanceBlend*(1.-Mask.g
 rock*=1.-.89*smoothstep(1690.,2850.,p.z)*smoothstep(.61,.98,n.z);
 ice*=1.-distanceBlend*(.44+.51*snowPocket);
 rock=lerp(rock,smoothstep(.04,1.18,rock+.18+broken*.23),.60*(1.-Mask.g));
+// A single drainage axis ties the tongue, folded lateral debris and
+// compressed blue-ice bands to the landforms in bake_veyra.py.
+float current=(p.y-135.-.54*p.x-134.*sin(.004*p.x-.62))/(.64+.39*smoothstep(0.,900.,p.x));
+float tongue=smoothstep(75.,264.,p.x)*(1.-smoothstep(1260.,1600.,p.x))*(1.-smoothstep(670.,970.,abs(current)));
+float talus=abs(current-252.-25.*sin(.014*p.x)+11.*(macro.g-.16)+33.*(faults.g-.18));
+float stripe=tongue*(1.-smoothstep(5.,25.,talus))*smoothstep(.33,.72,n.z);
+float riverLine=abs(frac(current*.011+faults.r*.23+structure*.16)-.5);
+float flow=tongue*smoothstep(.20,.48,riverLine);
+rock=max(rock,stripe*.89);
+ice=lerp(ice,max(ice,.41+.34*flow),tongue*distanceBlend*(1.-rock));
+float apron=smoothstep(1690.,3070.,p.z)*smoothstep(.55,.97,n.z);
+rock=lerp(rock,smoothstep(.305,.75,rock+.5*(flute-.17)+.44*broken),distanceBlend*.74);
+rock*=1.-.98*apron;
+float faceAngle=1.-saturate(n.z);
+float pathSnow=smoothstep(.55,.89,n.z)*smoothstep(470.,2070.,p.z);
+float2 dendriteUV=float2(.012*p.y-.007*p.x+.0022*p.z,.0028*p.z+.001*p.x);
+float2 dendrite=Texture2DSample(Granite,GraniteSampler,dendriteUV+float2(gully,structure)*.62).rg;
+float ribs=(dendrite.y-.12)*1.09+.46*(gully-.13);
+float darkCrag=smoothstep(.173,.405,faceAngle+ribs+.12*n.y-.072*smoothstep(1550.,3000.,p.z));
+rock=lerp(rock,darkCrag*(1.-.79*pathSnow)*(1.-Mask.g*.87),ridgeFar*.96);
 ice=min(ice,1.-rock);
 float snow=1.-ice-rock;
 // Weathering follows the oblique bedding planes and recessed joints.
@@ -117,6 +143,27 @@ float2 bubbles=UnpackNormalMap(Texture2DSample(IceN,IceNSampler,E*5.13+.08*depth
 float flowline=Texture2DSample(IceSheet,IceSheetSampler,E*float2(.4,2.7)+depth.rg*.14).g;
 iceCol*=.87+.37*flowline;
 iceCol+=float3(.11,.14,.16)*smoothstep(.39,.87,length(bubbles))*saturate(1.-reach*.12);
+// Long air columns, compressed blue seams and a thin weathered skin.
+float2 runUV=float2(dot(p.xy,float2(.81,.51))+.038*p.z,p.z);
+float2 runChannels=Texture2DSample(Stone,StoneSampler,runUV*float2(.39,.039)+macro.rg*.094).rg;
+float run=smoothstep(.082,.317,runChannels.g+.18*(depth.g-.23));
+float curtain=(1.-smoothstep(.43,.84,n.z))*ice;
+float core=smoothstep(.12,.56,depth.g+shell.b*.19+run*.26);
+float hoar=smoothstep(.31,.81,milk+run*.37+.23*grit.g);
+float3 inner=lerp(float3(.009,.066,.115),float3(.136,.407,.517),core);
+iceCol=lerp(iceCol,inner*(.73+run*.47),.51*curtain);
+iceCol=lerp(iceCol,float3(.50,.694,.77),hoar*(.27+.36*curtain));
+iceCol*=.97+.155*flow;
+float erosion=smoothstep(.08,.45,runChannels.r+flute*.31);
+float strata=smoothstep(.09,.94,band+.51*geology.g);
+stoneCol=lerp(stoneCol,stoneCol*float3(.77,.85,.89)*(.46+.93*erosion+.45*strata),.53);
+float scaleFade=1.-smoothstep(2.,21.,reach);
+float sugar=smoothstep(.41,.68,grit.g+.13*sn.b+driftN.g*.32);
+snowCol*=.98+scaleFade*(.09*sugar-.082*lip+.08*crest);
+snowCol=lerp(snowCol,snowCol*float3(.91,1.,1.12),apron*.67);
+float skySnow=smoothstep(.28,.77,canopy+.96*ribs);
+snowCol*=1.+ridgeFar*(.26*skySnow-.133);
+stoneCol*=1.+ridgeFar*clamp(.75*ribs,-.39,.38);
 float3 surf=snowCol*snow*(.7+.67*dune+.13*rubble)+stoneCol*rock+iceCol*ice;
 surf*=.78+smoothstep(.045,.249,face.g+.39*macro.g)*.29;
 float2 nx=UnpackNormalMap(Texture2DSample(RidgeNormal,RidgeNormalSampler,a)).xy;
@@ -129,12 +176,18 @@ float3 glint=float3(ridges.y*.17+ridges.x*.68,ridges.x,ridges.y);
 float3 slope=glint*ice+bump*(1.15*rock+.11*ice+.185*snow)+float3(frost,.12*frost.x)*(.75*snow+.41*rock+.42*ice);
 slope+=float3(-.586,.81,0.)*windMask*(crest*.14-lip*.29+(vein-.5)*.25);
 slope+=float3(driftN*.42,0.)*snow*windMask+float3(bubbles.y,bubbles.x,bubbles.y)*ice*.19;
+float seamSlope=(runChannels.g-runChannels.r)*.77+.15*(run-.5);
+slope+=float3(n.y,-n.x,.05)*seamSlope*curtain;
+slope*=1.-.38*smoothstep(129.,840.,reach);
 OutNormal=normalize(n+slope-n*dot(n,slope));
-OutRough=clamp(.81*snow+.76*rock+(.432+milk*.31)*ice+height*.15,.27,.97);
+OutRough=clamp(.81*snow+.76*rock+(.486+milk*.29)*ice+height*.15,.27,.97);
 float shade=lerp(.26,1.,Mask.b);
 shade*=1.-distanceBlend*.23*(1.-darkSeam);
 float cloud=smoothstep(.08,.31,Texture2DSample(Stone,StoneSampler,mUV*.00165-Seconds*float2(.0031,.00071)).g);
-float3 color=surf*shade*(.72+.31*cloud-.12*Squall);
+float3 color=surf*shade*(.71+.37*cloud-.12*Squall);
+float distant=smoothstep(145.,2350.,reach);
+float fissure=smoothstep(.09,.28,geology.g+.06*structure);
+color*=1.+distant*((fissure-.5)*.34-.22*rock);
 float3 rim=lerp(float3(1.16,.68,.41),float3(1.04,.99,.95),smoothstep(.33,.82,Sunlight));
 color*=lerp(float3(.72,.86,1.11),rim,saturate(.6-dot(n.xy,float2(.36,.53))));
 float bank=1050.+370.*cloud+Squall*660.;
@@ -144,13 +197,29 @@ float fogLayer=saturate(1.-abs(p.z-bank)/(thickness+abs(p.z-midZ)*.44));
 float through=smoothstep(75.,1540.,reach)*fogLayer*(.12+.43*Squall+.33*cloud);
 // Catch the low dawn light on the summit while the lower cirque is in shade.
 float alpenglow=smoothstep(1680.,2960.,p.z)*smoothstep(.13,.56,Sunlight)*(1.-smoothstep(.65,.99,Sunlight))*(1.-Squall);
-float facing=saturate(.61*n.z+.68*n.y-.27*n.x);
+float facing=saturate(.61*n.z-.68*n.y+.27*n.x);
 color*=lerp(float3(1.,1.,1.),float3(1.36,1.04,.84),alpenglow*facing);
 color*=1.-through;
 Scatter=(color*float3(.075,.12,.183)+ice*float3(.007,.031,.052)*shade)*(.12+.88*Sunlight);
-Scatter+=float3(.213,.105,.042)*alpenglow*facing*snow*shade;
-Scatter+=float3(.061,.104,.16)*smoothstep(90.,4800.,reach)*Sunlight;
+Scatter+=float3(.379,.112,.032)*alpenglow*facing*(snow+.23*rock)*shade;
+Scatter+=float3(.038,.068,.108)*smoothstep(210.,6800.,reach)*Sunlight;
 Scatter+=float3(.40,.51,.66)*through*Sunlight;
+// Intersect the view with a moving inversion layer. Mountains that break
+// the cloud deck stay sharp. A low camera looks underneath this layer.
+float rayT=saturate((midZ-1510.)/max(.01,midZ-p.z));
+float2 below=lerp(ObserverPos.xy*.01,p.xy,rayT)+Seconds*float2(.72,1.82);
+float sheet=Texture2DSample(Stone,StoneSampler,below*.00041).g;
+float cotton=Texture2DSample(Firn,FirnSampler,below*.0032+sheet*.31).g;
+float bankTop=1390.+sheet*713.+cotton*182.;
+float blanket=smoothstep(1740.,2400.,midZ)*smoothstep(90.,820.,bankTop-p.z)*smoothstep(1100.,2900.,reach);
+float lowCloud=blanket*smoothstep(.035,.28,sheet+.106*cotton)*.84;
+color*=1.-lowCloud;
+float farLight=lerp(.53,1.07,smoothstep(-.6,.78,-n.y*.73+n.x*.64+n.z*.28));
+color*=lerp(1.,farLight,ridgeFar*(1.-Squall));
+Scatter+=lerp(float3(.111,.174,.271),float3(.52,.63,.75),saturate(1.53*sheet+.40*cotton))*lowCloud*(.035+.965*Sunlight);
+float sideLight=saturate(-n.y*.79+n.x*.42+n.z*.24+.38*ribs);
+Scatter+=float3(.106,.135,.157)*sideLight*ridgeFar*snow*Sunlight;
+Scatter+=float3(.021,.067,.109)*curtain*(1.-hoar)*core*(.18+.82*Sunlight);
 // Dark shallow tarn. Refract the glacial silt at the edges, reflect a
 // simplified two-peak horizon in the centre with view-dependent wavelets.
 if(Mask.b<.025 && Mask.g>.99 && p.x<40. && abs(p.z+.57)<.1){

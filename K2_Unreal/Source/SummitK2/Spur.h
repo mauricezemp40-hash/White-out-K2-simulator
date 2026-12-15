@@ -44,6 +44,8 @@ public:
  UPROPERTY() TArray<FString> Witnessed;
  UPROPERTY() float ArmPain=0;
  UPROPERTY() float KneePain=0;
+ UPROPERTY() int32 HurtSide=-1;
+ UPROPERTY() int32 BreakMask=0;
  UPROPERTY() bool SummitBook=false;
  UPROPERTY() FVector BagLocation=FVector::ZeroVector;
  UPROPERTY() FVector BottleLocation=FVector::ZeroVector;
@@ -188,6 +190,19 @@ public:
  TArray<FIntPoint> Forks;
  V3 WallBase=V3::ZeroVector;
  float Blow[2]{},Stroke[2]{},Gust=0;
+ bool Observe=false,Portrait=false,WasQuiet=false;
+ float Orbit=0,OrbitPitch=-14,OrbitBlend=0,ArmBack=320,Lens=58,ViewDay=0;
+ float Retreat[2]{},StepBlend[2]{},IceOnBoots=0,HitDelay=0;
+ V3 ToolHead[2]{},ToolPoint[2]{},AnkleStart[2]{};
+ int HurtSide=-1,BreakMask=0;
+ void DrawTools(struct FForm& G);
+ void DrawBoots(struct FForm& G);
+ void WallPose(FTransform* Pose,int I,V3& Aim,V3& Shoe);
+ V3 ClearSight(V3 Origin,V3 Goal);
+ bool Inspect()const{return Veyra&&OnWall()&&OrbitBlend>.34f;}
+ float LegHurt(int I)const{return (BreakMask&(1<<I))?1.f:HurtSide==I?KneePain:0.f;}
+ void MotionTests();
+ void DetailProbe();
  bool SurfaceClimb=false,GatePractice=false;
  float SlopeLimit(V3 P)const;
  bool TooSteep(V3 P)const;
@@ -198,6 +213,8 @@ public:
  void GateStart();
  int IceRack=6,RockRack=4,Bottles=1;
  TArray<int32> Depot;
+ V3 PlumeOrigin=V3::ZeroVector,PlumeDir=V3::ForwardVector;
+ float PlumeDepth=0,PlumeStart=-1;
  float KneePain=0,ArmPain=0,Powder=0,Rime=0,Shock=0,RollPhase=0;
  float BreathTimer=0,PulseTimer=0,CrackTimer=0,LastReport=0;
  bool Rappel=false,SummitBook=false,Fragile=false;

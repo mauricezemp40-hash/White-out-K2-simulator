@@ -17,16 +17,16 @@ float alt=radians(-7.+48.*Sunlight);
 float3 light=float3(cos(yaw)*cos(alt),sin(yaw)*cos(alt),sin(alt));
 float mu=saturate(dot(light,v));
 float gold=1.-smoothstep(.22,.79,Sunlight);
-float3 dawn=lerp(float3(.60,.74,.86),float3(1.07,.57,.29),gold*(.32+mu*.64));
-float3 sky=lerp(dawn,float3(.008,.044,.116),pow(saturate(el*1.36),.51));
+float3 dawn=lerp(float3(.41,.59,.778),float3(1.07,.57,.29),gold*(.32+mu*.64));
+float3 sky=lerp(dawn,float3(.008,.044,.116),pow(saturate(el*1.44),.44));
 sky+=float3(.92,.69,.45)*pow(mu,13.)*.4;
 // Layered density field sampled at three heights, with a separate sunward sample.
 float2 drift=float2(Seconds*.0037,-Seconds*.00154);
 float2 cir=uv*float2(.62,2.6)+drift;
 float high=cl.fb(cir+cl.noise(cir*.68));
-sky=lerp(sky,dawn,.36*smoothstep(.55,.84,high));
-float2 xy=v.xy/max(.19,el+.05);
-float coverage=.64-.32*Squall;
+sky=lerp(sky,dawn,.23*smoothstep(.55,.84,high));
+float2 xy=v.xy/(.16+el*.88);
+float coverage=.662-.326*Squall;
 float opacity=0.;
 float3 colour=0.;
 [unroll]for(int layer=0;layer<3;layer++){
@@ -40,8 +40,12 @@ float3 colour=0.;
  colour+=scatter*portion;opacity+=portion;
 }
 float3 veil=sky*(1.-opacity)+colour;
-sky=lerp(sky,veil,smoothstep(.015,.15,el));
+sky=lerp(sky,veil,smoothstep(.045,.245,el));
+float haze=exp(-8.1*el)*(.36+.64*mu);
+sky=lerp(sky,dawn*.93,haze*.58);
+float3 ember=float3(.81,.287,.079)*gold*pow(mu,8.)*exp(-3.2*el);
+sky+=ember*(1.-Squall);
 sky+=float3(1.,.77,.49)*(.77*pow(mu,52.)+2.9*smoothstep(.99972,.99995,mu))*(1.-opacity);
 float stars=smoothstep(.998,.9999,cl.hash(floor(uv*264.)))*smoothstep(.14,.64,el)*(1.-opacity);
 sky=lerp(sky,float3(.27,.37,.49),.79*Squall);
-return lerp(float3(.003,.008,.023)+stars*.47,sky,Sunlight);
+return lerp(float3(.003,.008,.023)+stars*.47*(1.-smoothstep(.02,.24,Sunlight)),sky,Sunlight);

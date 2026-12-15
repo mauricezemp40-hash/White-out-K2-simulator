@@ -61,4 +61,5 @@ void ASpurWalker::WhiteTests(){
  SetTour(true,16);Feet+=Up(12600);P.Position=Feet-Up(4870);Pins.Add(P);
  Change(EPhase::Drop);Time(441);
  Assert(Pins.IsEmpty()&&Phase!=EPhase::Hang,TEXT("fifty-metre-freefall"));
+ MotionTests();
 }
