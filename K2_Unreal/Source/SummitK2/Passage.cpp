@@ -5,7 +5,8 @@ void ASpurWalker::Crew(FForm& G){
  bool Camp=Near<5&&NearDist<4800;
  int a=FMath::Clamp(LocalMark,0,24);
  bool Pair=!Camp&&LocalMark<=24&&a!=8&&a%5!=0&&a!=1&&DistanceXY(Feet,Marks[a])<7800;
- bool Draw=(Camp||Pair)&&!Inside&&!Front;
+ bool IceParty=!Camp&&a==8&&DistanceXY(Feet,Marks[8])<11400;
+ bool Draw=(IceParty||Camp||Pair)&&!Inside&&!Front;
  if(Party.Num()==0&&Draw){
     for(int c=0;c<2;c++)for(int i=0;i<18;i++){
       PM* M=Piece();Party.Add(M);
@@ -26,6 +27,79 @@ void ASpurWalker::Crew(FForm& G){
  }
  if(!Draw){if(Visitors)for(auto* Part:Party)Part->SetVisibility(false);Visitors=false;return;}
  Visitors=true;
+ if(IceParty){
+    // Two climbers on a neighbouring pitch. Reproject each contact onto
+    // the same triangles as the player's tools, even as the wall curves.
+    auto FaceAt=[&](double Y,double H,int Level){
+       double x0=Level?229330.:228805.,x1=Level?230690.:229191.;
+       for(int t=0;t<12;t++){
+          double xm=(x0+x1)*.5;
+          if(Z(xm,Y)<H)x0=xm;else x1=xm;
+       }
+       return V3((x0+x1)*.5,Y,H);
+    };
+    V3 X=V3::ForwardVector,Y=V3::RightVector;
+    V3 Knots[2];
+    for(int c=0;c<2;c++){
+       double t=Clock*.21+c*.91;
+       double Span=.5-.5*FMath::Cos(t);
+       double Climb=(c?110130.:108660.)+(c?1130.:454.)*Span;
+       double Across=c?41686:41625;
+       V3 Base=FaceAt(Across,Climb+12,c)-X*48;
+       Base.Z=Climb;
+       FTransform P[18];
+       int Row=(4*91+int(FMath::Fmod(Clock*21.+c*26.,90.)))*18;
+       for(int j=0;j<18;j++){
+          P[j]=Motion[Row+j];P[j].AddToTranslation(Base);
+       }
+       auto ReachJoint=[&](int i,V3 E,V3 Bend,double L,double R){
+          V3 A=P[i].GetTranslation(),U=E-A,D=U.GetSafeNormal();
+          double s=FMath::Clamp(U.Size(),FMath::Abs(L-R)+.3,L+R-.1);
+          double q=(s*s+L*L-R*R)/(2*s);
+          V3 J=A+D*q+V3::VectorPlaneProject(Bend,D).GetSafeNormal()*FMath::Sqrt(FMath::Max(0.,L*L-q*q));
+          P[i+1].SetTranslation(J);P[i+2].SetTranslation(A+D*s);
+          for(int k=i;k<=i+1;k++){
+             V3 Axis=(P[k+1].GetTranslation()-P[k].GetTranslation()).GetSafeNormal();
+             P[k].SetRotation(FQuat::FindBetweenNormals(-V3::UpVector,Axis));
+          }
+       };
+       for(int i=0;i<2;i++){
+          double side=i?1:-1;
+          int j=4+i*7;
+          double Step=Climb*.051+i*PI;
+          // One moving tool, always a planted opposite foot.
+          double GripArc=FMath::Max(0.,FMath::Cos(Step)),BootStep=FMath::Max(0.,FMath::Sin(Step));
+          V3 Toe=FaceAt(Across+side*23,Climb+27-14*FMath::Sin(Step),c);
+          V3 Hook=FaceAt(Across+side*34,Climb+192+17*FMath::Sin(Step),c);
+          V3 Aim=Hook-X*(19+14*GripArc)-Up(32);
+          ReachJoint(j,Aim,-X+Y*side*.76-Up(.51),34,31);
+          ReachJoint(j+3,Toe-X*(25+9*BootStep)+Up(2),X+Y*side,41,41);
+          P[j+5].SetRotation(FRotator(-6,side*9,0).Quaternion());
+          V3 W=P[j+2].GetTranslation(),H=W+Up(32)+X*(4-11*GripArc);
+          G.Rod(W-Up(7),H,1.54,i?FLinearColor(.94,.27,.04):FLinearColor(.081,.197,.26),6);
+          G.Rod(H-X*4,H+X*16-Up(3),1.47,FLinearColor(.082,.09,.101),6);
+       }
+       for(int j=0;j<18;j++){
+          PM* Part=Party[c*18+j];Part->SetVisibility(j!=10&&j!=17);
+          Part->SetWorldTransform(P[j]);
+       }
+       Knots[c]=Base+Up(91)-X*7-Y*19;
+    }
+    const V3 LeftPost=FaceAt(41571,109273,0)-X*23;
+    const V3 Right=FaceAt(41571,109561,1)-X*42;
+    auto RunCord=[&](V3 A,V3 B,double Length){
+       V3 Last=A;
+       for(int b=1;b<=24;b++){
+          double u=b/24.;
+          V3 V=FMath::Lerp(A,B,u)-X*(4*u*(1-u)*Length)-Up(4*u*(1-u)*27);
+          G.Rod(Last,V,1.45,FLinearColor(.91,.111,.013),6);
+          Last=V;
+       }
+    };
+    RunCord(Knots[0],LeftPost,29);RunCord(LeftPost,Right,54);RunCord(Right,Knots[1],36);
+    CampVisitor=Knots[0];
+    return;
+ }
  const bool Waiting=a==17&&!Camp&&!Crossed.Contains(TEXT("aid-17"));
  V3 Start,End;
  for(int c=0;c<2;c++){
@@ -136,18 +210,36 @@ void ASpurWalker::RenderLife(FForm& G){
  if(ShowCrust!=Closed){
     ShowCrust=Closed;
     FForm LidMesh;
-    if(Closed)for(int j=0;j<=20;j++)for(int k=0;k<=10;k++){
-       V3 P(87402+k*39.6,85000+(k-5)*39.6*.22-309+j*30.9,0);
-       P.Z=Deck(P);
-       int i=LidMesh.Vertex(P,V3::UpVector,FLinearColor(.02,.13,.91));
-       if(j&&k)LidMesh.Quad(i-12,i-11,i,i-1);
+    if(Closed){
+       const FLinearColor Facet(.014,.77,.68),Frost(.012,.22,.87);
+       V3 LastEdge[2]{},LastSliver[2]{},LastBase[2]{};
+       int rows[2][25]{};
+       for(int j=0;j<=54;j++)for(int k=0;k<=24;k++){
+          double a=-309+j*(618./54),u=(k-12.)*LipWidth(a)/12.;
+          V3 P(87600+u,85000+a+.22*u,0);P.Z=Deck(P);
+          float lip=Sat((FMath::Abs(u)-117.)/61.);
+          V3 N=V3(-.13+lip*u*.0018,-.09+.06*FMath::Cos(.09*a),1).GetSafeNormal();
+          rows[j%2][k]=LidMesh.Vertex(P,N,FMath::Lerp(Frost,Facet,lip*.67f));
+          if(j&&k)LidMesh.Quad(rows[1-j%2][k-1],rows[1-j%2][k],rows[j%2][k],rows[j%2][k-1]);
+          if(k>0&&k<24)continue;
+          int side=k?1:0;
+          double thickness=49.+15*FMath::Cos(j*.35)+13*FMath::Sin(j*1.13);
+          V3 Low=P-Up(thickness)+V3(3.4*FMath::Cos(double(j)),0,0);
+          V3 Mid=FMath::Lerp(P,Low,.33)+V3(k?2.4:-2.4,0,0);
+          if(j){
+             LidMesh.Panel(LastEdge[side],P,Mid,LastSliver[side],Frost);
+             LidMesh.Panel(LastSliver[side],Mid,Low,LastBase[side],Facet);
+             if(j%4==1)LidMesh.Rod(Low,Low-Up(11+((j*7)%31)),1.83,Facet,5);
+          }
+          LastEdge[side]=P;LastSliver[side]=Mid;LastBase[side]=Low;
+       }
     }
     LidMesh.Finish(CoverSheet);
  }
  if(Closed&&DistanceXY(Feet,V3(87600,85000,0))<2600){
-    V3 Last;
+    V3 Last=Feet;
     for(int k=0;k<21;k++){
-       V3 P(87421+k*17,84895+7*FMath::Sin(2.*k)+k*3.,0);
+       V3 P(87472+k*13,84895+7*FMath::Sin(2.*k)+k*3.,0);
        P.Z=Deck(P)+.82;
        if(k)G.Rod(Last,P,.57,FLinearColor(.044,.162,.21),4);
        Last=P;

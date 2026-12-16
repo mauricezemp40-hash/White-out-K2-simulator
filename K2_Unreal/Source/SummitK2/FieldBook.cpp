@@ -49,6 +49,72 @@ void ASpurHUD::DrawHUD(){
  auto Timer=[](float T){return FString::Printf(TEXT("%02d:%02d:%02d"),int(T)/3600,int(T/60)%60,int(T)%60);};
  int Alt=P->Veyra?4120+FMath::RoundToInt(P->Feet.Z/100.):P->Long?5150+FMath::RoundToInt(P->Feet.Z/100.):4963+FMath::RoundToInt(P->Feet.Z/100.);
  FString Time=FString::Printf(TEXT("%02d:%02d"),int(P->Hour),int(P->Hour*60)%60);
+ if(P->Veyra&&P->Panel==6&&P->Atlas.IsValidIndex(P->BookPage)){
+   const auto& Card=P->Atlas[P->BookPage];
+   const int Index=P->BookPage*10+P->BookRow;
+   bool Region=P->BookPage<20;
+   float L=(X-1354)*.5f,T=(Y-734)*.5f;
+   Box(0,0,X,Y,FLinearColor(.004,.009,.015,.74));
+   Box(L,T,1354,734,FLinearColor(.008,.018,.028,.99));
+   Box(L,T,1354,3,Orange);
+   auto Label=[&](FString Value,int dx,int dy,int Size,FLinearColor Tint){Txt(Value,L+dx,T+dy,Size,Tint);};
+   auto Wrap=[&](FString Value,int dx,int dy,float Width,int Size,FLinearColor Tint){
+      TArray<FString> Words;Value.ParseIntoArrayWS(Words);
+      FString Row;
+      UFont* Font=P->MenuFace?P->MenuFace.Get():GEngine->GetLargeFont();
+      float MW,MH;GetTextSize(TEXT("MW"),MW,MH,Font,1);
+      for(auto& Word:Words){
+         FString Candidate=Row.IsEmpty()?Word:Row+TEXT(" ")+Word;
+         float rw,rh;GetTextSize(Candidate,rw,rh,Font,1);
+         if(!Row.IsEmpty()&&rw*Size>Width*MH){Label(Row,dx,dy,Size,Tint);dy+=Size+4;Row=Word;}
+         else Row=Candidate;
+      }
+      Label(Row,dx,dy,Size,Tint);
+   };
+   Label(FString::Printf(TEXT("VEYRA    /    TOURENATLAS                                          %02d    /    24"),P->BookPage+1),33,22,17,Sky);
+   Label(Card.Name,32,53,37,White);Label(Card.Level,617,63,22,Frost);
+   Label(FString::Printf(TEXT("%03d   /   200     ERLEBT"),P->NotedCount),1120,25,17,Orange);
+   const auto* Tex=P->PlateImage.Get();
+   if(Tex){
+      float w=Tex->GetSizeX(),h=Tex->GetSizeY();
+      const float Fit=FMath::Min(790.f/w,436.f/h);
+      DrawTexture(P->PlateImage,(L+32+(790-w*Fit)*.5f)*S,(T+104+(436-h*Fit)*.5f)*S,w*Fit*S,h*Fit*S,0,0,1,1);
+   }
+   Label(TEXT("BILDENTWURF"),33,553,14,Orange);
+   Wrap(Card.Caption,33,580,773,20,White);
+   if(Region){
+      const auto& Entry=Card.Notes[P->BookRow];
+      for(int j=0;j<10;++j){
+         int k=P->BookPage*10+j;
+         int y=68+j*33;
+         bool Selected=P->BookRow==j;
+         if(Selected){Box(L+849,T+y,474,31,Dim);Box(L+849,T+y,3,31,Orange);}
+         Label(FString::Printf(TEXT("%03d"),k+1),864,y+4,16,Selected?Orange:Frost);
+         Label(Card.Notes[j].Name,917,y+4,18,Selected?White:Frost);
+         if(P->Completed[k])Label(TEXT("OK"),1274,y+5,14,Sky);
+         else if(P->Pinned==k)Label(TEXT("ZIEL"),1271,y+5,14,Orange);
+      }
+      Label(Entry.Tag.ToUpper()+TEXT("    /    IDEE"),851,415,14,Frost);
+      Wrap(Entry.Description,851,441,465,18,White);
+      Label(P->Completed[Index]?TEXT("IM SPIEL    /    ERLEBT"):P->Pinned==Index?TEXT("IM SPIEL    /    ANGEHEFTET"):TEXT("IM SPIEL    /    AUFGABE"),851,562,14,Sky);
+      Wrap(Entry.Task,851,591,459,20,White);
+   }else{
+      Label(TEXT("AUSRÜSTUNGSSTUDIE"),851,156,16,Orange);
+      Wrap(Card.Question,851,193,450,25,White);
+      for(int j=20;j<24;j++)Label(P->Atlas[j].Name,854,417+(j-20)*40,21,j==P->BookPage?Sky:Frost);
+   }
+   Box(L+32,T+675,1290,1,Dim);
+   Label(TEXT("A / D    Seite       W / S    Aufgabe       Enter    anheften       Tab    Ausrüstung       M    Karte       F4    schließen"),33,694,17,Frost);
+   if(P->GatePractice&&P->BookPage<20)Label(TEXT("F3    Hier üben"),1120,692,18,Orange);
+   else Label(FString::Printf(TEXT("Bergtag    %05d"),P->MountainDay),1120,692,16,Orange);
+   return;
+ }
+ if(P->Veyra&&!P->Panel&&P->Pinned>=0&&P->Pinned<200&&P->Atlas.Num()==24){
+    const auto& C=P->Atlas[P->Pinned/10].Notes[P->Pinned%10];
+    float TopPin=(P->OnWall()||P->Phase==EPhase::Hang)?170.f:110.f;
+    Box(32,TopPin,326,51,Ink);Box(32,TopPin,4,51,Sky);
+    Txt(TEXT("F4    /    ")+C.Name.Left(40),51,TopPin+13,17,White);
+ }
  if(P->Inside){Box(0,0,X,Y,FLinearColor(.19,.06,.01,.14));}
  Box(32,29,326,76,Ink);Box(32,29,4,76,Orange);
  Txt(FString::Printf(TEXT("%d m"),Alt),51,41,28,White);Txt(P->Veyra?(P->TrainingV?TEXT("VEYRA  /  ÜBUNG"):TEXT("VEYRA")):P->Long?TEXT("ABRUZZENGRAT"):P->Seam?TEXT("BLAUE NAHT"):TEXT("TRAINING"),190,45,15,Orange);
@@ -68,7 +134,7 @@ void ASpurHUD::DrawHUD(){
  Meter(TEXT("Kraft"),P->Reserve,Y0+11,Sky);Meter(TEXT("Wärme"),P->Heat,Y0+34,Orange);
  Meter(TEXT("Atem"),P->Breath,Y0+57,White);Meter(TEXT("Vitalität"),P->Health,Y0+80,Sky);
  Box(X-341,Y-92,309,65,Ink);Txt(P->HasRope()?(P->Linked?TEXT("Nina   /   Trainingspartnerin"):TEXT("Seilschaft   /   verbunden")):TEXT("Solo    /    R   Seilschaft"),X-325,Y-81,16,Sky);
- Txt(TEXT("M   Karte      I   Gepäck      H   Hilfe"),X-325,Y-54,15,Frost);
+ Txt(TEXT("M  Karte    I  Gepäck    F4  Atlas    H  Hilfe"),X-325,Y-54,15,Frost);
  if((P->Seam||P->OnWall()||P->Phase==EPhase::Hang)&&!P->Panel){
    Box(32,111,326,57,Ink);
    Txt(P->Veyra?FString::Printf(TEXT("Eis %d    Fels %d    /    %s"),P->IceRack,P->RockRack,P->LastClip()<0?TEXT("frei"):TEXT("gesichert")):FString::Printf(TEXT("%d / 6   Anker      %s"),6-P->Pins.Num(),P->LastClip()<0?TEXT("kein Clip"):TEXT("eingehängt")),50,116,15,Sky);
@@ -126,24 +192,37 @@ void ASpurHUD::DrawHUD(){
    float U=A+42,V=B+119;
    DrawTexture(P->Sheet,U*S,V*S,776*S,357*S,0,0,1,1);
    auto XY=[&](V3 Q){return FVector2D(U+776*Sat((Q.X+17000)/601000.),V+357*Sat((Q.Y+65000)/276460.));};
-   auto Route=[&](int a,int b,bool AltPath){
-      if(!P->GuideLines)return;
-      FVector2D Start=XY(P->Marks[a]),End=XY(P->Marks[b]);
-      int N=AltPath?FMath::Max(2,int((End-Start).Size()/9.)):1;
-      for(int i=0;i<N;i++){
-        auto L=FMath::Lerp(Start,End,double(i)/N),R=FMath::Lerp(Start,End,(i+(AltPath?.52:1.))/N);
-        Line(L.X,L.Y,R.X,R.Y,Ink,AltPath?3:5);Line(L.X,L.Y,R.X,R.Y,AltPath?White:Orange,AltPath?1.4:2.5);
+   // A rough corridor connects camps, never the exact contact points or
+   // intermediate bends recorded for the simulation.
+   if(P->GuideLines){
+      for(int i=0;i<25;i+=5){
+         auto Start=XY(P->Marks[i]),End=XY(P->Marks[i+5]);
+         for(int j=1;j<9;j++){
+           auto L=FMath::Lerp(Start,End,(j-.26)/9.),R=FMath::Lerp(Start,End,(j+.26)/9.);
+           Line(L.X,L.Y,R.X,R.Y,FLinearColor(.91,.62,.28,.28),13);
+         }
       }
-   };
-   for(int i=0;i<10;i++){
-     Route(P->Forks[i].X,i+26,true);Route(i+26,P->Forks[i].Y,true);
-     auto Q=XY(P->Marks[26+i]);Box(Q.X-9,Q.Y-9,18,18,Ink);
-     Txt(FString::FromInt(i+1),Q.X-(i==9?6:3),Q.Y-9,14,White);
    }
-   for(int i=1;i<26;i++)Route(i-1,i,false);
+   if(P->TraceVisible){
+      for(int j=1;j<P->Notebook.Num();j++){
+         V3 Pt=P->Notebook[j];if(Pt.Z<0)continue;
+         auto L=XY(P->Notebook[j-1]),R=XY(Pt);
+         Line(L.X,L.Y,R.X,R.Y,Pt.Z>.5?FLinearColor(.95,.88,.41):FLinearColor(.06,.88,.93),2.35);
+      }
+   }
+   if(!P->DroppedMarker.IsNearlyZero()){
+      auto XMark=XY(P->DroppedMarker);
+      Box(XMark.X-8,XMark.Y-8,16,16,Ink);
+      Line(XMark.X-5,XMark.Y-5,XMark.X+5,XMark.Y+5,Orange,2.8);
+      Line(XMark.X-5,XMark.Y+5,XMark.X+5,XMark.Y-5,Orange,2.8);
+   }
+   if(P->CrownSpent){
+      auto K=XY(P->SlabOrigin);Box(K.X-9,K.Y-8,18,17,Ink);Txt(TEXT("!"),K.X-3,K.Y-9,16,Orange);
+   }
    for(int i=0;i<26;i++){
      auto Q=XY(P->Marks[i]);bool Camp=i%5==0;
-     int r=Camp?6:3;Box(Q.X-r-1,Q.Y-r-1,r*2+2,r*2+2,Ink);Box(Q.X-r,Q.Y-r,r*2,r*2,Camp?Orange:White);
+     if(!Camp&&!P->Crossed.Contains(FString::Printf(TEXT("visit-%d"),i)))continue;
+     int r=Camp?6:2;Box(Q.X-r-1,Q.Y-r-1,r*2+2,r*2+2,Ink);Box(Q.X-r,Q.Y-r,r*2,r*2,Camp?Orange:White);
      if(Camp){
        float a=FMath::Clamp(float(Q.X-49),U,U+659),b=Q.Y+(Q.Y<V+60||i==25||i==5?14:-35);
        Box(a,b,117,22,Ink);Txt(P->Names[i],a+6,b+2,14,White);
@@ -152,6 +231,7 @@ void ASpurHUD::DrawHUD(){
    auto Pos=XY(P->Feet);
    V3 D=Forward(P->Look)*23;
    for(int i:{3,4,8,12,18,23}){
+      if(!P->Crossed.Contains(FString::Printf(TEXT("visit-%d"),i)))continue;
       V3 Danger=i==3?V3(87600,85000,0):P->Marks[i];
       auto M=XY(Danger);Txt(TEXT("!"),M.X+6,M.Y-16,19,Orange);
    }
@@ -159,9 +239,9 @@ void ASpurHUD::DrawHUD(){
    Line(Pos.X,Pos.Y,Pos.X+D.X,Pos.Y+D.Y,Ink,6);Line(Pos.X,Pos.Y,Pos.X+D.X,Pos.Y+D.Y,Sky,3);
    Box(Pos.X-7,Pos.Y-7,14,14,Ink);Box(Pos.X-4,Pos.Y-4,8,8,Sky);
    Txt(TEXT("NORD    >      /      100 m Höhenlinien"),A+540,B+48,16,Frost);
-   Txt(P->GuideLines?TEXT("Tab   Linien aus     /     gestrichelt   Varianten     /     !   Gefahr     /     Rot   Gepäck"):TEXT("Tab   Weglinien ein     /     !   Gefahr     /     Rot   Gepäck     /     Türkis   Standort"),U,B+483,16,Frost);
-   int closest=26;for(int i=27;i<36;i++)if(V3::Dist(P->Feet,P->Marks[i])<V3::Dist(P->Feet,P->Marks[closest]))closest=i;
-   Txt(FString::Printf(TEXT("Nahe Variante    %d   %s     ·     %.0f m     /     Blick   %03d°"),closest-25,*P->Names[closest],V3::Dist(P->Feet,P->Marks[closest])/100,int(FRotator::ClampAxis(P->Look))),U,B+510,17,Sky);
+   Txt(P->GuideLines?TEXT("Tab   Korridore aus     /     P   Eigene Spur     /     E   Ort merken oder löschen     /     Rot   Gepäck"):TEXT("Tab   Grobe Richtung     /     P   Eigene Spur     /     E   Ort merken oder löschen     /     Rot   Gepäck"),U,B+483,16,Frost);
+   if(P->TraceVisible)Txt(FString::Printf(TEXT("Aufgezeichnet    %.2f km     /     Türkis   Aufstieg     /     Gelb   Rückweg"),P->SurveyDistance*.001),U,B+510,17,Sky);
+   else if(P->Atlas.Num()==24)Txt(P->Atlas[P->LocalPage()].Question,U,B+510,17,Sky);
    return;
   }
   if(P->Veyra&&P->Panel==2){
@@ -202,7 +282,7 @@ void ASpurHUD::DrawHUD(){
     Row(TEXT("1 / 2    Geräte ziehen     Maustasten    kurzer Schlag oder halten und lösen"),2);
     Row(TEXT("W / S    klettern     A / D    queren     Alt + Klick    Fuß     Q halten   Rundblick"),3);
     Row(TEXT("K    Anker     Mausrad ↑    setzen     F    einhängen     G    bergen     X    lösen"),4);
-    Row(TEXT("R    Nina anseilen      T    warten      G    sichern oder retten"),5);
+    Row(TEXT("R    Nina     T    warten     Rücktaste   loslassen     S + Leertaste   abstoßen"),5);
     Row(TEXT("I    Rucksack     A / D    umpacken     Y    absetzen oder öffnen     U    aufsetzen"),6);
     Row(TEXT("E    Flasche nehmen oder übergeben     J    trinken     X    abstellen"),7);
     Row(TEXT("M    Karte     B    Wetter     L    Lampe     V    essen     F10    HUD"),8);

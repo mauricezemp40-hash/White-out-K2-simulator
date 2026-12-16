@@ -1,5 +1,22 @@
 #include "Surface.h"
 
+void ASpurWalker::LeaveIce(bool Push,float Side){
+ if(!OnWall()||!Veyra)return;
+ if(Push&&(!Shoes[0].Held||!Shoes[1].Held||Shoes[0].Timer>0||Shoes[1].Timer>0)){
+    Say(TEXT("Zum Abstoßen beide Füße setzen    /    Alt + LMT und RMT"),1.6);return;
+ }
+ const V3 Out=-Face.GetSafeNormal2D(),Across=Forward(Heading+90);
+ const float Power=FMath::Lerp(.54f,1.f,Sat(Reserve/32.))*(BreakMask?.58f:1.f);
+ V3 Impulse=Push?(Out*212.+Across*FMath::Clamp(Side,-1.f,1.f)*259.+Up(164))*Power:Out*35.-Up(36);
+ if(Push)Reserve=FMath::Max(0.f,Reserve-6.f);
+ Wish=V3::ZeroVector;Down=false;Jumping=false;
+ Change(EPhase::Drop);Velocity3D=Impulse;FallVector=Impulse.GetSafeNormal2D();
+ // Use the normal fall integrator even for a deliberate jump. It still
+ // collides with the wall and loads, stretches or rips the active clip.
+ if(Push){Look=Heading;Sound(25,.56);if(LocalMark==8)Crossed.Add(TEXT("wall-kick"));}
+ Say(HasRope()?TEXT("Seil    /    A D pendeln    F wieder greifen"):TEXT("Frei    /    G Halt suchen"),1.25);
+}
+
 void ASpurWalker::GateStart(){
  SetTour(true,18);
  Feet=Safe=Land(V3(228870,42000,0));Nina=Land(Feet+V3(-195,55,0));

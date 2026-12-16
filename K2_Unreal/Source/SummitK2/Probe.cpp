@@ -16,6 +16,22 @@ void ASpurWalker::Photo(const FString& Label){
 }
 void ASpurWalker::Probe(float Dt){
  TestTime+=Dt;
+ if(Veyra&&FParse::Param(FCommandLine::Get(),TEXT("VJourney"))){
+    if(!Journey(Dt,true))FPlatformMisc::RequestExit(false);
+    return;
+ }
+ if(Veyra&&FParse::Param(FCommandLine::Get(),TEXT("VScout"))){
+    float d=1.f/15;
+    // Fast movement preflight. Match the 6 physics steps, weather,
+    // hazard timer and survey cadence of the rendered journey.
+    while(Journey(d,false)){
+       Clock+=d;Age+=d;Toast-=d;WeatherTick(d);
+       for(int b=0;b<6;b++)Step(1.f/90);
+       if((TalkTime-=d)<=0){TalkTime=.15;Survey();LogBook();}
+       Hazard(d);
+    }
+    FPlatformMisc::RequestExit(false);return;
+ }
  if(FParse::Param(FCommandLine::Get(),TEXT("VKeys"))){
     auto* PC=Cast<APlayerController>(GetController());
     if(!PC)return;
@@ -55,7 +71,33 @@ void ASpurWalker::Probe(float Dt){
     case 41:Send(EKeys::K,false);Check(Drill,TEXT("anchor-mode"));break;
     case 42:Send(EKeys::K,true);break;
     case 43:Send(EKeys::K,false);Check(!Drill,TEXT("cancel-drill"));break;
-    case 44:FPlatformMisc::RequestExit(false);break;
+    case 44:Send(EKeys::BackSpace,true);break;
+    case 45:Send(EKeys::BackSpace,false);Check(!OnWall(),TEXT("let-go"));break;
+    case 50:ShowFront(true);Send(EKeys::F4,true);break;
+    case 51:Send(EKeys::F4,false);Check(Panel==6&&BookPage==0&&GatePractice,TEXT("atlas-shortcut"));Send(EKeys::D,true);break;
+    case 52:Send(EKeys::D,false);Check(BookPage==1,TEXT("atlas-right"));Send(EKeys::Enter,true);break;
+    case 53:Send(EKeys::Enter,false);Check(Pinned>=10&&Pinned<20,TEXT("atlas-pin"));Send(EKeys::F3,true);break;
+    case 54:Send(EKeys::F3,false);Check(GatePractice&&AtlasBase==1&&Panel==0&&Near==0,TEXT("atlas-start"));break;
+    case 56:Send(EKeys::M,true);break;
+    case 57:Send(EKeys::M,false);Check(Panel==1&&!TraceVisible,TEXT("map-open"));Send(EKeys::P,true);break;
+    case 58:Send(EKeys::P,false);Check(Panel==1&&TraceVisible,TEXT("map-trace"));Send(EKeys::E,true);break;
+    case 59:Send(EKeys::E,false);Check(Panel==1&&DroppedMarker.Z==1,TEXT("map-point"));Send(EKeys::E,true);break;
+    case 60:Send(EKeys::E,false);Check(Panel==1&&DroppedMarker.IsNearlyZero(),TEXT("map-clear"));Send(EKeys::P,true);break;
+    case 61:Send(EKeys::P,false);Check(Panel==1&&!TraceVisible,TEXT("map-hide"));Send(EKeys::M,true);break;
+    case 62:Send(EKeys::M,false);Check(Panel==0,TEXT("map-close"));Send(EKeys::P,true);break;
+    case 63:Send(EKeys::P,false);Check(Panel==5,TEXT("pause-after-map"));Send(EKeys::P,true);break;
+    case 64:Send(EKeys::P,false);Check(Panel==0,TEXT("resume-after-map"));StartChapter(7);Send(EKeys::F,true);break;
+    case 65:Send(EKeys::F,false);Check(OnWall(),TEXT("enter-again"));Send(EKeys::LeftMouseButton,true);break;
+    case 66:Send(EKeys::LeftMouseButton,false);Send(EKeys::RightMouseButton,true);break;
+    case 67:Send(EKeys::RightMouseButton,false);Send(EKeys::LeftAlt,true);break;
+    case 68:Send(EKeys::LeftMouseButton,true);break;
+    case 69:Send(EKeys::LeftMouseButton,false);Send(EKeys::RightMouseButton,true);break;
+    case 70:Send(EKeys::RightMouseButton,false);Send(EKeys::LeftAlt,false);Send(EKeys::W,true);break;
+    case 73:Send(EKeys::W,false);Check(OnWall()&&Shoes[0].Held&&Shoes[1].Held,TEXT("push-stance"));Hold=Feet;
+       Send(EKeys::S,true);Send(EKeys::D,true);Send(EKeys::SpaceBar,true);break;
+    case 74:Send(EKeys::S,false);Send(EKeys::D,false);Send(EKeys::SpaceBar,false);
+       Check(!OnWall()&&Feet.X<Hold.X-6&&Feet.Y>Hold.Y+9,TEXT("push-diagonal"));break;
+    case 77:FPlatformMisc::RequestExit(false);break;
     }
     return;
  }
@@ -81,7 +123,7 @@ void ASpurWalker::Probe(float Dt){
    if(Test==4)Look=-127+TestTime*32;
    if(Test==5)Look=160+TestTime*37;
    if(Test==6){Wish=V3(1,0,0);Running=SprintV=true;}
-   if(TestTime>(Test==6?21.55:7.55)){
+   if(TestTime>(Test==6?21.55:Test>=7?9.52:7.55)){
       int N=FrameTimes.Num();FrameTimes.Sort();
       double Duration=0;for(double M:FrameTimes)Duration+=M;
       auto Size=GetWorld()->GetGameViewport()->Viewport->GetSizeXY();
@@ -95,7 +137,16 @@ void ASpurWalker::Probe(float Dt){
       if(Test==4){SetTour(true,16);Feet=Land(Marks[25]);Look=Heading=-127;Pitch=-12;Hour=10;Weather=1;BagOn=true;}
       if(Test==5){Feet=Land(Marks[15]);Look=Heading=160;Pitch=-5;Weather=2;Rime=.71;}
       if(Test==6){SetTour(true,16);PackAction(1);Look=Heading=39;Pitch=5;Weather=1;}
-      if(Test>6)FPlatformMisc::RequestExit(false);
+      if(Test==7){
+         SetTour(true,16);Feet=Safe=Land(Marks[7]+V3(-780,1630,0));
+         Look=Heading=-34;Pitch=13;Hour=9.3;Weather=1;BagOn=true;
+      }
+      if(Test==8){
+         Feet=Safe=Land(Marks[16]+V3(-3930,-420,0));
+         Look=Heading=68;Pitch=2;Hour=8.62;Weather=1;
+         BreakSlope(Land(Marks[16]+V3(-1297,2265,0)),439);
+      }
+      if(Test>8)FPlatformMisc::RequestExit(false);
       First=Feet;LastLight=-1;Quiet=true;
    }
    return;

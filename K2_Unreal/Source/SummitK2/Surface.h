@@ -39,7 +39,7 @@ inline V3 LakeTent(int Index){
 // Closed domes share positions with the obstacle list.
 inline V3 DomeOffset(int Camp,int Index){
   static const V3 Lake[]={V3(836,875,0),V3(1654,400,0),V3(2010,1086,0),
-     V3(2230,-671,0),V3(1270,1735,0),V3(59,1495,0),V3(-640,1100,0),V3(-1360,-980,0)};
+     V3(2470,1650,0),V3(1270,1735,0),V3(59,1495,0),V3(-640,1100,0),V3(-1360,-980,0)};
   static const V3 High[]={V3(730,-693,0),V3(-799,-290,0),V3(257,833,0)};
   return Camp?High[Index]:Lake[Index];
 }

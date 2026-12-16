@@ -88,6 +88,7 @@ void ASpurWalker::FallMotion(float Dt){
    }
    if(Next.Z<=Floor+.5){
      V3 N=Normal(Next);
+     if(Veyra&&Velocity3D.Z< -250&&Phase!=EPhase::Hang)BreakSlope(Next,-(Velocity3D|N));
      if(Veyra&&Phase==EPhase::Hang&&N.Z>.81&&Velocity3D.Z<0){
         Feet=Safe=Land(Next);Speed=0;Change(EPhase::Walk);Sound(25);return;
      }

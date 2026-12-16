@@ -1,0 +1,22 @@
+struct Cloud {
+  float hash(float2 q){float3 s=frac(q.xyx*float3(.1031,.103,.0973));s+=dot(s,s.yzx+33.33);return frac((s.x+s.y)*s.z);}
+  float noise(float2 q){
+    float2 i=floor(q),r=frac(q);r=r*r*(3.-2.*r);
+    return lerp(lerp(hash(i),hash(i+float2(1,0)),r.x),lerp(hash(i+float2(0,1)),hash(i+1.),r.x),r.y);
+  }
+  float fb(float2 q){float h=0.,a=.52;[unroll]for(int j=0;j<4;j++){h+=noise(q)*a;q=mul(float2x2(1.64,1.29,-1.29,1.64),q)+17.7;a*=.51;}return h;}
+};
+Cloud cl;
+// Coordinates follow each billow. A fast curling core and a torn, fine
+// rim are independent of the camera. Pigment carries seed, density, light.
+float2 r=PatchUV*2.-1.;
+float age=Pigment.r*27.+Seconds*.39;
+float2 q=PatchUV*4.3+Pigment.r*119.+float2(.14,1.16)*age;
+float curl=cl.fb(q+float2(-.1,.39)*age);
+float shred=cl.fb(q*2.65+float2(.21,-.045)*age+2.3*curl);
+float mass=saturate(1.02-dot(r,r)*1.32+(curl-.53)*1.57+(shred-.48)*.56);
+float density=mass*mass*(3.-2.*mass);
+OutMist=density*Pigment.g*(.42+.58*shred)*smoothstep(.01,.31,1.-max(abs(r.x),abs(r.y)));
+float shade=saturate(.44+.92*(curl-.42)+.47*(shred-.43)-.31*r.y);
+return lerp(float3(.21,.32,.47),float3(.95,.98,1.0),shade)*Pigment.b;
+

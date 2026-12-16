@@ -100,7 +100,7 @@ void ASpurWalker::VeyraRange(){
  }
  // The outer massif is visual scenery. The playable south face always
  // uses Veyra.bytes. See SourceData/Notices/K2_DATEN.md for attribution.
- constexpr int Side=416,Cols=Side*4,Rows=232;
+ constexpr int Side=416,Cols=Side*4,Rows=174;
  auto Position=[&](int i,double D){
     double t=(i%Side)/double(Side);
     int b=i/Side;
@@ -135,7 +135,12 @@ void ASpurWalker::VeyraRange(){
     }
     double Ground=Z(P)-365;
     double Edge=Smooth((D+1560)/226000.);
-    P.Z=FMath::Lerp(Ground,Relief*100.,Edge);
+    // The nearer massifs move with the camera. Leave saddles and
+    // sightlines to the much higher range on the celestial sphere.
+    double Saddle=.60+.148*sin(3.0*atan2(East,North)+.54)+.055*Folds;
+    double Blend=Smooth((D-15000.)/149000.);
+    double Middle=Relief*Saddle-160.-Smooth((D-410000.)/540000.)*1390.;
+    P.Z=FMath::Lerp(Ground,FMath::Lerp(Relief,Middle,Blend)*100.,Edge);
     return P;
  };
  TArray<V3> Grid;Grid.Reserve((Rows+1)*Cols);

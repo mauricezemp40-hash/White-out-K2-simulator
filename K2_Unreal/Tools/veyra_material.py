@@ -39,24 +39,41 @@ def build(shader,prop):
     for k,obj in inputs:
         assert M.connect_material_expressions(obj,'',core,k),k
     assert M.connect_material_property(core,'',prop)
-    for k,v,p in outputs:assert M.connect_material_property(core,k,p),k
+    for k,v,p in outputs:
+        if k=='OutMist':
+            fade=M.create_material_expression(mat,u.MaterialExpressionDepthFade,40,220)
+            fade.set_editor_property('fade_distance_default',44.0)
+            assert M.connect_material_expressions(core,k,fade,'Opacity')
+            assert M.connect_material_property(fade,'',p),k
+        else:
+            assert M.connect_material_property(core,k,p),k
     M.layout_material_expressions(mat)
     M.recompile_material(mat)
     assert L.save_loaded_asset(mat,False)
     u.log('K2CHECK built '+shader)
 assets=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))/'SourceData'/'Alpine'
 for src in sorted(assets.iterdir()):
-    if src.suffix not in ('.wav','.jpg'):continue
+    if src.suffix not in ('.wav','.jpg','.png'):continue
     dest='/Game/K2/'+('Audio' if src.suffix=='.wav' else 'Textures')
     target=dest+'/'+src.stem
+    if L.does_asset_exist(target):continue
     if not L.does_asset_exist(target):
         task=u.AssetImportTask()
         for k,v in dict(filename=str(src),destination_path=dest,automated=True,save=True,replace_existing=False).items():
             task.set_editor_property(k,v)
-        if src.suffix=='.jpg':task.set_editor_property('factory',u.TextureFactory())
+        if src.suffix in ('.jpg','.png'):task.set_editor_property('factory',u.TextureFactory())
         u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     obj=L.load_asset(target)
     assert obj,target
+    if src.suffix=='.png' and src.stem in ('North','South','East','West','Shale','Cascade','Bubbles','Schist'):
+        # Use the actual image bounds, without transparent padding at the horizon.
+        # The new textures are NPOT, keep them resident for travel and camera cuts.
+        obj.set_editor_property('never_stream',True)
+        obj.set_editor_property('srgb',True)
+        if src.stem in ('East','West','North','South'):
+            obj.set_editor_property('address_x',u.TextureAddress.TA_CLAMP)
+            obj.set_editor_property('address_y',u.TextureAddress.TA_CLAMP)
+        L.save_loaded_asset(obj,False)
     if src.stem in ['SlateN','SkeinN']:
         obj.set_editor_property('compression_settings',u.TextureCompressionSettings.TC_NORMALMAP)
         obj.set_editor_property('srgb',False)
@@ -65,7 +82,7 @@ material('M_Veyra')
 source('LocationWS',u.MaterialExpressionWorldPosition)
 source('ObserverPos',u.MaterialExpressionCameraPositionWS)
 source('Mask',u.MaterialExpressionVertexColor)
-for name,tex in [('Granite','Slate'),('RidgeNormal','SlateN'),('IceSheet','Skein'),('IceN','SkeinN'),('Firn','Snow'),('Grain','FirnNormal'),('Stone','Rock')]:
+for name,tex in [('Granite','Slate'),('RidgeNormal','SlateN'),('IceSheet','Skein'),('IceN','SkeinN'),('Firn','Snow'),('Grain','FirnNormal'),('Stone','Rock'),('Schist','Schist'),('Shale','Shale'),('Bubbles','Bubbles'),('Cascade','Cascade')]:
     normal=name in ['RidgeNormal','Grain','IceN']
     source(name,u.MaterialExpressionTextureObject,texture=L.load_asset('/Game/K2/Textures/'+tex),sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL if normal else u.MaterialSamplerType.SAMPLERTYPE_COLOR)
 param('Sunlight',.74)
@@ -74,6 +91,9 @@ source('Seconds',u.MaterialExpressionTime)
 outputs=[('OutNormal',u.CustomMaterialOutputType.CMOT_FLOAT3,u.MaterialProperty.MP_NORMAL),('OutRough',u.CustomMaterialOutputType.CMOT_FLOAT1,u.MaterialProperty.MP_ROUGHNESS),('Scatter',u.CustomMaterialOutputType.CMOT_FLOAT3,u.MaterialProperty.MP_EMISSIVE_COLOR)]
 build('Veyra',u.MaterialProperty.MP_BASE_COLOR)
 material('M_VeyraSky',True)
+source('CameraWorld',u.MaterialExpressionCameraPositionWS)
+for tile in ('North','East','South','West'):
+    source('Range'+tile,u.MaterialExpressionTextureObject,texture=L.load_asset('/Game/K2/Textures/'+tile))
 source('Eye',u.MaterialExpressionCameraVectorWS)
 param('Sunlight',.74)
 param('Squall',.1)
@@ -91,3 +111,11 @@ source('SeamN',u.MaterialExpressionTextureObject,texture=L.load_asset('/Game/K2/
 param('Rime',0)
 outputs=[('FabricNormal',u.CustomMaterialOutputType.CMOT_FLOAT3,u.MaterialProperty.MP_NORMAL),('Gloss',u.CustomMaterialOutputType.CMOT_FLOAT1,u.MaterialProperty.MP_ROUGHNESS),('Metalness',u.CustomMaterialOutputType.CMOT_FLOAT1,u.MaterialProperty.MP_METALLIC)]
 build('Shell',u.MaterialProperty.MP_BASE_COLOR)
+material('M_VeyraPowder')
+mat.set_editor_property('blend_mode',u.BlendMode.BLEND_TRANSLUCENT)
+mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+source('PatchUV',u.MaterialExpressionTextureCoordinate)
+source('Pigment',u.MaterialExpressionVertexColor)
+source('Seconds',u.MaterialExpressionTime)
+outputs=[('OutMist',u.CustomMaterialOutputType.CMOT_FLOAT1,u.MaterialProperty.MP_OPACITY)]
+build('Powder',u.MaterialProperty.MP_EMISSIVE_COLOR)

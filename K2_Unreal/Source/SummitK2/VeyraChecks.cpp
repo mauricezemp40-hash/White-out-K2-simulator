@@ -4,7 +4,63 @@
 void ASpurWalker::VeyraTests(){
  auto Check=[](bool b,const TCHAR* Label){UE_LOG(LogTemp,Display,TEXT("VEYRA %s %s"),Label,b?TEXT("PASS"):TEXT("FAIL"));};
  auto Run=[&](int n){for(int i=0;i<n;i++)Step(1.f/90);};
+ {
+    int32 OldDay=MountainDay;
+    bool Span=true,Anchors=true,Varied=true,Repeat=true;
+    int Total[5]{};
+    for(int i=1;i<=64;i++){
+       int32 Seed=1+(int64(i)*1889%99971);PlanDay(Seed);
+       for(int id=1;id<=25;id++){
+          auto S=Slopes[id];Total[S.Shape]++;
+          float HeightOffset=DayGround(S.Site.X,S.Site.Y);
+          Span&=HeightOffset>=-17.03&&HeightOffset<525.1&&((HeightOffset<0)==(S.Shape==4));
+          Anchors&=DayGround(Marks[id].X,Marks[id].Y)==0;
+          Varied&=ChangeType(id,true)!=ChangeType(id,false);
+          if(id==25){PlanDay(0);PlanDay(Seed);Repeat&=Slopes[id].Site.Equals(S.Site,.02)&&Slopes[id].Shape==S.Shape;}
+       }
+    }
+    for(int i=1;i<=4;i++)Varied&=Total[i]>0;
+    PlanDay(OldDay);
+    Check(Span,TEXT("day-bounds-1600"));
+    Check(Anchors,TEXT("day-landmarks-1600"));
+    Check(Varied,TEXT("day-change"));
+    Check(Repeat,TEXT("day-replay"));
+ }
+ Check(Atlas.Num()==24&&Completed.Num()==200,TEXT("atlas-contents"));
+ if(Atlas.Num()==24&&Completed.Num()==200){
+   Panel=1;GuideLines=false;LogBook();
+   Check(Completed[0]&&NotedCount>=1,TEXT("atlas-map"));
+   PinNote(13);Linked=BagOn=true;StepCount=9;Speed=68;Panel=0;LogBook();
+   Check(Completed[13]&&Pinned<0,TEXT("atlas-pin"));
+   RecordLine();Feet=Land(Feet+V3(1786,1330,0));RecordLine();FieldMarker();WetBoot=11;
+   float TestDistance=SurveyDistance;V3 TestMarker=DroppedMarker;
+   Check(Notebook.Num()==2&&TestDistance>21,TEXT("journey-record"));
+   PinNote(81);int32 KeepSeed=MountainDay;Save(false);RestoreNotes();PlanDay(91);Save(true);
+   Check(MountainDay==KeepSeed,TEXT("day-save"));
+   Check(FMath::Abs(SurveyDistance-TestDistance)<.01&&Notebook.Num()==2&&TestMarker==DroppedMarker&&WetBoot==11,TEXT("journey-save"));
+   FieldMarker();Check(DroppedMarker.IsNearlyZero(),TEXT("journey-clear"));
+   Feet=Land(Feet+V3(18000,0,0));RecordLine();
+   Check(Notebook.Num()==3&&Notebook.Last().Z<0&&SurveyDistance==TestDistance,TEXT("journey-gap"));
+   for(int j=0;j<3600;++j){Feet=Land(Marks[2]+V3(j%180*1732,0,0));RecordLine();}
+   Check(Notebook.Num()<=2048&&Notebook[0].Z<0,TEXT("journey-cap"));
+   Check(Completed[13]&&Pinned==81,TEXT("atlas-save"));
+   SetTour(true,16);
+   Check(NotedCount==0&&Pinned<0,TEXT("atlas-clean"));
+ }
  Check(Veyra&&Marks.Num()==36&&Stops.Num()==6&&Feet.IsNearlyZero(.1)&&!FirstPerson,TEXT("lake-entry"));
+ bool EntryOK=true;
+ GateStart();
+ for(int k=0;k<20;k++){
+    float Bearing=0;V3 Pad=ChapterEntry(k,Bearing);
+    EntryOK&=FMath::IsFinite(Pad.Z)&&Normal(Pad).Z>.67&&FMath::Abs(Z(Pad)-Pad.Z)<.5&&!PushCamp(Pad,29);
+    if(Normal(Pad).Z<=.67)UE_LOG(LogTemp,Display,TEXT("ENTRY %d incline %.2f"),k,Normal(Pad).Z);
+ }
+ Check(EntryOK,TEXT("atlas-entries"));
+ StartChapter(3);V3 Entry=Feet;Respawn();Check(Feet.Equals(Entry,.02)&&AtlasBase==3,TEXT("chapter-respawn"));
+ StartChapter(13);Check(AtlasBase==13&&DistanceXY(Feet,Marks[16])<15&&BagOn&&!Inside,TEXT("chapter-bowl"));
+ StartChapter(7);Check(AtlasBase==7&&DistanceXY(Feet,Marks[8])<151,TEXT("chapter-gate"));
+ SetTour(true,16);Entry=Feet;StartChapter(19);
+ Check(Feet.Equals(Entry,.02)&&AtlasBase<0,TEXT("no-expedition-skip"));
  bool dry=true;
  for(int n=1;n<=3;n++)for(int x=-205;x<=205;x+=10)for(int y=-144;y<=144;y+=12)
    if(Z(LakeTent(n)+V3(x,y,0))<=-57)dry=false;
@@ -89,7 +145,7 @@ void ASpurWalker::VeyraTests(){
  TurnPin(4);TurnPin(-1);Check(Bore>.36&&Bore<.39,TEXT("reverse-wheel"));
  TurnPin(5);Check(Pins.Num()==1&&LastClip()<0,TEXT("pin-needs-clip"));
  AnchorAction();Check(HasRope()&&!Linked&&LastClip()==0,TEXT("solo-clip"));
- Change(EPhase::Drop);Run(98);
+ LeaveIce(false,0);Check(Phase==EPhase::Drop&&!OnWall()&&HasRope()&&Velocity3D.Z<0,TEXT("release-on-belay"));Run(98);
  Check(Phase==EPhase::Hang&&Tension>0,TEXT("solo-catch"));
  Help();Run(410);Check(Phase==EPhase::Walk&&!FirstPerson,TEXT("recover-shoulder"));Help();
  GateStart();Wish=V3::ForwardVector;Running=SprintV=true;Run(140);
@@ -102,7 +158,24 @@ void ASpurWalker::VeyraTests(){
  Check(Feet.Equals(BeforeStep,1),TEXT("no-auto-boots"));
  Grip(0,true);Run(110);
  Check(V3::Dist(BeforeStep,Feet)>40&&V3::Dist(BeforeStep,Feet)<65,TEXT("single-step-limit"));
- Wish=V3::ZeroVector;SetTour(true,16);
+ Wish=V3::ZeroVector;
+ LeaveIce(true,-1);Check(OnWall(),TEXT("push-needs-both-feet"));
+ Grip(1,true);Run(19);LeaveIce(true,-1);
+ Check(!OnWall()&&Phase==EPhase::Drop&&Velocity3D.Y< -115&&Velocity3D.X< -100&&Velocity3D.Z>65,TEXT("push-left"));
+ Run(12);Check(Feet.Y<41984&&Feet.Z>Z(Feet),TEXT("push-trajectory"));
+ GateStart();Interact();Strike(0,.1);Strike(1,.1);Run(20);
+ Grip(0,true);Grip(1,true);Run(30);
+ LeaveIce(true,1);
+ Check(Velocity3D.Y>115&&Phase==EPhase::Drop,TEXT("push-right"));
+ Run(240);Check(Phase==EPhase::Walk&&!OnWall()&&!FirstPerson,TEXT("release-return-to-ground"));
+ bool closed=true;
+ for(int y=-600;y<=600;y++){
+   float maxRise=0;
+   for(int x=-106;x<132;x++)maxRise=FMath::Max(maxRise,Z(229000+100*(x+1),42000+100*y)-Z(229000+100*x,42000+100*y));
+   closed&=maxRise>204;
+ }
+ Check(closed&&Z(232000,42000)-Z(228620,42000)>8800,TEXT("gate-span-1201-transects"));
+ SetTour(true,16);
  // Reach the first basalt step from the lake side and secure it.
  Look=Heading=39;Feet=Land(Marks[1]*.42-Forward(39)*350);Survey();Wish=V3::ForwardVector;
  Run(330);Wish=V3::ZeroVector;Interact();Strike(0,.1);Strike(1,.1);Grip(0,true);Run(22);
@@ -110,7 +183,7 @@ void ASpurWalker::VeyraTests(){
  Check(Drill&&Pins.Num()==1&&IceType(Pins[0].Position)==3,TEXT("rock-anchor"));
  AnchorAction();Check(HasRope()&&LastClip()==0,TEXT("rock-clip"));
  SetTour(true,16);
- bool ReadyMedia=Audio.Num()>=114;
+ bool ReadyMedia=Audio.Num()>=129;
  for(int i=75;i<Audio.Num();i++)ReadyMedia&=Audio[i]!=nullptr;
  Check(ReadyMedia,TEXT("contact-clips"));
  SetTour(true,16);
@@ -118,7 +191,71 @@ void ASpurWalker::VeyraTests(){
  SetTour(true,17);Save(false);Check(TrainingV&&Slot()!=Slot1&&Record()&&Feet.Equals(Land(Marks[14]),1),TEXT("training-independent"));
  SetTour(true,16);Save(true);Check(!TrainingV&&Feet.IsNearlyZero(.1)&&BagOpen&&Bottle==2,TEXT("return-lake-save"));
  Feet=Land(Marks[6]-V3(480,460,0));LooseStone();Run(525);Check(!RockMoving&&RockSpin>0,TEXT("stone-rest"));
+ {
+   SetTour(true,16);Feet=Land(Marks[6]);
+   Debris.Pending=3;Debris.Origin=Feet+V3(425,-294,625);Debris.Velocity=V3(5,235,101);
+   for(int i=0;i<41;i++)DayPulse(1.f/90);
+   Check(RockMoving&&Debris.Spin.Num()==1&&Debris.Pending==1,TEXT("rock-interval"));
+   Save(false);FVeyraScree PriorFan=Debris;Debris=FVeyraScree();Save(true);
+   Check(Debris.Pending==1&&Debris.Valid()&&Debris.Positions==PriorFan.Positions&&
+      Debris.Speeds==PriorFan.Speeds&&Debris.Delay==PriorFan.Delay,TEXT("rock-reload"));
+   for(int i=0;i<36;i++)DayPulse(1.f/90);
+   Check(Debris.Pending==0&&Debris.Spin.Num()==2&&Debris.Positions[1]!=Debris.Positions[0],TEXT("rock-triple"));
+   V3 TestPoint=Feet+Up(36),V=V3(202,0,0);float RotationAngle=0,BeforeHit=Health;Debris.Tags=0;
+   RollBlock(TestPoint,V,RotationAngle,2,.01f);
+   V=V3(231,0,0);RollBlock(TestPoint,V,RotationAngle,2,.01f);
+   Check(Health==BeforeHit-7,TEXT("rock-hit-once"));
+   Debris.Positions.Pop();Check(!Debris.Valid(),TEXT("rock-sanity"));
+   SetTour(true,16);
+ }
+ {
+    SetTour(true,16);Feet=Land(Marks[7]+V3(-1810,1850,0));Wish=V3::ZeroVector;
+    V3 CrestPoint=Land(V3(207910,90375,0)),FlowPoint=Land(V3(206920,90412,0));
+    Check(SeracHeight(CrestPoint.X,CrestPoint.Y)>1160,TEXT("tower-high"));
+    IcefallStep(.01);Check(IcefallTime>0&&IcefallTime<1,TEXT("tower-warn"));
+    for(int i=0;i<474;++i)IcefallStep(1.f/90);
+    UE_LOG(LogTemp,Display,TEXT("Icefall high=%.1f in motion=%.1f flow=%.1f"),CrestPoint.Z,Z(CrestPoint),Z(FlowPoint)-FlowPoint.Z);
+    Check(Z(CrestPoint)<CrestPoint.Z-260&&IcefallTime<5.5f,TEXT("tower-move"));
+    for(int i=0;i<320;++i)IcefallStep(1.f/90);
+    Check(IcefallTime>=8&&Z(FlowPoint)>FlowPoint.Z+72&&Health>99,TEXT("tower-rest"));
+    double FinalZ=Z(FlowPoint);Save(false);IcefallReset();Save(true);
+    Check(IcefallTime>=8&&FMath::Abs(FinalZ-Z(FlowPoint))<.01,TEXT("tower-save"));
+    IcefallReset();Feet=Land(FlowPoint);
+    for(int i=0;i<775;++i)IcefallStep(1.f/90);
+    Check(Crossed.Contains(TEXT("tower-hit"))&&Health==86&&Feet.Z>=Z(Feet)-.05,TEXT("tower-hit"));
+    SetTour(true,16);Check(IcefallTime<0&&CrestPoint.Equals(Land(CrestPoint),.01),TEXT("tower-fresh"));
+ }
  WhiteTests();
+ SetTour(true,16);Feet=Land(Marks[2]+V3(0,20,0));CanyonStep(1.f/90);
+ Check(WetBoot>12&&River(Feet)>.4f,TEXT("wet-crossing"));
+ Feet=Land(Marks[2]+V3(0,-1250,0));CanyonStep(16.f);
+ Check(WetBoot==0,TEXT("wet-dry"));
+ SetTour(true,16);Feet=Safe=Land(V3(88055,84587,0));Wish=V3::ForwardVector;
+ Look=Heading=90;Careful=true;Speed=0;Change(EPhase::Walk);
+ bool Walked=false,GapBelow=false;
+ for(int j=0;j<1700&&Feet.Y<85620;j++){
+    Step(1.f/90);Walked|=OnRail();GapBelow|=OnRail()&&Feet.Z-Z(Feet)>800;
+ }
+ Check(Walked&&GapBelow&&Feet.Y>=85590&&Phase==EPhase::Walk,TEXT("ladder-crossing"));
+ Wish=V3::ZeroVector;
+ Feet=BarPoint(0)+Up(3);Save(false);Feet=V3::ZeroVector;Save(true);
+ Check(OnRail()&&Feet.Z>Z(Feet)+800,TEXT("ladder-reload"));
+ Feet=V3(87600,85000,0);Feet.Z=Deck(Feet);Save(false);Feet=V3::ZeroVector;Save(true);
+ Check(FMath::Abs(Deck(Feet)-Feet.Z)<1&&Feet.Z>Z(Feet)+800,TEXT("bridge-reload"));
+ UE_LOG(LogTemp,Display,TEXT("Ladder end %s"),*Feet.ToString());Careful=false;
+
+ SetTour(true,16);
+ V3 SnowSpot=Land(Marks[16]+V3(-1297,2265,0));
+ Feet=Safe=SnowSpot;Nina=Land(Feet+V3(-100,0,0));BagOn=true;Wish=V3::ZeroVector;
+ BreakSlope(SnowSpot,72);Check(CrownAge<0,TEXT("slab-no-trigger-walking"));
+ Feet+=Up(115);Change(EPhase::Drop);Run(73);Check(CrownAge>=0,TEXT("slab-impact"));
+ Run(237);Check(CrownHit&&Entrapped>0&&!BagOn,TEXT("slab-burial"));
+ Digging=true;for(int k=0;k<422;k++){Step(1.f/90);Hazard(1.f/90);}
+ Check(CrownSpent&&Entrapped<=0&&Z(SnowSpot)<SnowSpot.Z-31&&Slick(SnowSpot),TEXT("slab-scour-and-rescue"));
+ const auto DebrisPoint=Land(SnowSpot+V3(-2500,1950,0));
+ Save(false);CrownSpent=false;Save(true);
+ Check(CrownSpent&&Slick(SnowSpot)&&Land(DebrisPoint).Equals(DebrisPoint,.03),TEXT("slab-save"));
+ SetTour(true,16);Check(!CrownSpent&&FMath::Abs(Z(SnowSpot)-SnowSpot.Z)<.02,TEXT("slab-new-tour"));
  // Directional acceptance test. Move the player with the same step kernel as input.
  // Report blocked segments individually instead of silently warping past them.
  auto Leg=[&](int a,int b,bool Reset){
@@ -179,7 +316,11 @@ void ASpurWalker::VeyraTests(){
    if(!Ok)UE_LOG(LogTemp,Display,TEXT("VEYRA vitals %.1f %.1f %.1f %.1f slips %d"),Health,Heat,Breath,Reserve,Slips);
    return Ok;
  };
+ int32 Sweep=1;FParse::Value(FCommandLine::Get(),TEXT("VDaySweep="),Sweep);
+ for(int DayIndex=0;DayIndex<FMath::Clamp(Sweep,1,160);DayIndex++){
  SetTour(true,16);Axes[0]=Axes[1]=true;
+ if(DayIndex)PlanDay(1+(DayIndex*1889%99971));
+ UE_LOG(LogTemp,Display,TEXT("VTOUR %d day=%d"),DayIndex,MountainDay);
  bool reset=false;int legs=0;
  for(int i=0;i<50;i++){
    int a=i<25?i:50-i,b=i<25?a+1:a-1;
@@ -192,8 +333,105 @@ void ASpurWalker::VeyraTests(){
      Leg(a,n+26,true);Leg(n+26,b,true);
    }
  }
+ }
+}
+// Reproducible views of the running game. No reference artwork is used as the camera.
+void ASpurWalker::ActionProbe(){
+ if(TestTime<1.2)return;
+ static float Start=0;
+ if(Test==0){
+    SetTour(true,16);Quiet=true;BagOn=true;Look=Heading=-34;Pitch=13;Weather=1;Hour=9.3;LastLight=-1;
+    Feet=Land(Marks[7]+V3(-780,1630,0));Safe=Feet;Nina=Land(Feet-V3(246,33,0));
+    Survey();Landscape();Start=Clock;++Test;return;
+ }
+ float AgeAt=Clock-Start;
+ if(Test==1&&AgeAt>1.5){Photo(TEXT("Turm"));++Test;return;}
+ if(Test==2&&AgeAt>4.96){Photo(TEXT("Turmfall"));++Test;return;}
+ if(Test==3&&AgeAt>5.93){Photo(TEXT("Eissturz"));++Test;return;}
+ if(Test==4&&AgeAt>8.76){Photo(TEXT("Faecher"));++Test;return;}
+ if(Test==5&&AgeAt>9.35){
+    Feet=Safe=Land(Marks[16]+V3(-3930,-420,0));Look=Heading=68;Pitch=2;
+    Nina=Land(Feet-V3(76,180,0));LastLight=-1;Hour=8.62;Survey();Landscape();Start=Clock;++Test;return;
+ }
+ if(Test==6&&AgeAt>2){
+    BreakSlope(Land(Marks[16]+V3(-1297,2265,0)),439);
+    ++Test;return;
+ }
+ if(Test==7&&AgeAt>3.35){Photo(TEXT("Riss"));++Test;return;}
+ if(Test==8&&AgeAt>5.05){Photo(TEXT("Brett"));++Test;return;}
+ if(Test==9&&AgeAt>6.81){Photo(TEXT("Gabel"));++Test;return;}
+ if(Test==10&&AgeAt>10.5){Photo(TEXT("Rinne"));++Test;return;}
+ if(Test==11&&AgeAt>11.3){
+    Feet=Safe=Land(Marks[3]+V3(-1470,-1605,0));Look=Heading=39;Hour=7.17;Weather=1;LastLight=-1;Pitch=-13;Running=SprintV=true;
+    Wish=V3(1,0,0);Survey();Landscape();Start=Clock;++Test;return;
+ }
+ if(Test==12&&AgeAt>1.91){Photo(TEXT("Schritte"));++Test;return;}
+ if(Test==13&&AgeAt>2.64){
+    Wish=V3::ZeroVector;Running=SprintV=false;
+    Feet=Safe=Land(Marks[10]+V3(-1270,-1150,0));Look=Heading=34;Hour=8.1;Weather=2;LastLight=-1;Pitch=-4;Survey();Landscape();Start=Clock;++Test;return;
+ }
+ if(Test==14&&AgeAt>2.54){Photo(TEXT("Zeltsturm"));++Test;return;}
+ if(Test==15&&AgeAt>3.1){
+    Weather=1;Hour=17.53;LastLight=-1;Look=Heading=-30;Pitch=7;
+    Feet=Safe=Land(Marks[8]+V3(-5590,3060,0));Nina=Land(Feet-Forward(48)*473);Survey();Landscape();Start=Clock;++Test;return;
+ }
+ if(Test==16&&AgeAt>1.62){Photo(TEXT("Torabend"));++Test;return;}
+ if(Test==17&&AgeAt>2.3){FPlatformMisc::RequestExit(false);Test++;}
+}
+
+void ASpurWalker::PlateProbe(){
+ struct FStop { int Mark; double X,Y;float Yaw,Pitch,Time;int Sky; };
+ static const FStop Plates[]={
+   {0,-910,-294,-19,14,8.2,1}, {0,845,-506,-7,5,7.81,1},
+   {2,-750,229,12,-12,8.17,1},{3,-355,-641,58,14,9.4,1},
+   {3,2055,-453,79,-28,9.9,1},{6,-1300,-1330,38,4,8,1},
+   {7,-1650,2160,-43,11,7.8,1},{8,-8280,1910,-13,19,8.41,1},
+   {9,-920,770,-29,17,11.5,1},{10,-1530,-870,30,-7,7.52,1},
+   {11,-525,-580,54,14,8.66,1},{13,1410,860,-147,-12,8,1},
+   {14,-770,-475,31,9,6.9,1},{16,605,72,137,-14,10,1},
+   {17,-1350,290,19,-4,10.6,1},{19,-210,-110,-129,-6,12,2},
+   {20,-358,1080,-71,-8,9.6,1},{21,710,755,155,-11,17.44,1},
+   {23,0,0,-101,-16,10.7,1},{25,0,0,-162,-12,9.41,1},
+   {25,0,0,62,-13,17.66,1},{8,-2950,130,9,23,10.39,1},
+   {8,-130,0,0,8,10,1},{8,-130,0,0,8,10,1},{8,-130,0,0,8,10,1}
+ };
+ if(TestTime<1.18+Test*.70)return;
+ int i=Test/2;
+ if(i>=int(UE_ARRAY_COUNT(Plates))){FPlatformMisc::RequestExit(false);return;}
+ if(Test++%2==1){
+    Photo(FString::Printf(TEXT("Veyra-%02d"),i+1));
+    return;
+ }
+ const auto& T=Plates[i];
+ Observe=false;OrbitBlend=0;Quiet=true;Change(EPhase::Walk);Speed=0;Wish=V3::ZeroVector;BagOn=true;
+ Feet=Land(Marks[T.Mark]+V3(T.X,T.Y,0));Feet.Z=FloorAt(Feet);Nina=Land(Feet-Forward(T.Yaw-43)*305);
+ Heading=Look=T.Yaw;Pitch=T.Pitch;Hour=T.Time;Weather=T.Sky;LastLight=-1;
+ if(i==20){SummitBook=true;Dress();}
+ if(i>=22){
+    Interact();WallBase=AlongFace(WallBase,Face,284);Feet=WallBase-Face*25;
+    Strike(0,.10);Strike(1,.11);Grip(0,true);Grip(1,true);
+    if(i==23){Observe=true;Orbit=-67;OrbitPitch=-12;}
+    if(i==24){Pitch=-71;}
+ }
+ Survey();Landscape();
 }
 void ASpurWalker::VeyraProbe(float Dt){
+ if(FParse::Param(FCommandLine::Get(),TEXT("VAction"))){ActionProbe();return;}
+ if(FParse::Param(FCommandLine::Get(),TEXT("VBook"))){
+    if(TestTime<1.1+Test*.52)return;
+    int idx=Test/2;
+    if(idx>=24){
+       if(Test==48){Panel=1;Test++;return;}
+       if(Test==49){Photo(TEXT("Sektoren"));Test++;return;}
+       FPlatformMisc::RequestExit(false);return;
+    }
+    if(Test++%2==0){
+       Panel=6;PageAt(idx);BookRow=idx%10;
+       UE_LOG(LogTemp,Display,TEXT("VEYRA atlas-png-%02d %s"),idx+1,PlateImage?TEXT("PASS"):TEXT("FAIL"));
+    }else if(idx==0||idx==7||idx>=19)Photo(FString::Printf(TEXT("Buch%02d"),idx+1));
+    return;
+ }
+ if(FParse::Param(FCommandLine::Get(),TEXT("VPlates"))){PlateProbe();return;}
  if(FParse::Param(FCommandLine::Get(),TEXT("VDetail"))){DetailProbe();return;}
  if(FParse::Param(FCommandLine::Get(),TEXT("VFilm"))){
    // One viewport frame for each simulated 50 ms. The live movement, strike,
@@ -283,3 +521,92 @@ void ASpurWalker::VeyraProbe(float Dt){
  default:FPlatformMisc::RequestExit(false);
  }
 }
+// Endurance test. The driver chooses a bearing and a small set of natural
+// features. No direct writes to the character position, vitals or progress.
+bool ASpurWalker::Journey(float Dt,bool RecordImage){
+ static int LegIndex=0,Point=0,Strikes=0,TickId=0;
+ static V3 Prior;
+ static float Stuck=0,Since=0,RecoveryLeft=0,LastStrike=0;
+ static double Began=0;
+ static TArray<V3> Goals;
+ if(!TickId){
+    Began=FPlatformTime::Seconds();PackAction(1);
+    Prior=Feet;Quiet=true;
+    UE_LOG(LogTemp,Display,TEXT("JOURNEY day=%d load=%d equipped=%d"),MountainDay,Weight(),int(BagOn));
+ }
+ TickId++;
+ if(TickId%900==0)UE_LOG(LogTemp,Display,TEXT("HIKE leg=%02d frames=%d sim=%.1f wall=%.1f hp=%.1f heat=%.1f breath=%.1f state=%d %s"),
+      LegIndex,TickId,Clock,FPlatformTime::Seconds()-Began,Health,Heat,Breath,int(Phase),*Feet.ToString());
+ if(Feet.ContainsNaN()||Health<.01||Phase==EPhase::Knockout||Since>1120||Stuck>13||Phase==EPhase::Finish||TickId>310000){
+    bool Ok=DidTurn&&Phase==EPhase::Finish&&LegIndex>=49&&Health>0;
+    UE_LOG(LogTemp,Display,TEXT("JOURNEY %s leg=%d phase=%d frames=%d strikes=%d hp=%.2f time=%.1f wall=%.1f %s"),
+      Ok?TEXT("PASS"):TEXT("FAIL"),LegIndex,int(Phase),TickId,Strikes,Health,Clock,FPlatformTime::Seconds()-Began,*Feet.ToString());
+    return false;
+ }
+ int a=LegIndex<25?LegIndex:50-LegIndex,b=LegIndex<25?a+1:a-1;
+ if(Inside){
+    Wish=V3::ZeroVector;Stuck=0;
+    if((RecoveryLeft-=Dt)<=0)Interact();
+    return true;
+ }
+ if(!Goals.Num()){
+    Point=0;Since=0;
+    V3 End=Marks[b];
+    if((a==5||a==15)&&b==a-1)Goals.Add(Marks[a]+V3(-920,0,0));
+    if((b==5||b==15)&&a==b-1)Goals.Add(Marks[b]+V3(-920,0,0));
+    if(a==8||b==8){
+       if(a==7)Goals.Add(V3(225100,42000,0));
+       if(a==9)Goals.Add(V3(232000,42000,0));
+       if(b==8)End.X+=b<a?-270:270;
+       if(a==8)Goals.Add(V3(b<a?225100:232000,42000,0));
+    }
+    if(b==1)End+=Forward(39)*(b<a?-260:260);
+    Goals.Add(End);
+ }
+ Since+=Dt;
+ V3 Goal=Goals[Point];
+ double ToGo=DistanceXY(Feet,Goal);
+ if(ToGo<(b==25?130:105)){
+    if(++Point>=Goals.Num()){
+       if(b==0){Point--;return true;}
+       UE_LOG(LogTemp,Display,TEXT("JOURNEY reached %02d %02d->%02d %.1f s heat=%.1f hp=%.1f"),LegIndex,a,b,Since,Heat,Health);
+       if(RecordImage)Photo(FString::Printf(TEXT("Tour-%02d"),LegIndex+1));
+       LegIndex++;Goals.Reset();Point=0;Since=Stuck=0;
+       if(b>0&&b<25&&b%5==0&&Phase==EPhase::Walk){
+          Wish=V3::ZeroVector;Interact();RecoveryLeft=29;
+       }
+    }
+    return true;
+ }
+ if(Entrapped>0){Digging=true;Stuck=0;return true;}
+ if(Warn>3&&Warn<4.35&&Brace<.1)Help();
+ if(Phase==EPhase::Hang&&!Rescuing)Help();
+ if(Phase==EPhase::Slide&&Arrest<=0)Help();
+ if(Phase==EPhase::Walk&&Breath<18)RecoveryLeft=19;
+ if(RecoveryLeft>0&&!OnWall()){
+    RecoveryLeft-=Dt;Wish=V3::ZeroVector;Stuck=0;return true;
+ }
+ if(Heat<16&&Snacks>0){Snacks--;Heat=FMath::Min(100.f,Heat+20);Reserve=100;}
+ Light=Hour<6.2||Hour>18.3;
+ Stuck=Feet.Equals(Prior,.006)?Stuck+Dt:0;Prior=Feet;
+ if(Phase==EPhase::Walk){
+    Look=(Goal-Feet).Rotation().Yaw;Pitch=FMath::Clamp(float((Goal-Feet).Rotation().Pitch)*.42f,-14.f,12.f);
+    Wish=V3::ForwardVector;
+    double Gap=DistanceXY(Feet,Marks[1]);
+    Running=SprintV=Gap<980;
+    if(Gap<205&&Gap>150&&Speed>345&&((Goal-Feet)|(Marks[1]-Feet))>0)JumpRequest();
+    if(Stuck>.16&&Speed<=1&&NearDist>420){
+       Heading=Look;Pitch=0;
+       Down=Z(Feet+Forward(Look)*103)<Feet.Z-70||Z(Feet+Forward(Look)*46)<Feet.Z-44;
+       Interact();
+    }
+ }else if(OnWall()){
+    Look=Heading;Wish=V3(Down?-1:1,0,0);
+    if((LastStrike-=Dt)<0||Phase==EPhase::Ready){
+       Strike(Strikes%2,.11);Grip(Strikes%2,true);if(!Down)Crest();
+       LastStrike=.34;Strikes++;
+    }
+ }else Wish=V3::ZeroVector;
+ return true;
+}
+

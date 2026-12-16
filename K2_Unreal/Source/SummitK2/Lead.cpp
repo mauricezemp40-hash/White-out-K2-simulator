@@ -21,6 +21,17 @@ int ASpurWalker::IceType(V3 P)const{
     return P.Y>42150?2:0;
  }
  if(Veyra){
+    if(P.X>=205700&&P.X<=208700&&P.Y>=89500&&P.Y<=91400&&SeracHeight(P.X,P.Y)>.5)return 0;
+    float InBank=0;
+    int BankId=BankType(P.X,P.Y,InBank);
+    if(InBank>.2&&BankId>0)return BankId==1?3:BankId==4?2:0;
+    if(FMath::Abs(P.X-291000)<11000&&FMath::Abs(P.Y-5500)<11600)
+       return FMath::Sin(P.Y*.00115+P.X*.00156)>.79?2:0;
+    if(P.X>=226600&&P.X<=234700&&FMath::Abs(P.Y-42000)<16700){
+       double seam=(P.Y-42000)*.01+.22*(P.X-229000)*.01+3.2*FMath::Sin(P.Z*.0012);
+       if(seam<-112||seam>120||(seam<-21&&seam>-59&&FMath::Sin(P.Z*.0021+seam*.22)<.24))return 3;
+       return seam>36||FMath::Sin(seam*.34+P.Z*.0029)>.85?2:0;
+    }
     if(P.X<27500||(P.X>134000&&P.X<210000)||(P.X>242000&&P.X<398000)||P.X>499000)return 3;
     return Slick(P)?2:0;
  }

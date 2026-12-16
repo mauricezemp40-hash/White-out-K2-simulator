@@ -12,7 +12,7 @@ float el=saturate(v.z);
 float2 uv=v.xy*2.28/max(.56,el+.56);
 
 // Match directional light in WeatherTick. The sun travels behind the eastern rim.
-float yaw=radians(-76.+6.*(HourAngle-8.));
+float yaw=radians(-126.+8.*(HourAngle-8.));
 float alt=radians(-7.+48.*Sunlight);
 float3 light=float3(cos(yaw)*cos(alt),sin(yaw)*cos(alt),sin(alt));
 float mu=saturate(dot(light,v));
@@ -25,13 +25,17 @@ float2 drift=float2(Seconds*.0037,-Seconds*.00154);
 float2 cir=uv*float2(.62,2.6)+drift;
 float high=cl.fb(cir+cl.noise(cir*.68));
 sky=lerp(sky,dawn,.23*smoothstep(.55,.84,high));
-float2 xy=v.xy/(.16+el*.88);
-float coverage=.662-.326*Squall;
+// A curved layer near the rim constrains the projection and avoids
+// perspective streaks at the horizon. Break up each layer independently.
+float2 xy=v.xy*2.42/(.77+.92*el);
+float2 twist=float2(cl.noise(xy*2.81+drift),cl.noise(xy*3.26-drift.yx))-.5;
+xy+=.19*twist;
+float coverage=.644-.326*Squall;
 float opacity=0.;
 float3 colour=0.;
 [unroll]for(int layer=0;layer<3;layer++){
  float2 w=xy*(.76+.056*layer)+drift*2.6;
- float m=cl.fb(w+4.7);
+ float m=cl.fb(w+4.7)+.067*(high-.5);
  float d=smoothstep(coverage-.13,coverage+.14,m);
  float lit=saturate(.58+4.7*(m-cl.fb(w+4.7+light.xy*.093))-.48*d);
  float3 shadow=lerp(float3(.135,.204,.32),float3(.23,.23,.32),gold);
@@ -40,6 +44,8 @@ float3 colour=0.;
  colour+=scatter*portion;opacity+=portion;
 }
 float3 veil=sky*(1.-opacity)+colour;
+float roll=cl.fb(xy*3.24+drift*4.3+float2(0.0,2.6));
+veil=lerp(veil,dawn*(.79+roll*.32),.21*smoothstep(.52,.76,roll)*opacity);
 sky=lerp(sky,veil,smoothstep(.045,.245,el));
 float haze=exp(-8.1*el)*(.36+.64*mu);
 sky=lerp(sky,dawn*.93,haze*.58);
@@ -48,4 +54,47 @@ sky+=ember*(1.-Squall);
 sky+=float3(1.,.77,.49)*(.77*pow(mu,52.)+2.9*smoothstep(.99972,.99995,mu))*(1.-opacity);
 float stars=smoothstep(.998,.9999,cl.hash(floor(uv*264.)))*smoothstep(.14,.64,el)*(1.-opacity);
 sky=lerp(sky,float3(.27,.37,.49),.79*Squall);
+// Project the compass sectors on a distant cylinder. Camera height,
+ // direction and a small parallax term control the horizon. Key plate
+ // edges before blending. A strip can meet either neighbour at the seam.
+float3 dir=normalize(v+float3((CameraWorld.xy-float2(273000,36000))/1910000.,0));
+float az=atan2(dir.y,dir.x)*.63661977237;
+float elev=atan2(v.z,max(.0001,length(v.xy)));
+float rY=.737-elev*1.28-CameraWorld.z*.00000091;
+float4 d=frac((az-float4(0,1,2,3))*.25+.5)*4.-2.;
+float4 u=saturate(.50+d*.91);
+float4 weight=1.-smoothstep(.45,.545,abs(d));
+float3 Q[4];
+Q[0]=Texture2DSampleLevel(RangeNorth,RangeNorthSampler,float2(u.x,rY),0).rgb;
+Q[1]=Texture2DSampleLevel(RangeEast, RangeEastSampler, float2(u.y,rY),0).rgb;
+Q[2]=Texture2DSampleLevel(RangeSouth,RangeSouthSampler,float2(u.z,rY),0).rgb;
+Q[3]=Texture2DSampleLevel(RangeWest, RangeWestSampler, float2(u.w,rY),0).rgb;
+float3 peaks=0.; float mass=0.;
+[unroll]for(int si=0;si<4;si++){
+  float3 q=Q[si];
+  float spill=saturate(1.1*min((q.b-q.g)*1.24,(q.r-q.g)*5.1));
+  float alpha=1.-smoothstep(.036,.51,spill);
+  q.r=min(q.r,q.g*1.38+.017);
+  q.b=min(q.b,q.g*1.83+.025);
+  float show=weight[si]*alpha;
+  peaks+=q*show;mass+=show;
+}
+peaks/=max(.001,mass);
+float shoulder=1.-smoothstep(.235,.52,rY);
+float rimlight=smoothstep(.095,.76,peaks.g+.16*shoulder);
+float3 red=lerp(float3(.52,.53,.7),float3(1.81,.71,.26),rimlight);
+float3 litRock=peaks*lerp(float3(1.23,1.20,1.15),red,gold);
+litRock+=gold*float3(.48,.122,.028)*rimlight*smoothstep(.1,.62,Sunlight);
+float2 strata=dir.xy*5.4+drift*1.31;
+float mist=cl.fb(strata+float2(rY*3.,rY*4.));
+float inversion=smoothstep(.37,.74,mist)*smoothstep(.51,.805,rY);
+float3 bank=lerp(float3(.249,.36,.514),dawn*1.18,saturate((mist-.22)*1.9));
+litRock=lerp(litRock,bank,.94*inversion);
+float distanceHaze=.104+.23*smoothstep(.37,.88,rY)+mu*.129;
+litRock=lerp(litRock,dawn,distanceHaze);
+float atmospheric=saturate(mass)*smoothstep(.05,.14,rY)*(1.-smoothstep(.82,.995,rY));
+sky=lerp(sky,litRock,atmospheric*(1.-smoothstep(.16,.91,Squall)));
+float white=smoothstep(.36,.93,Squall);
+float3 cloudCap=lerp(float3(.316,.472,.711),float3(.64,.71,.79),white)*(.11+.62*Sunlight);
+sky=lerp(sky,cloudCap/max(.26,Sunlight),smoothstep(.26,.86,Squall)*(.96-.09*high));
 return lerp(float3(.003,.008,.023)+stars*.47*(1.-smoothstep(.02,.24,Sunlight)),sky,Sunlight);

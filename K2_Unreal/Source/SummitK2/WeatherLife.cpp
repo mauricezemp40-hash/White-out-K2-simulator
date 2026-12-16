@@ -4,9 +4,9 @@
 #include "Sound/SoundAttenuation.h"
 #include "Engine/World.h"
 
-void ASpurWalker::Spatial(int Group,V3 Point,float Amp){
+void ASpurWalker::Spatial(int Group,V3 Point,float Amp,int PickIndex){
  if(!Veyra||MixLevel<=0||!GetWorld()->AllowAudioPlayback())return;
- int Index=3*Group+FMath::RandRange(0,2);
+ int Index=3*Group+(PickIndex<0?FMath::RandRange(0,2):PickIndex%3);
  if(!Audio.IsValidIndex(Index)||!Audio[Index])return;
  if(!MountainAttenuation){
    MountainAttenuation=NewObject<USoundAttenuation>(this);
@@ -16,10 +16,17 @@ void ASpurWalker::Spatial(int Group,V3 Point,float Amp){
  }
  UGameplayStatics::PlaySoundAtLocation(this,Audio[Index],Point,Amp*MixLevel,FMath::FRandRange(.89f,1.1f),0,MountainAttenuation);
 }
+float ASpurWalker::LipWidth(double V)const{
+ return 165.+19.*FMath::Cos(.019*V+.2)+7.6*FMath::Sin(.077*V)+6.9*FMath::Cos(.124*V);
+}
 float ASpurWalker::Deck(V3 P)const{
  double u=P.X-87600,v=P.Y-85000;
- if(FMath::Abs(u)>199||FMath::Abs(v-.22*u)>310)return -1.e7;
- return 24300+.13*u+.09*v-11*Sat(1.-FMath::Abs(v-.22*u)/301.);
+ if(FMath::Abs(u)>200||FMath::Abs(v)>.355e3)return -1.e7;
+ double a=v-.22*u;
+ if(FMath::Abs(a)>310||FMath::Abs(u)>LipWidth(a)+.02)return -1.e7;
+ double rim=Sat((FMath::Abs(u)-118.)/75.);
+ return 24300+.13*u+.09*v-11*Sat(1.-FMath::Abs(a)/301.)+
+   (6.+2.2*FMath::Sin(.095*a+.017*u))*(1.-rim)-rim*6.+1.6*FMath::Sin(.054*u)*FMath::Cos(.043*a);
 }
 float ASpurWalker::SnowDepth(V3 P)const{
  if(!Veyra||P.X<28600||Slick(P)||Normal(P).Z<.87)return 0;
@@ -32,6 +39,7 @@ float ASpurWalker::SnowDepth(V3 P)const{
  float Bed=Sat((Normal(P).Z-.87)*13.);
  float Hollow=Sat(1.-DistanceXY(P,V3(404600,149075,0))/715.);
  float Depth=Band*FMath::Square(DriftDepth)*(16.+12.*Sat((P.Z-42000.)/83000.)+26*Pocket);
+ float InBank=0;if(BankType(P.X,P.Y,InBank)==3)Depth=FMath::Max(Depth,InBank*62.f);
  return Bed*FMath::Max(Depth,52*Hollow*Hollow*(3-2*Hollow));
 }
 int ASpurWalker::FootSurface(V3 P)const{

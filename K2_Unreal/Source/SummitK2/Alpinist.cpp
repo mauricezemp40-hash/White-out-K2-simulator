@@ -215,10 +215,25 @@ void ASpurWalker::Effects(float Dt){
    FForm Tread;
    for(int I=0;I<Tracks.Num();I+=2){
      auto X=Tracks[I+1]*15,Y=(Tracks[I+1]^V3::UpVector)*5;
-     auto Pt=[&](V3 D){return Land(Tracks[I]+D)+Up(1.7);};
-     for(int J=0;J<6;++J){
-       V3 T=X*(-.95+.32*J),W=Y*(J<2?.8:1.);
-       Tread.Panel(Pt(T-W),Pt(T+X*.205-W),Pt(T+X*.205+W),Pt(T+W),Veyra?FLinearColor(.21,.294,.39):FLinearColor(.155,.239,.308));
+     auto Pt=[&](V3 D){return Land(Tracks[I]+D)+Up(Veyra?.69:1.7);};
+     // Alternating lugs, waist, heel and crampon punctures. Don't
+     // paste a snow tread across a metal ladder or moving meltwater.
+     if(Veyra&&(RailFloor(Tracks[I])>-1.e6||River(Tracks[I])>.17))continue;
+     if(Veyra&&(!Fragile&&Deck(Tracks[I])>Z(Tracks[I])))continue;
+     bool Glass=Veyra&&Slick(Tracks[I]);
+     FLinearColor Toe=Glass?FLinearColor(.42,.58,.62):FLinearColor(.169,.238,.306);
+     if(Veyra)Toe=Glass?FLinearColor(.013,.82,.61):FLinearColor(.011,.11,.37);
+     for(int J=0;J<7;++J){
+       V3 T=X*(-.99+.289*J);
+       double Width=J<2?.85:J==2?.60:J==6?.81:1.;
+       for(int S:{-1,1}){
+          V3 In=T+Y*S*.04,Out=T+Y*Width*S-X*.079;
+          if(!Glass)Tread.Panel(Pt(In),Pt(In+X*.16),Pt(Out+X*.176),Pt(Out),Toe);
+          if(J%2==0){
+             V3 P=Out+Y*(S*.18)+X*.097;
+             Tread.Panel(Pt(P-X*.088),Pt(P+Y*.12),Pt(P+X*.088),Pt(P-Y*.12),Toe*.63);
+          }
+       }
      }
       float Depth=Veyra?SnowDepth(Tracks[I]):0;
       if(Depth>2){
@@ -226,22 +241,29 @@ void ASpurWalker::Effects(float Dt){
          for(int J=0;J<16;J++){
            auto Rim=[&](int Index,double Scale){
              double Arc=Index*PI/8;
-             return Pt((X*(1.19*FMath::Cos(Arc))+Y*(1.59*FMath::Sin(Arc)))*Scale);
+             double offset=I*12.16+Arc*5.;
+             double stagger=1.+.135*FMath::Sin(offset)+.089*FMath::Cos(Arc*3+I);
+             return Pt((X*(1.16*FMath::Cos(Arc))+Y*((1.36+.17*FMath::Cos(Arc))*FMath::Sin(Arc)))*Scale*stagger);
            };
            V3 A=Rim(J,1),B=Rim(J+1,1);
            V3 U=Rim(J,1.12+.3*Bowl)+Up(1.2+Bowl*(4+1.7*FMath::Cos(J*2.14)));
            V3 V=Rim(J+1,1.12+.3*Bowl)+Up(1.2+Bowl*(4+1.7*FMath::Cos((J+1)*2.14)));
-           Tread.Panel(A,B,V,U,FLinearColor(.295,.41,.515));
-           Tread.Panel(U,V,Rim(J+1,1.87),Rim(J,1.87),FLinearColor(.645,.74,.82));
+           if((J+I*3)%9==3)continue;
+           Tread.Panel(A,B,V,U,FLinearColor(.009,.07,.55));
+           Tread.Panel(U,V,Rim(J+1,1.73),Rim(J,1.73),FLinearColor(.01,.04,.87));
          }
          for(int J:{-1,1})for(int K=0;K<5;K++){
             V3 O=X*(-.98+K*.38),D=X*.38;
             V3 A=Pt(O+Y*J),B=Pt(O+D+Y*J);
             V3 CrestLine=Y*J*.39+Up(1.3+FMath::Sin(K*.87));
-            Tread.Panel(A,B,B+CrestLine,A+CrestLine,FLinearColor(.59,.72,.87));
-            Tread.Panel(A+CrestLine,B+CrestLine,B+Y*J*.89,A+Y*J*.89,FLinearColor(.78,.85,.93));
+            Tread.Panel(A,B,B+CrestLine,A+CrestLine,FLinearColor(.008,.04,.53));
+            Tread.Panel(A+CrestLine,B+CrestLine,B+Y*J*.89,A+Y*J*.89,FLinearColor(.006,.02,.78));
          }
        }
+   }
+   if(Veyra)for(auto& NormalV:Tread.N){
+      if(NormalV.Z<0)NormalV=-NormalV;
+      NormalV=(NormalV+Up(.52)).GetSafeNormal();
    }
    Tread.Finish(Prints);
    if(Veyra){
@@ -259,27 +281,49 @@ void ASpurWalker::Effects(float Dt){
  Bounce->SetIntensity(Inside?450.f:((Hour>5&&Hour<19)?(Veyra?9160.f:29300.f):8200.f));
  if(SoundTimer<=0){Sound(22,(Inside?.35:1)*(.045+Wind/430));SoundTimer=2.15;}
  SoundTimer-=Dt;
+ // Wind is a speed. Integrating it keeps each suspended crystal
+ // continuous through a gust, including during long expeditions.
+ BlownDistance+=Dt*(23+Wind*7);
  if((FootTime-=Dt)>0)return;
  FootTime=.034;
- FForm Dust;
- for(int I=0;I<int(3+830*Storm);I++){
-  double A=FMath::Fmod(I*341.11+Clock*(23+Wind*7),1740.)-870;
-  double B=FMath::Fmod(I*677.23+Clock*42,1630.)-815;
-  double C=650-FMath::Fmod(I*237.551+Clock*(89+I%71),860.);
-  V3 P=Feet+V3(B,A,C);if(C<-15)continue;
-  double W=1.1+I%3*.36;
-  Dust.Panel(P,P+Up(W),P+V3(0,W+Storm*6,-W*2),P+V3(.3,Storm*6,-W*2),FLinearColor(.93,.97,1));
+ FForm Dust,Haze;
+ auto Wrap=[](double A,double Range){return A-Range*FMath::FloorToDouble(.5+A/Range);};
+ if(!Inside)for(int I=0;I<int(3+830*Storm);I++){
+    double A=Wrap(I*341.11+BlownDistance*(.76+(I%41)*.012)-Feet.Y,1740.);
+    double B=Wrap(I*677.23+Clock*42.-Feet.X+16*FMath::Sin(Clock*2.+I),1630.);
+    double C=Wrap(I*237.551-Clock*(89.+I%71)-Feet.Z,860.)+220;
+    V3 P=Feet+V3(B,A,C);if(C<-15)continue;
+    double W=.63+I%3*.35;
+    Dust.Panel(P,P+Up(W),P+V3(0,W+Storm*6,-W*2),P+V3(.3,Storm*6,-W*2),FLinearColor(.93,.97,1));
  }
+ if(Veyra&&!Inside&&!Front&&Wind>15){
+    float BlowNow=Sat((Wind-15)/28.);
+    V3 F=Forward(Look),Side=V3::UpVector^F;
+    for(int i=0;i<36;++i){
+       double A=Wrap(i*451.11+BlownDistance*(.97+(i%11)*.031)-Feet.Y,4280.);
+       double B=Wrap(i*677.23+.16*BlownDistance-Feet.X,3960.);
+       V3 P=Feet+V3(B,A,0);
+       if(((P-Feet)|F)<164||FMath::Abs((P-Feet)|Side)>2310)continue;
+       P=Land(P);
+       if(FMath::Abs(P.Z-Feet.Z)>1300||Normal(P).Z<.64||P.Z<0)continue;
+       double radius=98.+i*13%174;
+       float alpha=BlowNow*Sat(1.-FMath::Max(FMath::Abs(A),FMath::Abs(B))/2010.)*(.41+.24*FMath::Sin(Clock*1.8+i));
+       Billow(Haze,P+Up(14+32*FMath::Sin(Clock*1.9+i)),radius,alpha,(i*31%101)*.01);
+    }
+ }
+ if(SpindriftCloud&&(Haze.P.Num()||SpindriftCloud->GetNumSections()))Haze.Finish(SpindriftCloud);
  Dust.Finish(Flakes);
 }
 float ASpurWalker::WindAt(float When)const{
- float W=When/(Long?81.f:39.f);
+ float W=When/(Long?81.f:39.f)+(Veyra?DayPhase:0.f);
  return Sat(.48-.43*FMath::Cos(W)+.136*FMath::Sin(W*.51)+.072*FMath::Sin(W*2.73f));
 }
 void ASpurWalker::WeatherTick(float Dt){
  Hour=FMath::Fmod(Hour+Dt*(Long?.0035f:.013f),24.f);
  float Wave=WindAt(Clock);
  Storm=Weather==1?0:Weather==2?.92:Weather==3?.28:Sat((Wave-.48)*1.7);
+ if(Veyra&&SpindriftTimer>0&&Weather==0)
+    Storm=FMath::Max(Storm,Sat(SpindriftTimer*.42)*Sat((10-SpindriftTimer)*.54)*.93f);
  float Cover=Sat((Z(Feet+V3(520,-720,0))-Feet.Z-90)/510.);
  Wind=(11+30*Storm+6*FMath::Sin(Clock*.43)+12*Sat(Feet.Z/346100.)+23*FMath::Exp(-FMath::Square((Feet.X-11200)/1500.)))*(Inside?.06:1-Cover*.54f);
  if(LastLight>=0&&Clock-LastLight<.28)return;
@@ -294,7 +338,7 @@ void ASpurWalker::WeatherTick(float Dt){
  if(Overcast)Overcast->SetScalarParameterValue(TEXT("HourAngle"),Hour);
  if(Sun){
   auto* L=Sun->GetComponentByClass<UDirectionalLightComponent>();
-  Sun->SetActorRotation(FRotator(Veyra?7-Day*48:Front?-32:-19-Day*27,Veyra?104+(Hour-8)*6:Front?154:-76+(Hour-7)*8,0));
+  Sun->SetActorRotation(FRotator(Veyra?7-Day*48:Front?-32:-19-Day*27,Veyra?54+(Hour-8)*8:Front?154:-76+(Hour-7)*8,0));
   L->SetIntensity((.67+Day*6.22)*(1-.66*Storm));
   FLinearColor Key=FMath::Lerp(FLinearColor(.47,.66,1),FLinearColor(1,.885,.756),Day);
   if(Veyra){
@@ -305,12 +349,13 @@ void ASpurWalker::WeatherTick(float Dt){
  }
  if(Fog){
   auto* F=Fog->GetComponent();
+  F->SetFogCutoffDistance(Veyra?3100000.f:0.f);
   Fog->SetActorLocation(Feet-Up(1700));F->SetFogDensity((Veyra?.00073:Front?.00038:.00058)+Storm*.037);
   F->SetFogHeightFalloff(.005+Storm*.10);F->SetStartDistance(350+1100*(1-Storm));
   F->SetFogInscatteringColor(FLinearColor(.46,.59,.76)*(.145f+Day*.58f));
   if(Veyra){
      float White=Sat((Storm-.36f)/.57f);
-     F->SetFogDensity(.00042f+Storm*.014f+White*White*.142f);
+     F->SetFogDensity(.00035f+Storm*Storm*.016f+White*White*.142f);
      F->SetFogHeightFalloff(.003+Storm*.012);
      F->SetStartDistance(172+640*(1-Storm));
      F->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.316,.472,.711),FLinearColor(.64,.71,.79),White)*(.11f+Day*.62f));

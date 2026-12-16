@@ -164,6 +164,64 @@ snowCol=lerp(snowCol,snowCol*float3(.91,1.,1.12),apron*.67);
 float skySnow=smoothstep(.28,.77,canopy+.96*ribs);
 snowCol*=1.+ridgeFar*(.26*skySnow-.133);
 stoneCol*=1.+ridgeFar*clamp(.75*ribs,-.39,.38);
+// Ice veins follow gravity. The primary and secondary surfaces use
+// different scales, offsets and direction so repeats cannot line up on
+// a broad face. Mirrored coordinates avoid a hard edge on the NPOT plates.
+float2 curlXY=float2(erode.r-.15,macro.g-.18)*.155;
+float2 vertX=float2(p.y+.053*p.x,-p.z+.041*p.y);
+float2 vertY=float2(-p.x+.048*p.y,-p.z-.107*p.x);
+float2 flat=grainUV;
+float2 f1=1.-abs(2.*frac(.5*(vertX*float2(.187,.133)+curlXY)) - 1.);
+float2 f2=1.-abs(2.*frac(.5*(vertY*float2(.156,.121)+curlXY)) - 1.);
+float2 f3=1.-abs(2.*frac(.5*(flat*.226+curlXY)) - 1.);
+float3 crust=Texture2DSample(Cascade,CascadeSampler,f1).rgb*w.x
+            +Texture2DSample(Cascade,CascadeSampler,f2).rgb*w.y
+            +Texture2DSample(Cascade,CascadeSampler,f3).rgb*w.z;
+float2 large=float2(.75*p.y-.59*p.x,-p.z+.13*p.y+.025*p.x);
+float2 cascadeUV=1.-abs(2.*frac(.5*(large*float2(.034,.024)+curlXY*.68)) - 1.);
+float3 sediment=Texture2DSample(Cascade,CascadeSampler,cascadeUV).rgb;
+float3 glass=Texture2DSample(Bubbles,BubblesSampler,Ex*float2(2.53,-2.32)+parallax).rgb*w.x
+            +Texture2DSample(Bubbles,BubblesSampler,Ey*float2(2.96,-2.62)+parallax).rgb*w.y
+            +Texture2DSample(Bubbles,BubblesSampler,Ez*1.95+parallax).rgb*w.z;
+float freshet=saturate(1.02*crust.g+.79*sediment.g+.24*(run-.33)-.135);
+float porous=smoothstep(.49,.82,freshet+.36*(glass.g-.16));
+float3 cleanIce=lerp(float3(.058,.217,.284),float3(.46,.682,.74),freshet);
+cleanIce=lerp(cleanIce,float3(.74,.834,.87)*(.68+.49*crust),porous);
+cleanIce*=clamp(.68+.82*sediment+.48*(crust-.39)+(.29+.96*scaleFade)*(glass-.176),.43,1.51);
+float scoured=saturate((1.-n.z)*1.13);
+iceCol=lerp(iceCol,cleanIce,lerp(.52,.964,scoured));
+// Vertical sheets of milk ice spill over the stairs of the icefall.
+float topLip=smoothstep(.23,.81,n.z+.52*(sediment.g-.23)+.32*(crust.r-.25));
+float closeGate=saturate(1.-length((p.xy-float2(2304.,420.))*float2(.009,.0043)));
+float fallLine=abs(sin(.12*p.y+.066*p.x+.013*p.z+.38*sediment.g+.22*flute));
+float dense=pow(saturate(sediment.g*1.39+fallLine*.48-.11),1.31);
+float apronFrost=saturate(.31*topLip+.46*dense+.36*closeGate*(.17+topLip+fallLine*.37));
+float3 rind=lerp(float3(.235,.422,.513),float3(.79,.901,.94),saturate(.23+.61*dense+.52*topLip+.51*(crust.g-.23)));
+iceCol=lerp(iceCol,rind,apronFrost);
+iceCol*=.91+.17*lee+.13*edge;
+float2 faultUV=1.-abs(2.*frac(.5*(large*float2(.023,.031)+curlXY*.64)) - 1.);
+float3 fracture=Texture2DSample(Schist,SchistSampler,faultUV).rgb;
+float3 plates=Texture2DSample(Schist,SchistSampler,f1).rgb*w.x
+             +Texture2DSample(Schist,SchistSampler,f2).rgb*w.y
+             +Texture2DSample(Schist,SchistSampler,f3).rgb*w.z;
+float3 till=Texture2DSample(Shale,ShaleSampler,1.-abs(2.*frac(.5*flat*.37)-1.)).rgb;
+float3 rockFace=lerp(plates,fracture,.34+.41*distanceBlend);
+rockFace*=.58+.54*lee+.23*canopy;
+rockFace=lerp(rockFace,till,smoothstep(.54,.91,n.z)*(.91-.73*distanceBlend));
+stoneCol=lerp(stoneCol,rockFace,.71);
+float shoulderSnow=smoothstep(.48,.79,n.z+(fracture.g-.154)*.81+.17*ribs);
+stoneCol=lerp(stoneCol,snowCol*.86,.62*shoulderSnow*distanceBlend);
+// Oblique sheets of snow catch on bands of exposed schist. The pockets
+// break up the silhouette of the warmer high walls as the light turns.
+float bedding=large.y*.37+large.x*.092+.81*ribs+.32*(fracture.g-.18);
+float rimBand=1.-smoothstep(.10,.53+min(.24,fwidth(bedding)),abs(sin(bedding)));
+float chip=smoothstep(.16,.45,plates.g+.58*fracture.g+.23*lee);
+float catchment=chip*rimBand*smoothstep(.10,.51,n.z+.7*ribs);
+float shoulder=smoothstep(829.,2190.,p.z)*smoothstep(7.,58.,reach);
+float seat=shoulder*saturate(.68*catchment+.58*smoothstep(.31,.65,n.z+1.27*ribs+.47*fracture.g));
+stoneCol=lerp(stoneCol,stoneCol*float3(.79,.87,.98),shoulder*.72);
+stoneCol=lerp(stoneCol,snowCol*.76,seat);
+snowCol=lerp(snowCol,till,.81*gravel*(1.-smoothstep(750.,1510.,p.z)));
 float3 surf=snowCol*snow*(.7+.67*dune+.13*rubble)+stoneCol*rock+iceCol*ice;
 surf*=.78+smoothstep(.045,.249,face.g+.39*macro.g)*.29;
 float2 nx=UnpackNormalMap(Texture2DSample(RidgeNormal,RidgeNormalSampler,a)).xy;
@@ -171,16 +229,24 @@ float2 ny=UnpackNormalMap(Texture2DSample(RidgeNormal,RidgeNormalSampler,b)).xy;
 float2 nz=UnpackNormalMap(Texture2DSample(RidgeNormal,RidgeNormalSampler,c)).xy;
 float2 frost=UnpackNormalMap(Texture2DSample(Grain,GrainSampler,grainUV*.76)).xy;
 float3 bump=float3(0,nx)*w.x+float3(ny.x,0,ny.y)*w.y+float3(nz,0)*w.z;
-float2 ridges=cuts*.89+relief*.41;
+float2 ridges=(cuts*.89+relief*.41)*(1.-.67*scoured);
 float3 glint=float3(ridges.y*.17+ridges.x*.68,ridges.x,ridges.y);
 float3 slope=glint*ice+bump*(1.15*rock+.11*ice+.185*snow)+float3(frost,.12*frost.x)*(.75*snow+.41*rock+.42*ice);
 slope+=float3(-.586,.81,0.)*windMask*(crest*.14-lip*.29+(vein-.5)*.25);
 slope+=float3(driftN*.42,0.)*snow*windMask+float3(bubbles.y,bubbles.x,bubbles.y)*ice*.19;
 float seamSlope=(runChannels.g-runChannels.r)*.77+.15*(run-.5);
 slope+=float3(n.y,-n.x,.05)*seamSlope*curtain;
+// Surface gradients in screen derivatives, oriented on the local plane.
+float3 px=ddx(p),py=ddy(p);
+float3 A1=cross(py,n),A2=cross(n,px);
+float det=dot(px,A1);
+float microH=(.0057*glass.g+.022*crust.g+.034*sediment.g)*ice+(.054*plates.g+.012*till.g)*rock;
+float3 warp=sign(det)*(ddx(microH)*A1+ddy(microH)*A2)/max(.0000005,abs(det));
+slope*=1.-.69*ice;
+slope-=warp*min(1.,.52/max(length(warp),.00001))*(1.-smoothstep(15.,135.,reach));
 slope*=1.-.38*smoothstep(129.,840.,reach);
 OutNormal=normalize(n+slope-n*dot(n,slope));
-OutRough=clamp(.81*snow+.76*rock+(.486+milk*.29)*ice+height*.15,.27,.97);
+OutRough=clamp(.81*snow+.76*rock+(.305+porous*.28+.11*glass.g)*ice+height*.15,.27,.97);
 float shade=lerp(.26,1.,Mask.b);
 shade*=1.-distanceBlend*.23*(1.-darkSeam);
 float cloud=smoothstep(.08,.31,Texture2DSample(Stone,StoneSampler,mUV*.00165-Seconds*float2(.0031,.00071)).g);
@@ -220,6 +286,21 @@ Scatter+=lerp(float3(.111,.174,.271),float3(.52,.63,.75),saturate(1.53*sheet+.40
 float sideLight=saturate(-n.y*.79+n.x*.42+n.z*.24+.38*ribs);
 Scatter+=float3(.106,.135,.157)*sideLight*ridgeFar*snow*Sunlight;
 Scatter+=float3(.021,.067,.109)*curtain*(1.-hoar)*core*(.18+.82*Sunlight);
+// Water flows diagonally through the cuts across the alluvial fan.
+if(Mask.b<.025 && Mask.g>.985 && abs(p.x-470.)<26. && abs(p.y-515.)<23.){
+ float2 bedFlow=float2(p.x,p.y-.34*p.x);
+ float2 wave0=UnpackNormalMap(Texture2DSample(Grain,GrainSampler,bedFlow*float2(.29,.81)+float2(.295,.041)*Seconds)).xy;
+ float2 wave1=UnpackNormalMap(Texture2DSample(Grain,GrainSampler,bedFlow.yx*.88+float2(-.037,.47)*Seconds)).xy;
+ float2 wave=.18*wave0+.137*wave1;
+ float salt=saturate(.57*(sin(9.*bedFlow.y+Seconds+9.*wave0.y)+.43*wave1.g)+.42);
+ float shoal=smoothstep(.47,.91,Mask.r+wave1.r*.25);
+ float foam=smoothstep(.038,.116,length(wave))*(.28+shoal*.72);
+ float wetEdge=pow(1.-saturate(dot(V,normalize(float3(wave,1.)))),3.);
+ Scatter=(float3(.011,.044,.065)+wetEdge*float3(.082,.149,.206)+.135*foam)*(.17+.83*Sunlight);
+ OutNormal=normalize(float3(wave,1.));OutRough=.27+.45*foam;
+ float3 creek=lerp(float3(.017,.059,.079),float3(.046,.193,.204),salt*.51+shoal*.46);
+ return lerp(creek,float3(.41,.565,.63),.58*foam);
+}
 // Dark shallow tarn. Refract the glacial silt at the edges, reflect a
 // simplified two-peak horizon in the centre with view-dependent wavelets.
 if(Mask.b<.025 && Mask.g>.99 && p.x<40. && abs(p.z+.57)<.1){

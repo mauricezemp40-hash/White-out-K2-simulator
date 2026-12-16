@@ -106,15 +106,21 @@ int32 ASpurWalker::Weight()const{
  return W;
 }
 void ASpurWalker::Respawn(){
+ if(Veyra)StartTrace=true;
  if(Veyra&&Bottle==3){Bottle=2;BottlePos=Land(Nina);}
  if(Veyra){
     for(int i=Pins.Num()-1;i>=0;--i)CollectPin(i);
-    Pins.Reset();RockMoving=false;BreakMask=0;HurtSide=-1;Gust=KneePain=ArmPain=Shock=Powder=0;
+    CrownAge=-1;CrownHit=false;if(SlabCloud)SlabCloud->ClearAllMeshSections();if(PowderCloud)PowderCloud->ClearAllMeshSections();
+    Pins.Reset();RockMoving=false;Debris=FVeyraScree();BreakMask=0;HurtSide=-1;Gust=KneePain=ArmPain=Shock=Powder=0;
     Rappel=false;
  }
  Feet=Safe=GatePractice?Land(V3(228870,42000,0)):TrainingV&&Home==2?Land(Marks[14]):Land(Stops[Home]);Nina=Land(Feet+V3(-163,174,0));Heat=Breath=Health=Reserve=100;Inside=false;PartnerWait=false;
  Entrapped=ClearSnow=Warn=Brace=0;Digging=Scope=false;Drift->ClearAllMeshSections();
- Heading=Look=0;Pitch=0;Speed=0;Linked=false;Recovery=0;LastPrint=Feet;Trail.Reset();Belaying=SecondClimbs=false;
+ Heading=Look=0;Pitch=0;Speed=0;Linked=false;Recovery=0;
+ if(GatePractice&&AtlasBase>=0){
+   Feet=Safe=ChapterEntry(AtlasBase,Look);Heading=Look;Nina=Land(Feet-Forward(Heading)*220);
+ }
+ LastPrint=Feet;Trail.Reset();Belaying=SecondClimbs=false;
  for(auto& H:Hands)H=FGrip();for(auto& H:Shoes)H=FGrip();
  Change(EPhase::Walk);Say(TEXT("Zurück am letzten Stand"));Landscape();
 }
@@ -138,6 +144,11 @@ UMountainRecord* ASpurWalker::Record()const{
  for(int I:{1,2,3,4,15,16})if(A[I]<0||A[I]>100)return nullptr;
  int Total=0;TSet<int32> Ids;
  for(int Id:D->Inventory){if(Ids.Contains(Id)||!Loads.IsValidIndex(Id))return nullptr;Ids.Add(Id);Total+=Loads[Id];}
+ if(Veyra){
+    if(!D->Debris.Valid())return nullptr;
+    if(D->Notebook.Num()>2048||!FMath::IsFinite(D->SurveyDistance)||D->SurveyDistance<0||D->DroppedMarker.ContainsNaN()||!FMath::IsFinite(D->Damp))return nullptr;
+    for(auto& Q:D->Notebook)if(Q.ContainsNaN()||Q.Size2D()>1120000||FMath::Abs(Q.Z)>1.1)return nullptr;
+ }
  if(Veyra&&D->Stock.Num()){
    if(D->Stock.Num()!=33||D->Stock[0]>12||D->Stock[1]>8||D->Stock[2]>2)return nullptr;
    for(int32 V:D->Stock)if(V<0||V>24)return nullptr;
@@ -160,19 +171,29 @@ void ASpurWalker::Save(bool Read){
    Home=int(A[0]);Respawn();Pins=D->Screws;Heat=A[1];Reserve=A[2];Breath=A[3];Health=A[4];Snacks=A[5];Age=A[6];Hour=A[7];Clock=A[8];LastLight=-1;NextNet=0;Slips=A[9];DidTurn=A[10]>0;Peak=A[11];Ladder=A[12]>0;Weather=A[13];Hiked=A[14]>0;
    Dressings=FMath::Clamp(D->Dressings,0,2);Drink=A[15];Oxygen=A[16];Breathing=A[17]>0;
    if(Veyra){
-     Crossed.Reset();RockMoving=false;RockSpin=0;
+     Crossed.Reset();
+     Notebook=D->Notebook;SurveyDistance=D->SurveyDistance;
+     StartTrace=Notebook.IsEmpty();TraceVisible=false;
+     DroppedMarker=D->DroppedMarker;WetBoot=FMath::Clamp(D->Damp,0.f,24.f);
+     PlanDay(D->MountainDay);AtlasBase=GatePractice?FMath::Clamp(D->AtlasBase,-1,19):-1;RockMoving=false;RockSpin=0;
      if(D->Stock.Num()==33){
         IceRack=D->Stock[0];RockRack=D->Stock[1];Bottles=D->Stock[2];
         Depot=D->Stock;Depot.RemoveAt(0,3);
         for(auto& Key:D->Witnessed)Crossed.Add(Key);
+        RestoreNotes();
         Fragile=Crossed.Contains(TEXT("lid-failed"));
+        if(CrownSpent){CrownSpent=false;RebuildCrown();}
+        if(Crossed.Contains(TEXT("slab-settled"))&&!D->SlabOrigin.ContainsNaN()&&DistanceXY(D->SlabOrigin,Marks[16])<16500){
+           SlabOrigin=D->SlabOrigin;CrownSpent=true;RebuildCrown();
+        }
         BreakMask=D->BreakMask&3;HurtSide=FMath::Clamp(D->HurtSide,-1,1);
         SummitBook=D->SummitBook;KneePain=D->KneePain;ArmPain=D->ArmPain;Dressings=FMath::Clamp(D->Dressings,0,3);
      }
+     IcefallReset(D->IcefallTime);Debris=D->Debris;
      if(D->RockReleased&&!D->RockPoint.ContainsNaN()&&!D->RockSpeed.ContainsNaN()){
-       Stone=D->RockPoint;RollSpeed=D->RockSpeed;RockSpin=1;RockMoving=!RollSpeed.IsNearlyZero();Crossed.Add(TEXT("M06"));
+       Stone=D->RockPoint;RollSpeed=D->RockSpeed;RockSpin=1;RockMoving=!RollSpeed.IsNearlyZero();
      }
-     Feet=Safe=Land(D->WalkerLocation);Look=Heading=D->Bearing;
+     Feet=D->WalkerLocation;Feet.Z=FloorAt(Feet);Safe=Feet;Look=Heading=D->Bearing;
      BagPos=D->BagLocation;BottlePos=D->BottleLocation;
      BagOn=D->BagFlags&1;BagOpen=D->BagFlags&2;Axes[0]=D->BagFlags&4;Axes[1]=D->BagFlags&8;
      Bottle=(D->BagFlags>>4)&3;BagBlend=BagOpen?1:0;
@@ -186,8 +207,9 @@ void ASpurWalker::Save(bool Read){
  if(Veyra){
    D->WorldId=TrainingV?TEXT("Veyra.Quartz"):TEXT("Veyra.South");
    D->Stock={IceRack,RockRack,Bottles};D->Stock.Append(Depot);
-   D->Witnessed=Crossed.Array();D->HurtSide=HurtSide;D->BreakMask=BreakMask;D->KneePain=KneePain;D->ArmPain=ArmPain;D->SummitBook=SummitBook;
-   D->RockReleased=Crossed.Contains(TEXT("M06"));D->RockPoint=Stone;D->RockSpeed=RollSpeed;
+   D->Notebook=Notebook;D->SurveyDistance=SurveyDistance;D->DroppedMarker=DroppedMarker;D->Damp=WetBoot;
+   D->MountainDay=MountainDay;D->AtlasBase=AtlasBase;D->Witnessed=Crossed.Array();D->SlabOrigin=SlabOrigin;D->HurtSide=HurtSide;D->BreakMask=BreakMask;D->KneePain=KneePain;D->ArmPain=ArmPain;D->SummitBook=SummitBook;
+   D->IcefallTime=IcefallTime;D->Debris=Debris;D->RockReleased=RockMoving||RockSpin>0;D->RockPoint=Stone;D->RockSpeed=RollSpeed;
    D->BagLocation=BagPos;D->BottleLocation=Bottle==3?Nina:BottlePos;
    D->WalkerLocation=Inside?Stops[Home]:Feet;D->Bearing=Look;
    D->BagFlags=int(BagOn)+2*BagOpen+4*Axes[0]+8*Axes[1]+16*Bottle;
@@ -200,6 +222,7 @@ void ASpurWalker::Save(bool Read){
  Say(Ok&&Check&&Check->Values==D->Values&&Check->Dressings==Dressings&&Check->Inventory==Inventory?TEXT("Expedition gespeichert und geprüft"):TEXT("Speichern fehlgeschlagen"));
 }
 float ASpurWalker::FloorAt(V3 P)const{
+ if(Veyra&&RailFloor(P)>Z(P))return RailFloor(P);
  if(Veyra&&!Fragile&&FMath::Abs(P.X-87600)<210&&FMath::Abs(P.Y-85000)<350)return FMath::Max(Z(P),Deck(P));
  if(Seam&&!Broken&&P.X>=1640&&P.X<=2360&&FMath::Abs(P.Y)<8*(23+2*FMath::Sin(P.X*.018)+.9*FMath::Cos(P.X*.043)))return 0;
  if(Long&&Ladder&&P.X>39079&&P.X<40778&&FMath::Abs(P.Y+8180+(P.X-39379)*.4377)<58){
@@ -290,6 +313,22 @@ void ASpurWalker::Grip(int I,bool Foot){
     if(!Foot&&L>0&&P.Z-WallBase.Z<L*.87){
        V3 Point;
        if(TraceIce(A+B,WallBase.Z+L*.95,Point)&&DistanceXY(Point,WallBase)<77)P=Point;
+    }
+    // The support arm must actually reach the contact on low-angled
+    // shoulders. Roll the grip down the slope until within the reach cone.
+    if(!Foot&&Veyra){
+       const V3 ShoulderJoint=Feet-Face*7+Up(135)+S*((I?18:-18)+ShiftHip);
+       if(V3::DistSquared(P,ShoulderJoint)>98.*98.){
+          V3 C=P;
+          double Best=V3::DistSquared(P,ShoulderJoint);
+          for(int j=-4;j<=4;j++){
+             V3 Q=AlongFace(WallBase,Face,FMath::Max(30.,L+j*9.));
+             Q=AlongFace(Q,B.GetSafeNormal(),B.Size()*.78);
+             const double r=V3::DistSquared(Q,ShoulderJoint);
+             if(r<Best){Best=r;C=Q;}
+          }
+          P=C;
+       }
     }
     if(Foot){
        AnkleStart[I]=H.Held?H.Contact:Feet+Face*21+S*(I?16:-16)+Up(4);
@@ -451,6 +490,8 @@ void ASpurWalker::Step(float Dt){
    if(Veyra){
       if(BreakMask)Target=FMath::Min(Target,192.f);
       Target*=FMath::Max(.37f,1.f-.009f*Powder-.38f*KneePain);
+      if(WetBoot>0)Target*=1.f-.22*River(Feet);
+      if(OnRail())Target=FMath::Min(Target,Running?213.f:132.f);
    }
    V3 Intent=Forward(Look)*Wish.X+Forward(Look+90)*Wish.Y;
    if(L>0){
@@ -461,7 +502,7 @@ void ASpurWalker::Step(float Dt){
    Speed=FMath::FInterpConstantTo(Speed,L>0?Target:0,Dt,Veyra&&Slick(Feet)?(Careful?820:Brace>0?1370:218):1450);
    V3 Q=Feet+Dir*Speed*Dt;
    if(Veyra&&Gust>0&&Speed>0&&!Careful&&Brace<=0){
-     Q+=V3(0,1,0)*Dt*(Running?98.:53.)*Sat(Gust)*FMath::Sin(Gust*2.5);
+     Q+=(OnRail()?V3(1,0,0):V3(0,1,0))*Dt*(OnRail()?34.:Running?98.:53.)*Sat(Gust)*FMath::Sin(Gust*2.5);
      Reserve=FMath::Max(0.f,Reserve-Dt*(Running?4:1));
    }
    Q.X=FMath::Clamp(Q.X,double(X0+200),double(X0+NX*Cell-200));Q.Y=FMath::Clamp(Q.Y,double(Y0+200),double(Y0+NY*Cell-200));
@@ -470,7 +511,7 @@ void ASpurWalker::Step(float Dt){
    if(Speed>0){
     float Uphill=(FloorAt(Feet+Dir*46)-Feet.Z)/46.f;
     bool Limit=Veyra&&(Uphill>SlopeLimit(Q)||(Rise>.001&&TooSteep(Q+Dir*12)));
-    if(Veyra&&!Fragile&&Deck(Q)>Z(Q))Limit=false;
+    if(Veyra&&((!Fragile&&Deck(Q)>Z(Q))||RailFloor(Q)>Z(Q)))Limit=false;
     if(Limit||Uphill>1.01||(Rise>FMath::Max(3.f,Speed*Dt*1.12f)&&Rise>24)){
       Speed=0;if(Toast<=0)Say(TEXT("Steilstufe   /   F   Kletterstellung"),1);
     }else if((Uphill<-1.1||(Veyra&&Uphill<-SlopeLimit(Q)))&&!Running){

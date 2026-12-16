@@ -26,6 +26,13 @@ void ASpurWalker::LoadVeyra(){
  BagPos=Land(V3(78,55,0));BottlePos=BagPos;
 }
 float ASpurWalker::MicroHeight(double X,double Y,float H)const{
+ if(MountainDay>0)H+=DayGround(X,Y);
+ if(!DrawingRock&&X>=205700&&X<=208700&&Y>=89500&&Y<=91400)H+=SeracHeight(X,Y);
+ if(CrownSpent&&X>380000&&X<429000)return H+CrownDelta(X,Y);
+ if(FMath::Abs(X-47000)<2600&&FMath::Abs(Y-51500)<2300){
+    float Cut=River(V3(X,Y,0));
+    return H-9*Cut;
+ }
  double x=X-23500,y=Y-19000;
  if(FMath::Abs(x)<800&&FMath::Abs(y)<800){
     double s=.77*x+.638*y,t=-.638*x+.77*y;
@@ -77,36 +84,16 @@ void ASpurWalker::VeyraSurvey(){
    double D=V3::DistSquared(Feet,Marks[i]);
    if(D<best){best=D;LocalMark=i;}
  }
- if(Phase==EPhase::Walk&&!Inside&&Speed>35&&Warn<=0&&Gust<=0&&NearDist>2150){
+ if(CrownAge<0&&Phase==EPhase::Walk&&!Inside&&Speed>35&&Warn<=0&&Gust<=0&&NearDist>2150){
    // Check both route directions, including the ten side traverses.
-   auto Crossing=[&](int a,int b,int id){
-      const V3 Site=FMath::Lerp(Marks[a],Marks[b],.247+.073*(id%3));
-      if(V3::DistSquared2D(Feet,Site)>1760.*1760.)return;
-      FString Key=FString::Printf(TEXT("weather-%d-%d"),id,int(DidTurn));
-      if(Crossed.Contains(Key))return;
-      Crossed.Add(Key);
-      V3 Ahead=Dir.GetSafeNormal2D(),Side=V3::UpVector^Ahead;
-      switch((id+(DidTurn?2:0))%4){
-        case 0:case 3:{
-          if(id%4==3&&!RockMoving){
-             V3 Origin=Land(Feet+Ahead*438+Side*378)+Up(165);
-             ThrowStone(Origin,-Side*279+Up(47));
-             Say(TEXT("Steinschlag von rechts    /    stehen bleiben oder ausweichen"),2.4);break;
-          }
-          ReleaseSite=Land(Feet+Ahead*FMath::Clamp(Speed*3.7f,540.f,1170.f));
-          Warn=7.2;Sound(9,.72);Say(TEXT("Schneebrett voraus    /    Abstand halten oder kurz vor dem Einschlag G"),4);break;
-        }
-        case 1: Gust=6.5;Sound(22,.51);Say(TEXT("Seitenwind    /    C   tief gehen     ·     G   abstützen"),3.1);break;
-        case 2:
-          Gust=4.2;Chip(Land(Feet+Ahead*240+Side*57));Sound(28,.88);
-          Say(TEXT("Eis knackt unter der Last    /    C   langsam über die Platte"),3);break;
-      }
-   };
    if(LocalMark<26){
-      if(LocalMark>0)Crossing(LocalMark-1,LocalMark,LocalMark);
-      if(LocalMark<25)Crossing(LocalMark,LocalMark+1,LocalMark+1);
+      if(LocalMark>0)CrossingEvent(LocalMark-1,LocalMark,LocalMark);
+      if(LocalMark<25)CrossingEvent(LocalMark,LocalMark+1,LocalMark+1);
    }
-   for(int i=0;i<Forks.Num();i++)Crossing(Forks[i].X,i+26,26+i);
+   for(int i=0;i<Forks.Num();i++){
+      if(LocalMark==Forks[i].X||LocalMark==26+i)CrossingEvent(Forks[i].X,26+i,26+i);
+      if(LocalMark==Forks[i].Y||LocalMark==26+i)CrossingEvent(26+i,Forks[i].Y,36+i);
+   }
  }
  Place=Names[LocalMark];
  Code=FString::Printf(TEXT("%c%02d"),LocalMark<26?'M':'V',LocalMark<26?LocalMark:LocalMark-25);
@@ -124,6 +111,8 @@ void ASpurWalker::VeyraSurvey(){
  }
 }
 bool ASpurWalker::Slick(V3 P)const{
+ float InBank=0;if(BankType(P.X,P.Y,InBank)==4&&InBank>.21f)return true;
+ if(CrownSpent&&Scour(P)>.42f)return true;
  V3 D=P-V3(23500,19000,0);
  if(D.SizeSquared2D()<900*900)return D.Y*.77-D.X*.638>110;
  if(DistanceXY(P,V3(47000,51500,0))<1200)return FMath::Abs(FMath::Abs(.77*(P.X-47000)+.64*(P.Y-51500))-300)<140;
@@ -149,9 +138,11 @@ void ASpurWalker::LooseStone(){
  Say(TEXT("Geröllbalkon    /    Stein löst sich oberhalb"),2);
 }
 void ASpurWalker::ThrowStone(V3 P,V3 Velocity){
+ Debris.Tags&=~1;
  Stone=P;RollSpeed=Velocity;RockMoving=true;RockSpin=0;Sound(9,.48);
 }
 void ASpurWalker::VeyraStep(float Dt){
+ SnowSlide(Dt);CanyonStep(Dt);DayPulse(Dt);IcefallStep(Dt);
  LastJump=FMath::Max(0.f,LastJump-Dt);
  Grace=FMath::Max(0.f,Grace-Dt);
  for(int i=0;i<2;i++){
@@ -173,21 +164,6 @@ void ASpurWalker::VeyraStep(float Dt){
     V3 S=V3::UpVector^Velocity3D.GetSafeNormal2D();
     V3 Intent=Forward(Look)*Wish.X+Forward(Look+90)*Wish.Y;
     Velocity3D+=S*(Intent|S)*Dt*87;
- }
- if(RockMoving){
-   RollSpeed.Z-=981*Dt;Stone+=RollSpeed*Dt;RockSpin+=RollSpeed.Size()*Dt/12;
-   double Base=Z(Stone)+12;
-   if(Stone.Z<Base){
-     Stone.Z=Base;V3 N=Normal(Stone);
-     double W=FMath::Max(0.,-(RollSpeed|N));
-     if(W>75)Sound(12,Sat(W/650));
-     RollSpeed=(RollSpeed+N*W*1.31)*.936;
-     if(N.Z>.80)RollSpeed-=RollSpeed.GetSafeNormal()*FMath::Min(RollSpeed.Size(),Dt*514.);
-     if(RollSpeed.Size()<26){RockMoving=false;RollSpeed=V3::ZeroVector;UE_LOG(LogTemp,Display,TEXT("VEYRA stone resting %s"),*Stone.ToString());}
-   }
-   if(V3::Dist(Feet+Up(36),Stone)<50&&RollSpeed.Size()>145){
-     Health=FMath::Max(1.f,Health-7);Impact=.52;RollSpeed*=-.35;Say(TEXT("Treffer am Bein"));
-   }
  }
 }
 bool ASpurWalker::NearBag()const{return !BagOn&&V3::Dist(Feet,BagPos)<172;}

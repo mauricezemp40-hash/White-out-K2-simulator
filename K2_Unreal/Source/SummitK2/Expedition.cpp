@@ -54,10 +54,36 @@ void ASpurWalker::Input(float Dt){
     Lens=FMath::Clamp(Lens-4.f*PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis),24.f,96.f);
     ArmBack=FMath::Clamp(ArmBack+Dt*198*(int(Held(EKeys::S))-int(Held(EKeys::W))),142.f,760.f);
     if(Tap(EKeys::T)){Hour=FMath::Fmod(Hour+1.5f,24.f);LastLight=-1;}
-    if(Tap(EKeys::Enter))PC->ConsoleCommand(TEXT("Shot"));
+    if(Tap(EKeys::Enter)){
+       if(SummitBook&&NearDist<1500&&Near==5)Crossed.Add(TEXT("summit-shot"));
+       PC->ConsoleCommand(TEXT("Shot"));
+    }
     return;
  }
- if(Tap(EKeys::Escape)||Tap(EKeys::P)||Tap(EKeys::Gamepad_Special_Right)){Panel=Panel?0:5;return;}
+ if(Tap(EKeys::Escape)||(!(Veyra&&Panel==1)&&Tap(EKeys::P))||Tap(EKeys::Gamepad_Special_Right)){Panel=Panel?0:5;return;}
+ if(Veyra&&Tap(EKeys::F4)&&(Panel==0||Panel==1||Panel==6)&&Phase!=EPhase::Knockout&&Entrapped<=0){
+    if(Panel==6){Panel=0;return;}
+    if(Atlas.Num()!=24){Say(TEXT("Atlas konnte nicht geladen werden"));return;}
+    Panel=6;Wish=V3::ZeroVector;PageAt(Pinned>=0?Pinned/10:LocalPage());
+    if(Pinned>=0)BookRow=Pinned%10;
+    return;
+ }
+ if(Veyra&&Panel==6){
+    if(Tap(EKeys::A)||Tap(EKeys::Left))PageAt(BookPage-1);
+    if(Tap(EKeys::D)||Tap(EKeys::Right))PageAt(BookPage+1);
+    if(Tap(EKeys::Tab))PageAt(BookPage<20?20:LocalPage());
+    if(Tap(EKeys::M)){Panel=1;return;}
+    if(BookPage<20){
+       if(Tap(EKeys::F3)&&GatePractice){StartChapter(BookPage);return;}
+       if(Tap(EKeys::W)||Tap(EKeys::Up)||Tap(EKeys::MouseScrollUp))BookRow=(BookRow+9)%10;
+       if(Tap(EKeys::S)||Tap(EKeys::Down)||Tap(EKeys::MouseScrollDown))BookRow=(BookRow+1)%10;
+       if(Tap(EKeys::Enter)){
+          int Id=BookPage*10+BookRow;
+          PinNote(Pinned==Id||Completed[Id]?-1:Id);
+       }
+    }
+    return;
+ }
  if(Tap(EKeys::F10))Quiet=!Quiet;
  if(Veyra&&Tap(EKeys::I)&&!OnWall()&&Phase==EPhase::Walk){
    StoreNote.Empty();Pick=0;Toggle(2);Wish=V3::ZeroVector;return;
@@ -72,6 +98,8 @@ void ASpurWalker::Input(float Dt){
    return;
  }
  if(Tap(EKeys::M))Toggle(1);
+ if(Veyra&&Panel==1&&Tap(EKeys::P)){TraceVisible=!TraceVisible;return;}
+ if(Veyra&&Panel==1&&Tap(EKeys::E)){FieldMarker();return;}
  if(Veyra&&Panel==1&&Tap(EKeys::Tab)){GuideLines=!GuideLines;return;}
  if(!Veyra&&!Panel&&Tap(EKeys::Tab)&&OnWall()){Drill=!Drill;Bore=0;Sound(6);return;}
  if(Veyra&&!Panel){
@@ -171,7 +199,11 @@ void ASpurWalker::Input(float Dt){
     int k=ReachPin();if(k>=0){auto Point=Pins[k];RackOp(Point.Position,Point.Axis,2);Chip(Point.Position);Sound(4);Say(TEXT("Schraube zurück am Gurt"));}
     else Say(TEXT("Keine Schraube in Reichweite"));return;
  }
- if(Tap(EKeys::BackSpace)&&OnWall()&&Phase==EPhase::Climb){Change(EPhase::Drop);return;}
+ if(Tap(EKeys::BackSpace)&&OnWall()){
+   if(Veyra)LeaveIce(false,0);
+   else if(Phase==EPhase::Climb)Change(EPhase::Drop);
+   return;
+ }
  if(Tap(EKeys::F)||Tap(EKeys::Gamepad_FaceButton_Right)){if(Drill&&OnWall()){if(Bore<=0||!Veyra)AnchorAction();}else if(Veyra&&OnWall()&&ReachPin()>=0&&!Pins[ReachPin()].Clipped)AnchorAction();else Interact();return;}
  if(Inside){
    if(Tap(EKeys::E))Save(false);
@@ -192,7 +224,7 @@ void ASpurWalker::Input(float Dt){
       Say(FString::Printf(TEXT("Getrunken    /    %.0f %% verbleiben"),Drink));Sound(8);
    }else Say(TEXT("Keine gefüllte Flasche"));
  }
- if(Tap(EKeys::V)&&Snacks>0){Snacks--;Reserve=100;Heat=FMath::Min(100.f,Heat+20);Sound(8);Say(TEXT("Pause   /   Proviant verwendet"));}
+ if(Tap(EKeys::V)&&Snacks>0){if(Veyra&&Near==0&&NearDist<3400)Crossed.Add(TEXT("food-at-lake"));Snacks--;Reserve=100;Heat=FMath::Min(100.f,Heat+20);Sound(8);Say(TEXT("Pause   /   Proviant verwendet"));}
  Running=(!Veyra||!BreakMask)&&!Careful&&(Held(EKeys::LeftShift)||Held(EKeys::Gamepad_LeftThumbstick));
  Wish=V3(int(Held(EKeys::W))-int(Held(EKeys::S))+PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY),int(Held(EKeys::D))-int(Held(EKeys::A))+PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX),0).GetClampedToMaxSize(1);
  if(Wish.Size()<.15)Wish=V3::ZeroVector;
@@ -219,7 +251,8 @@ void ASpurWalker::Input(float Dt){
  if(Tap(EKeys::RightMouseButton)||Tap(EKeys::Gamepad_RightTrigger))Grip(1,Foot);
  }
  if(Tap(EKeys::SpaceBar)||Tap(EKeys::Gamepad_FaceButton_Bottom)){
-   if(Veyra&&!OnWall())JumpRequest();else Crest();
+   if(Veyra&&OnWall()&&Wish.X<-.32f)LeaveIce(true,Wish.Y);
+   else if(Veyra&&!OnWall())JumpRequest();else Crest();
  }
 }
 void ASpurWalker::Tick(float Dt){
@@ -252,8 +285,10 @@ void ASpurWalker::Tick(float Dt){
    Feet=FMath::VInterpTo(Feet,PeerFeet,Dt,17);Heading=PeerHeading;Stride+=Dt*PeerSpeed/230;Clock+=Dt;Animate(Dt,false);return;
  }
  if(QA&&FParse::Param(FCommandLine::Get(),TEXT("VFilm")))Dt=1.f/20;
+ if(QA&&FParse::Param(FCommandLine::Get(),TEXT("VJourney")))Dt=1.f/15;
  if(QA){Probe(Dt);}else Input(Dt);
  if(Veyra){
+    if(Panel||Portrait)LogBook();
     OrbitBlend=FMath::FInterpConstantTo(OrbitBlend,Observe&&OnWall()?1.f:0.f,Dt,2.8f);
     if(Portrait){if(LastLight<0)WeatherTick(0);Animate(0,false);Effects(0);return;}
  }
@@ -276,7 +311,7 @@ void ASpurWalker::Tick(float Dt){
  WeatherTick(Dt);
  Debt+=Dt;
  while(Debt>=1.f/90){Step(1.f/90);Debt-=1.f/90;}
- if((TalkTime-=Dt)<=0){TalkTime=.15;Survey();Landscape();HintText();}
+ if((TalkTime-=Dt)<=0){TalkTime=.15;Survey();Landscape();HintText();if(Veyra)LogBook();}
  Hazard(Dt);
  if(GetNetMode()!=NM_Standalone&&Clock>=NextNet){NextNet=Clock+.05;ServerPose(Feet,Heading,Speed,OnWall());}
  SetActorLocation(Feet+Up(92),false,nullptr,ETeleportType::TeleportPhysics);
@@ -298,7 +333,13 @@ void ASpurWalker::CalcCamera(float Dt,FMinimalViewInfo& Info){
  auto Eye=Aim-Rot.Vector()*Zoom;
  if(!Inside){
    for(int I=1;I<=32;I++){V3 P=FMath::Lerp(Aim,Eye,I/32.);if(P.Z<Z(P)+19||(NearDist<4000&&PushCamp(P,6))){Eye=FMath::Lerp(Aim,Eye,(I-1)/32.);break;}}
-   if((Eye-Aim).Size()<157){
+   if(Veyra&&NearDist<3200&&V3::Dist(Eye,Aim)<235&&Phase==EPhase::Walk){
+      // The pitched fly of a long tunnel tent overhangs its footprint.
+      // Lift the camera instead of backing through the rear arch.
+      V3 High=Aim-Forward(Look)*198+Up(143);
+      High.Z=FMath::Max(Z(High)+32.,High.Z);
+      Eye=High;Rot=(Aim-High).Rotation();
+   }else if((Eye-Aim).Size()<157){
       // Raise the shoulder in a confined slot before letting the lens reach the body.
       V3 High=Aim-Forward(Look)*169+Up(105);
       High.Z=FMath::Max(Z(High)+32.,High.Z);

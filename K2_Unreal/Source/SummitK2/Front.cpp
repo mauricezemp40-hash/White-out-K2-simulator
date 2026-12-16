@@ -84,6 +84,9 @@ void ASpurWalker::FrontInput(float Dt){
  auto* PC=Cast<APlayerController>(GetController());if(!PC)return;
  auto Tap=[&](FKey K){return PC->WasInputKeyJustPressed(K);};
  if(Tap(EKeys::Escape)){Description.Empty();Selection=Page?0:7;Page=0;return;}
+ if(Tap(EKeys::F4)&&GetNetMode()==NM_Standalone){
+    ShowFront(false);Quiet=false;GateStart();Panel=6;PageAt(0);return;
+ }
  if(Tap(EKeys::F3)){ShowFront(false);GateStart();return;}
  if(Tap(EKeys::F8)){ShowFront(false);StartSeam();return;}
  if(Tap(EKeys::F7)){ShowFront(false);HighCamp();return;}
@@ -152,5 +155,5 @@ void ASpurWalker::RenderFront(ASpurHUD* HUD,UCanvas* Canvas){
  }
  FString Note=Page==1?TEXT("Links / rechts    Wert ändern"):Page==2?TEXT("Privates Netz    /    Port 7777    /    Testbetrieb"):Selection==1?RecordName:TEXT("W / S    Wählen          Enter    Bestätigen");
  Font(Description.IsEmpty()?Note:Description,91,Y-91,18,Pale);
- Font(TEXT("SUMMIT WHITEOUT     /     0.19"),91,Y-55,15,Aqua);
+ Font(TEXT("0.20       /       F4   Tourenatlas & freies Üben"),91,Y-55,15,Aqua);
 }

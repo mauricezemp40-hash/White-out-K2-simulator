@@ -1,4 +1,4 @@
-#include "Surface.h"
+#include "Relief.h"
 
 namespace {
 using Ink=FLinearColor;
@@ -79,13 +79,27 @@ void ASpurWalker::WallPose(FTransform* Pose,int I,V3& Aim,V3& Shoe){
  }
  Head=FMath::Lerp(Head,Raised,Windup);
  Tip=FMath::Lerp(Tip,Raised+X*13-Y*12+Up(5),Windup);
+ // Solve the point of the actual rigid Blender model about the wrist.
+ // The tip is (18,0,32.0444) cm in local space. Clamp excessive reach
+ // with a shoulder/hand sphere intersection before solving the elbow.
+ constexpr double SpanTool=36.7539;
  V3 Arm=-Up(36)+X*(-5+14*Windup)+Y*4;
- Aim=Head+Arm.GetSafeNormal()*37.;
- double span=V3::Dist(Start,Head);
- if(V3::Dist(Start,Aim)>64.8&&span>0.1){
-    V3 n=(Start-Head)/span;
-    double proj=FMath::Clamp((37.*37.+span*span-64.8*64.8)/(2*span),-37.,37.);
-    Aim=Head+n*proj+V3::VectorPlaneProject(Arm,n).GetSafeNormal()*FMath::Sqrt(FMath::Max(0.,37.*37.-proj*proj));
+ V3 WristDir=(Head+Arm-Tip).GetSafeNormal();
+ const V3 ToArm=Start-Tip;
+ const double Span=ToArm.Size();
+ if(Span>100.99){
+    // On a roll-over no valid pose can reach the previous grip.
+    // Lift the tool clear rather than enlarging it through the bank.
+    Tip=Start-ToArm.GetSafeNormal()*100.99;
+ }
+ Aim=Tip+WristDir*SpanTool;
+ if(V3::DistSquared(Start,Aim)>64.8*64.8){
+    const double Length=V3::Dist(Start,Tip);
+    const V3 n=(Start-Tip)/Length;
+    const double proj=FMath::Clamp((SpanTool*SpanTool+Length*Length-64.8*64.8)/(2*Length),-SpanTool,SpanTool);
+    V3 pole=V3::VectorPlaneProject(WristDir,n).GetSafeNormal();
+    if(pole.IsNearlyZero())pole=V3::VectorPlaneProject(Y,n).GetSafeNormal();
+    Aim=Tip+n*proj+pole*FMath::Sqrt(FMath::Max(0.,SpanTool*SpanTool-proj*proj));
  }
  if((I==1&&Drill)||!Axes[I]){
     Aim=Feet-X*3+Y*31+Up(94);
@@ -147,6 +161,23 @@ void ASpurWalker::DrawTools(FForm& G){
       }
       if(Drill&&i==1)continue;
    }
+   // Construct an orthonormal frame with a fixed local tip vector. Both
+   // the photo camera and the climbing view use exactly the same mesh.
+   V3 Along=(Tip-W).GetSafeNormal();
+   V3 Attack=V3::VectorPlaneProject(Tip-Head,Along).GetSafeNormal();
+   if(Attack.IsNearlyZero())Attack=V3::VectorPlaneProject(X,Along).GetSafeNormal();
+   if(Attack.IsNearlyZero())Attack=V3::VectorPlaneProject(Y,Along).GetSafeNormal();
+   double Angle=FMath::Atan2(18.,32.0444);
+   V3 PickAxis=Along*FMath::Sin(Angle)+Attack*FMath::Cos(Angle);
+   V3 Handle=Along*FMath::Cos(Angle)-Attack*FMath::Sin(Angle);
+   if(Veyra&&VeyraMesh::Place(G,VeyraMesh::Axe,W,PickAxis,Handle^PickAxis,Handle,Body)){
+      auto Leash=[&](double u){
+         return FMath::Lerp(W-Handle*10+PickAxis*.5,W-X*9-Y*5,u)-Up((12+2*FMath::Cos(Clock*3+i))*4*u*(1.-u))+Y*(3*FMath::Sin(u*5));
+      };
+      for(int k=0;k<12;k++)G.Rod(Leash(k/12.),Leash((k+1)/12.),.33,k%5?Graphite:Body);
+      continue;
+   }
+   Head=W+Z*37.;Tip=Head+U*18.-Z*4.9556;
    auto Curve=[&](double t){
       return FMath::Lerp(W,Head,t)+U*(3.8*FMath::Sin(PI*t)*(.28-1.12*t))-V*(1.45*FMath::Sin(t*PI));
    };
@@ -215,6 +246,7 @@ void ASpurWalker::DrawBoots(FForm& G){
    Cushion(G,P(13,0,-1),X*13.2,Y*9.1,Z*6.5,Gold);
    G.Rod(P(0,0,3),P(0,0,11),8.51,Graphite,14);
    G.Rod(P(0,0,9),P(0,0,10.7),8.77,Gold,14);
+   if(Veyra&&VeyraMesh::Place(G,VeyraMesh::Crampon,O,X,Y,Z))continue;
    for(int k:{-1,1}){
       V3 A=P(-9,7*k,-9),End=P(21,7*k,-9);
       G.Rod(A,End,.93,Cut);G.Rod(A+Z*2,End+Z*2,.72,Ember);

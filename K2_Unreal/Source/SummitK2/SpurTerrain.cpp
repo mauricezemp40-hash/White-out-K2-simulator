@@ -1,4 +1,4 @@
-#include "Surface.h"
+#include "Relief.h"
 #include "Misc/Compression.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMeshActor.h"
@@ -33,7 +33,17 @@ V3 ASpurWalker::Normal(V3 P)const{
  return V3(Z(P.X-R,P.Y)-Z(P.X+R,P.Y),Z(P.X,P.Y-R)-Z(P.X,P.Y+R),R*2).GetSafeNormal();
 }
 void ASpurWalker::LoadWorld(){
- for(TActorIterator<ADirectionalLight> It(GetWorld());It;++It){Sun=*It; Sun->GetRootComponent()->SetMobility(EComponentMobility::Movable);}
+ for(TActorIterator<ADirectionalLight> It(GetWorld());It;++It){Sun=*It; Sun->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+   // Dynamic ice and snow tiles are procedural meshes. Cascades concentrate
+   // the shadow budget at the player without VSM page marking for the DEM.
+   if(auto* D=Cast<UDirectionalLightComponent>(Sun->GetLightComponent())){
+      D->SetDynamicShadowDistanceMovableLight(14800.f);
+      D->SetDynamicShadowCascades(4);
+      D->SetCascadeDistributionExponent(3.85f);
+      D->SetCascadeTransitionFraction(.17f);
+      D->SetShadowDistanceFadeoutFraction(.16f);
+   }
+ }
  for(TActorIterator<AExponentialHeightFog> It(GetWorld());It;++It){Fog=*It; Fog->GetRootComponent()->SetMobility(EComponentMobility::Movable);}
  for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It){
   auto* M=It->GetStaticMeshComponent();if(!M->GetStaticMesh())continue;
@@ -49,7 +59,7 @@ void ASpurWalker::LoadWorld(){
    FString Name=FString::Printf(TEXT("/Game/K2/Audio/Contact_%02d"),I);
    Audio.Add(LoadObject<USoundWave>(nullptr,*Name));
  }
- for(int i=0;i<21;i++){
+ for(int i=0;i<36;i++){
     const FString Path=FString::Printf(TEXT("/Game/K2/Audio/Alpine_%02d"),i);
     Audio.Add(LoadObject<USoundWave>(nullptr,*Path));
  }
@@ -66,7 +76,12 @@ void ASpurWalker::LoadWorld(){
  for(auto S:Data->GetArrayField(TEXT("gear")))GearUse.Add(S->AsObject()->GetStringField(TEXT("Task")));
  Ridge=UMaterialInstanceDynamic::Create(Snow,this); Snow=Ridge;
  CreateSky();Massif=Piece(true);Massif->SetCastShadow(false);
- Lid=Piece(true);CoverSheet=Piece(true);Cord=Piece();Prints=Piece();Flakes=Piece();Flakes->SetCastShadow(false);Scenery=Piece();Drift=Piece(true);
+ Lid=Piece(true);CoverSheet=Piece(true);Cord=Piece();Prints=Piece();Flakes=Piece();Flakes->SetCastShadow(false);Scenery=Piece();Drift=Piece(true);SlabCloud=Piece(true);BrokenIce=Piece(true);
+ PowderCloud=Piece();PowderCloud->SetCastShadow(false);
+ SpindriftCloud=Piece();SpindriftCloud->SetCastShadow(false);
+ if(auto* Mist=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/K2/Materials/M_VeyraPowder"))){
+    PowderCloud->SetMaterial(0,Mist);SpindriftCloud->SetMaterial(0,Mist);
+ }SlabCloud->SetCastShadow(false);
 }
 void ASpurWalker::SetTour(bool Full,int32 Start){
  for(auto* Item:Party)Item->DestroyComponent();
@@ -85,7 +100,7 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  Pins.Reset();Cuts.Reset();Lid->ClearAllMeshSections();CoverSheet->ClearAllMeshSections();ShowCrust=false;SheetIndex=-1;
  bool PreviousWorld=Veyra;GatePractice=false;Gust=0;SurfaceClimb=false;
  for(int i=0;i<2;i++)Blow[i]=Stroke[i]=0;
- Veyra=NextVeyra;TrainingV=Veyra&&Start!=16;GatePractice=Veyra&&Start==18;
+ Veyra=NextVeyra;TrainingV=Veyra&&Start!=16;GatePractice=Veyra&&Start==18;AtlasBase=-1;
  FirstPerson=false;Careful=Jumping=BagOpen=RockMoving=false;BagOn=TrainingV;
  Bottle=0;PlumeStart=-1;PlumeDepth=0;LastJump=RockSpin=JumpBuffer=Grace=BagBlend=0;Wish=Dir=V3::ZeroVector;TargetFov=Veyra?92:78;
  for(int i=0;i<2;i++){Axes[i]=false;Swing[i]=Pull[i]=0;}
@@ -99,7 +114,9 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
     Overcast=UMaterialInstanceDynamic::Create(SkyMat,this);SkyShell->SetMaterial(0,Overcast);
     Snow=LoadObject<UMaterialInterface>(nullptr,Veyra?TEXT("/Game/K2/Materials/M_Veyra"):TEXT("/Game/K2/Materials/M_Ridge"));
     Ridge=UMaterialInstanceDynamic::Create(Snow,this);Snow=Ridge;
-    for(auto* M:{Lid,Massif,Drift,CoverSheet})M->SetMaterial(0,Snow);
+    Prints->SetMaterial(0,Veyra?Snow.Get():Paint.Get());
+    Prints->SetCastShadow(false);
+    for(auto* M:{Lid,Massif,Drift,CoverSheet,SlabCloud,BrokenIce})M->SetMaterial(0,Snow);
  }
  if(Veyra)Start=TrainingV?2:0;
  for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It){
@@ -126,7 +143,14 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  }
  if(Seam)BuildSeam();
  Stops.Reset();Stops.Add(V3::ZeroVector);
- if(Veyra)LoadVeyra();
+ if(Veyra){
+    LoadVeyra();
+    int32 Seed=0;
+    if(!FParse::Value(FCommandLine::Get(),TEXT("VDay="),Seed))
+       Seed=FParse::Param(FCommandLine::Get(),TEXT("K2Probe"))?2731:int32(FPlatformTime::Cycles64()%99989)+1;
+    PlanDay(Seed);
+    StepCount=0;
+ }
  else if(Long){for(auto& P:Passes)if(P.Code.EndsWith(TEXT("-G6")))Stops.Add(P.Points.Last());}
  else Stops.Add(Land(V3(Seam?7100:15500,0,0)));
  RegisterCamps();
@@ -137,8 +161,16 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  Age=Clock=Speed=FallSpeed=Stride=Wind=Storm=Warn=Recovery=0;Heading=Look=0;Pitch=Long?9:7;Hour=7.45;Slips=Weather=Panel=0;LastLight=-1;
  Heat=Breath=Health=Reserve=100;Snacks=4;Way.Empty();Back.Empty();Story.Empty();Code.Empty();
  Drink=Oxygen=100;Dressings=2;Entrapped=ClearSnow=0;Digging=Scope=false;Breathing=false;Brace=0;Crossed.Empty();Drift->ClearAllMeshSections();
+ BlownDistance=0;SpindriftCloud->ClearAllMeshSections();
+ IcefallReset();
+ SettledTiles.Reset();
+ bool Refill=CrownSpent;
+ CrownAge=-1;CrownHit=CrownSpent=false;SlabCloud->ClearAllMeshSections();PowderCloud->ClearAllMeshSections();
+ if(Refill&&Veyra&&PreviousWorld)RebuildCrown();
  Inventory={3,17,30,41,67};
  if(Veyra){
+    ReadAtlas();RestoreNotes();WetBoot=0;
+    Notebook.Reset();SurveyDistance=0;TraceVisible=false;StartTrace=true;DroppedMarker=V3::ZeroVector;LastRegion=-1;
     IceRack=6;RockRack=4;Bottles=1;Depot.Reset();Pick=0;
     for(int c=0;c<5;c++)Depot.Append({c?3:6,c?2:4,c?2:4,1,1,1});
     KneePain=ArmPain=Powder=Rime=Shock=RollPhase=BreathTimer=PulseTimer=CrackTimer=LastReport=0;
@@ -146,7 +178,7 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
     Inventory.AddUnique(75);Inventory.AddUnique(93);
  }Tracks.Reset();Trail.Reset();LastPrint=Feet;Change(EPhase::Walk);
  if(Veyra){
-   Look=Heading=12;Pitch=6;Hour=7.85;
+   Look=Heading=-13;Pitch=14;Hour=8.2;
    if(TrainingV){Feet=Safe=Land(GatePractice?V3(228870,42000,0):Marks[14]);Nina=Land(Feet+V3(-210,40,0));Clock=134;Look=Heading=54;}
    if(Refresh)VeyraRange();
  }else if(Refresh)MakeMassif();
@@ -161,7 +193,8 @@ void ASpurWalker::SetTour(bool Full,int32 Start){
  }
  Survey();Say(Long?TEXT("K2    /    M   Karte      H   Hilfe      F2   Training"):TEXT("EINSTIEG    /    Zum Hochzelt und zurück      ·      F2   Expedition"),6);
 }
-void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
+void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far,FForm* Pending){
+ TGuardValue<bool> BaseTile(DrawingRock,true);
  if(Far)P->SetCastShadow(false);
  FForm Shape;
  FRandomStream RNG(I*9811+J*187+95);
@@ -179,10 +212,10 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
   auto Ramp=[](double X){float K=Sat(X);return K*K*(3-2*K);};
   float Black=Long?Ramp((H-1130)/420)*(1-Ramp((H-4040)/270)):Ramp((A.Y+1580)/3200);
   float Marine=Long?1-Ramp((H-390)/720):.95f;
-  float Debris=Marine*Sat(.5f+Smoke*1.55f+Noise(.00022)*1.28f);
+  float StoneCover=Marine*Sat(.5f+Smoke*1.55f+Noise(.00022)*1.28f);
   float Cliff=Sat((.865-Norm.Z)*2.85+Smoke*.52);
   float IceFlow=Long?Sat(.86-Black+.23*Noise(.000084)):1-Black;
-  float Rock=Sat(Debris*.61+Cliff*(1-IceFlow)*.80+Black*(.17+Smoke*.42));
+  float Rock=Sat(StoneCover*.61+Cliff*(1-IceFlow)*.80+Black*(.17+Smoke*.42));
   float Ice=Sat(IceFlow*(.23+Cliff*.76+Smoke*.86+Sat(Curvature*.014)*.37));
   float AO=Sat(.89+Smoke*.17-FMath::Clamp(Curvature*.0018,-.08,.62));
   if(Seam){
@@ -221,7 +254,21 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
     }
     float Cap=Ramp((A.Z-186000)/87000.)*Ramp((Norm.Z-.56)/.35);
     if(Cap>0){Rock*=1.f-Cap*.91f;Ice*=1.f-Cap*.48f;AO=FMath::Max(AO,.67f*Cap);}
-    if(Gate>.95){Rock=0;Ice=Sat(.74+.42*Cliff+.06*Smoke);}
+    if(FMath::Abs(A.X-230200)<6000&&FMath::Abs(A.Y-42000)<17300){
+       bool Fels=IceType(A)==3;
+       float CrestSnow=Ramp((Norm.Z-.35)/.64)*Sat(.87+Smoke*.87);
+       Ice=Fels?.01:Sat(.94+.16*Smoke-.67*CrestSnow);
+       Rock=Fels?.94*(1-.68*CrestSnow):.03;
+       AO=Sat(.83+.12*Norm.Z-.24*Sat(Curvature*.00052)+.13*Smoke);
+    }
+    float InBank=0;
+    int BankId=BankType(A.X,A.Y,InBank);
+    if(BankId&&InBank>.05){
+       float Mix=Ramp(InBank*2.2f);
+       Rock=FMath::Lerp(Rock,BankId==1?.97f:.016f,Mix);
+       Ice=FMath::Lerp(Ice,BankId==2||BankId==4?.98f:.02f,Mix);
+    }
+    if(CrownSpent&&Scour(A)>0){Ice=FMath::Max(Ice,.91f*Scour(A));Rock*=1-Scour(A);}
     if(FMath::Abs(A.X-23500)<1200&&FMath::Abs(A.Y-19000)<1200){Rock=.93;AO*=.38+.62*Sat((A.Z-3950)/50.);}
     if(FMath::Abs(A.X-111200)<1900&&FMath::Abs(A.Y-123000)<1900)AO*=.15+.85*Sat((A.Z-36000)/2750.);
   }
@@ -261,6 +308,33 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
    }
  }
  if(!Far){
+   if(Veyra){
+      // Fine edge relief hugs actual 1 m faces. Place small hanging icicles
+      // pointing down from an existing lip. The playable face is the field.
+      FRandomStream SurfaceSeeds(I*2447+J*381+422);
+      const double CX=X0+(I+.5)*N*Cell,CY=Y0+(J+.5)*N*Cell;
+      bool InGate=FMath::Abs(CX-230200)<7400&&FMath::Abs(CY-42000)<18800;
+      int Budget=InGate?46:5;
+      for(int k=0;k<(InGate?420:49)&&Budget>0;k++){
+         V3 A=Land(V3(CX+SurfaceSeeds.FRandRange(-3190,3190),CY+SurfaceSeeds.FRandRange(-3190,3190),0));
+         V3 D=Normal(A),X=D.GetSafeNormal2D();
+         if(D.Z>.53||X.IsNearlyZero()||(FMath::Abs(A.Y-42000)<486&&InGate))continue;
+         bool Slab=IceType(A)==3;
+         const V3 Side=V3::UpVector^X;
+         if(Slab){
+           int Item=VeyraMesh::Gneiss+SurfaceSeeds.RandRange(0,3);
+           V3 Along=(-X*D.Z+Up(1.)*D.Size2D()).GetSafeNormal();
+           VeyraMesh::Place(Shape,Item,A-D*11,D*32.,Side*SurfaceSeeds.FRandRange(48,123),Along*SurfaceSeeds.FRandRange(61,177));
+         }else{
+           if(D.Z>.36)continue;
+           double Height=FMath::Min(double(SurfaceSeeds.FRandRange(41,574)),double(A.Z-Z(A+X*87)));
+           if(Height<40)continue;
+           V3 Axis=Up(Height)-X*(D.Z*Height);
+           VeyraMesh::Place(Shape,VeyraMesh::Flutes+SurfaceSeeds.RandRange(0,5),A-Axis*.89-X*8,X*23.,Side*SurfaceSeeds.FRandRange(29,87),Axis);
+         }
+         Budget--;
+      }
+   }
    for(int i=0;i<(Long?168:46);i++){
     V3 A(X0+(I+RNG.FRand())*N*Cell,Y0+(J+RNG.FRand())*N*Cell,0);A=Land(A);
     float Pattern=FMath::PerlinNoise2D(FVector2D(A.X*.00052,A.Y*.00052));
@@ -297,6 +371,11 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
     float Size=RNG.FRandRange(3,19)*(Pattern>.19?1.65:1);
     V3 S(Size,Size*RNG.FRandRange(.49,1.21),Size*RNG.FRandRange(.34,.92));
     V3 Old[8];float Twist=RNG.FRandRange(0,360);
+    if(Veyra&&Size>=14&&i%6==0){
+       V3 D=Normal(A);
+       V3 X=V3::VectorPlaneProject(Forward(Twist),D).GetSafeNormal();
+       if(VeyraMesh::Place(Shape,VeyraMesh::Gneiss+i%4,A-D*S.Z*.19,X*S.X,(D^X)*S.Y,D*FMath::Min(15.,S.Z)))continue;
+    }
     for(int L=0;L<=3;L++){
      V3 Ring[8];
      for(int K=0;K<8;K++)Ring[K]=A+S*(Forward(Twist+K*45)*RNG.FRandRange(.72,1.14)*(L==3?.05:1.-L*.144)+V3(.12*L,0,L*.47-.38+RNG.FRandRange(-.11,.11)));
@@ -305,7 +384,8 @@ void ASpurWalker::Tile(PM* P,int32 I,int32 J,int32 N,int32 Skip,bool Far){
     }
    }
  }
- Shape.Finish(P);
+ if(Pending)*Pending=MoveTemp(Shape);
+ else Shape.Finish(P);
 }
 // A 512 m overview tile spans eight-by-eight of the close tiles. Cut its
 // index buffer where the 1 m surface is loaded, then stitch the perimeter
@@ -360,6 +440,7 @@ void StitchOverview(const TMap<FIntPoint,PM*>& Map,FIntPoint Key){
 }
 void ASpurWalker::Landscape(){
  if(Veyra&&FParse::Param(FCommandLine::Get(),TEXT("K2VTest")))return;
+ if(Veyra)SeeIcefall();
  if(!Long&&!Seam&&Tiles.IsEmpty()){for(int I=0;I<9;I++)for(int J=0;J<7;J++){auto* P=Piece(true);Tile(P,I,J,32,2,true);Tiles.Add(FIntPoint(-I-1,-J-1),P);}}
  if((Tiles.IsEmpty()||(Veyra&&!Tiles.Contains(FIntPoint(-1,-1))))&&Long){
   for(int I=0;I<NX/512;I++)for(int J=0;J<NY/512;J++){auto* P=Piece(true);Tile(P,I,J,64,8,true);Tiles.Add(FIntPoint(-I-1,-J-1),P);}
@@ -394,7 +475,7 @@ void ASpurWalker::Dress(){
  FForm G; FLinearColor Dark(.022,.032,.046),Gold(.91,.25,.026),Red(.67,.043,.009),Steel(.31,.36,.44);
  for(int I=0;I<Stops.Num();I++){
    V3 O=Stops[I];
-   if(Long&&I==5){if(Veyra&&!SummitBook)continue;if(Veyra)O=Land(O+V3(0,172,0));G.Rod(O,O+Up(193),2,Steel);G.Panel(O+Up(190),O+Up(150),O+V3(-56,12,152),O+V3(-62,0,187),Red);continue;}
+   if(Long&&I==5){if(Veyra)continue;G.Rod(O,O+Up(193),2,Steel);G.Panel(O+Up(190),O+Up(150),O+V3(-56,12,152),O+V3(-62,0,187),Red);continue;}
    if(Veyra)for(int j=0;j<DomeCount(I);j++){
       const V3 Base=Land(O+DomeOffset(I,j));
       const double Size=.94+.085*FMath::Sin(19.*j+I);
@@ -548,10 +629,46 @@ void ASpurWalker::Dress(){
       int i=Lake.Vertex(V3(600+40*x,-1800+40*y,-57),V3::UpVector,FLinearColor(.0,1,.01));
       if(x&&y)Lake.Quad(i-82,i-81,i,i-1);
    }
+   // Small water patches follow the undulating floor of the melt channels.
+   for(int k=0;k<3;k++){
+      for(int ix=-125;ix<=125;ix++){
+         double x=ix*20.;
+         double center=.34*x+99*FMath::Sin(.006*x+k*.54)+45*FMath::Sin(.013*x-.69*k)
+             +(k-1)*(263+116*FMath::Sin(.0037*x));
+         double width=(k==1?99.:66.)*(.91+.26*FMath::Sin(.012*x+k)+.091*FMath::Cos(.054*x+k)+.041*FMath::Sin(.135*x));
+         for(int t=-4;t<=4;t++){
+            double u=t/4.;
+            V3 P=Land(V3(47000+x,51500+center+u*width,0));
+            P.Z+=11-11*FMath::Square(u)-12*Sat((FMath::Abs(x)-2130)/310.);
+            int id=Lake.Vertex(P,V3::UpVector,FLinearColor(.06+.88*FMath::Abs(u),1,.012));
+            if(ix>-125&&t>-4)Lake.Quad(id-10,id-9,id,id-1);
+         }
+      }
+   }
    Lake.Finish(Lid);Lid->SetCastShadow(false);
    // Shingle banks around the tarn. Keep the central line to the plate clear.
    FRandomStream Gravel(7416);
    FForm Bank;
+   // Broken banks share the same sample space as River. Keep the large
+   // blocks off the walking line and bury their roots in the river bed.
+   for(int j=0;j<1430;j++){
+      double x=Gravel.FRandRange(-2470,2470),k=j%3;
+      double c=.34*x+99*FMath::Sin(.006*x+k*.54)+45*FMath::Sin(.013*x-.69*k)
+               +(k-1)*(263+116*FMath::Sin(.0037*x));
+      double w=(j%3==1?99.:66.)*(.95+.26*FMath::Sin(.012*x+k));
+      double side=(j%2?1:-1)*(w+Gravel.FRandRange(-16,41)+FMath::Square(Gravel.FRand())*147);
+      V3 P=Land(V3(47000+x,51500+c+side,0));
+      double r=Gravel.FRandRange(4.,18.)*(j%9?.57:1.23);
+      V3 Axis=Forward(Gravel.FRandRange(-31.,64.)),Cross=V3::UpVector^Axis;
+      auto Ring=[&](int l){
+         double phi=l*PI*.4;
+         return P+Axis*(r*1.31*FMath::Sin(phi))+Cross*(r*.77*FMath::Cos(phi))-Up(r*.24);
+      };
+      for(int t=0;t<5;t++){
+         V3 Tip=P+Up(r*.66)+Axis*(r*.22);
+         Bank.Panel(Ring(t+1),Ring(t),Tip,Tip,FLinearColor(.97,.02,.71+.06*(t%3)));
+      }
+   }
    for(int j=0;j<920;j++){
       double t=Gravel.FRandRange(-PI,PI),r=Gravel.FRandRange(.72,1.15);
       V3 A=Land(V3(2200+1400*r*FMath::Cos(t),-600+900*r*FMath::Sin(t),0));
